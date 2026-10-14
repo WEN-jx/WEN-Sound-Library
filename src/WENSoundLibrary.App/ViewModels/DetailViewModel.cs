@@ -1,0 +1,288 @@
+using WENSoundLibrary.App.Infrastructure;
+using WENSoundLibrary.Core.Models;
+
+namespace WENSoundLibrary.App.ViewModels;
+
+/// <summary>标签 chip（可删除）。</summary>
+public sealed class TagChip : ObservableObject
+{
+    public TagChip(string name)
+    {
+        Name = name;
+    }
+
+    public string Name { get; }
+}
+
+/// <summary>
+/// 右侧详情 VM：AudioFileDetails 技术字段 + 用户元数据编辑（即时保存）+ 标签编辑 +
+/// 四种身份（本地 ID / 平台资产 ID / 内容 ID / 物理路径）+ 待确认徽章 + 重命名历史。
+/// </summary>
+public sealed class DetailViewModel : ObservableObject
+{
+    private readonly AppHost _host;
+    private readonly CancellationTokenSource _cts = new();
+    private string _newTagText = string.Empty;
+    private string? _audioFileId;
+
+    public DetailViewModel(AppHost host)
+    {
+        _host = host;
+        ToggleFavoriteCommand = new RelayCommand(() => Favorite = !Favorite, () => _audioFileId is not null);
+        AddTagCommand = new RelayCommand(AddTag);
+        RemoveTagCommand = new RelayCommand<TagChip>(RemoveTag);
+        SaveTextCommand = new RelayCommand(SaveTextFields);
+    }
+
+    public RelayCommand ToggleFavoriteCommand { get; }
+    public RelayCommand AddTagCommand { get; }
+    public RelayCommand<TagChip> RemoveTagCommand { get; }
+    public RelayCommand SaveTextCommand { get; }
+
+    public bool HasFile => _audioFileId is not null;
+
+    // ---- 技术信息 ----
+    public string FileName { get; private set; } = string.Empty;
+    public string Path { get; private set; } = string.Empty;
+    public string SizeText { get; private set; } = string.Empty;
+    public string DurationText { get; private set; } = string.Empty;
+    public string Format { get; private set; } = string.Empty;
+    public string SampleRateText { get; private set; } = string.Empty;
+    public string ChannelsText { get; private set; } = string.Empty;
+    public string BitDepthText { get; private set; } = string.Empty;
+    public string BitrateText { get; private set; } = string.Empty;
+    public string Codec { get; private set; } = string.Empty;
+    public string HashState { get; private set; } = string.Empty;
+    public string SyncState { get; private set; } = string.Empty;
+    public string FileState { get; private set; } = string.Empty;
+    public string ProbeError { get; private set; } = string.Empty;
+
+    // ---- 身份 ----
+    public string LocalId { get; private set; } = string.Empty;
+    public string PlatformAssetIdText { get; private set; } = "未注册";
+    public string ContentIdText { get; private set; } = "未计算";
+    public string PhysicalPath { get; private set; } = string.Empty;
+    public bool PendingVerification { get; private set; }
+
+    // ---- 用户元数据 ----
+    public string DisplayName { get; set; } = string.Empty;
+    public string CategoryName { get; private set; } = "未分类";
+    public string Description { get; set; } = string.Empty;
+    public string Notes { get; set; } = string.Empty;
+
+    private bool _favorite;
+
+    public bool Favorite
+    {
+        get => _favorite;
+        set
+        {
+            if (!SetProperty(ref _favorite, value) || _audioFileId is null)
+            {
+                return;
+            }
+
+            _ = SaveFieldAsync(() => _host.Metadata.SetFavoriteAsync(_audioFileId, value, _cts.Token), "收藏");
+        }
+    }
+
+    public ObservableCollectionX<TagChip> Tags { get; } = new();
+    public ObservableCollectionX<string> RenameHistory { get; } = new();
+
+    public string NewTagText
+    {
+        get => _newTagText;
+        set => SetProperty(ref _newTagText, value);
+    }
+
+    public async Task LoadAsync(string audioFileId, CancellationToken ct = default)
+    {
+        _audioFileId = audioFileId;
+        try
+        {
+            var details = await _host.Metadata.GetDetailsAsync(audioFileId, ct);
+            if (details is null)
+            {
+                AppReports.Report($"详情不存在：{audioFileId}");
+                return;
+            }
+
+            var file = details.File;
+            FileName = file.FileName;
+            Path = file.Path;
+            PhysicalPath = file.Path;
+            SizeText = Convert(d => new Converters.BytesToTextConverter().Convert(d, typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture) as string ?? string.Empty, file.FileSize);
+            DurationText = Converters.MsToTimeTextConverter.Format(file.DurationMs ?? 0);
+            Format = file.Extension.TrimStart('.').ToUpperInvariant();
+            SampleRateText = file.SampleRate is > 0 ? $"{file.SampleRate} Hz" : "--";
+            ChannelsText = file.Channels is > 0 ? file.Channels.Value.ToString() : "--";
+            BitDepthText = file.BitDepth is > 0 ? $"{file.BitDepth} bit" : "--";
+            BitrateText = file.Bitrate is > 0 ? $"{file.Bitrate} kbps" : "--";
+            Codec = file.Codec ?? "--";
+            HashState = file.HashStatus switch
+            {
+                HashStatus.Pending => "未计算",
+                HashStatus.Computing => "计算中",
+                HashStatus.Computed => "已计算",
+                HashStatus.Failed => "失败",
+                _ => "--",
+            };
+            SyncState = file.PlatformSyncState switch
+            {
+                PlatformSyncState.NotRegistered => "未注册",
+                PlatformSyncState.Queued => "排队中",
+                PlatformSyncState.Registered => "已注册",
+                PlatformSyncState.Projected => "已投影",
+                PlatformSyncState.Error => "错误",
+                _ => "--",
+            };
+            FileState = AudioRowItem.StateBadgeOf(file.State);
+            ProbeError = file.ProbeError ?? string.Empty;
+            LocalId = file.Id;
+            PlatformAssetIdText = string.IsNullOrEmpty(file.PlatformAssetId) ? "未注册" : file.PlatformAssetId;
+            ContentIdText = string.IsNullOrEmpty(file.ContentHash) ? "未计算" : file.ContentHash;
+            PendingVerification = _host.Events.PendingVerificationFileIds.Contains(file.Id);
+
+            DisplayName = details.DisplayName ?? string.Empty;
+            CategoryName = details.CategoryName ?? "未分类";
+            Description = details.Description ?? string.Empty;
+            Notes = details.Notes ?? string.Empty;
+            _favorite = details.Favorite;
+
+            Tags.Clear();
+            foreach (var tag in details.Tags)
+            {
+                Tags.Add(new TagChip(tag.Name));
+            }
+
+            await LoadRenameHistoryAsync(audioFileId, ct);
+            RaiseAll();
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, $"加载详情失败：{FileName}");
+        }
+    }
+
+    private static string Convert(Func<long, string> func, long value) => func(value);
+
+    private async Task LoadRenameHistoryAsync(string audioFileId, CancellationToken ct)
+    {
+        RenameHistory.Clear();
+        var entries = await _host.HistoryRepo.ListRenamesByFileAsync(audioFileId, 50, ct);
+        foreach (var entry in entries.OrderByDescending(e => e.CreatedAtMs))
+        {
+            var status = entry.Status switch
+            {
+                RenameStatus.Applied => "已应用",
+                RenameStatus.Undone => "已回退",
+                RenameStatus.Failed => "失败",
+                _ => "未知",
+            };
+            var time = DateTimeOffset.FromUnixTimeMilliseconds(entry.CreatedAtMs).ToLocalTime();
+            RenameHistory.Add($"{time:yyyy-MM-dd HH:mm}  {entry.OldFileName} → {entry.NewFileName}  [{status}]");
+        }
+    }
+
+    public void AddTag()
+    {
+        var name = NewTagText.Trim();
+        if (name.Length == 0 || _audioFileId is null)
+        {
+            return;
+        }
+
+        NewTagText = string.Empty;
+        if (Tags.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        Tags.Add(new TagChip(name));
+        _ = SaveTagsAsync();
+    }
+
+    public void RemoveTag(TagChip? chip)
+    {
+        if (chip is null || _audioFileId is null)
+        {
+            return;
+        }
+
+        Tags.Remove(chip);
+        _ = SaveTagsAsync();
+    }
+
+    public void SaveTextFields()
+    {
+        if (_audioFileId is null)
+        {
+            return;
+        }
+
+        _ = SaveFieldAsync(() => _host.Metadata.SetDisplayNameAsync(_audioFileId, EmptyToNull(DisplayName), _cts.Token), "显示名");
+        _ = SaveFieldAsync(() => _host.Metadata.SetDescriptionAsync(_audioFileId, EmptyToNull(Description), _cts.Token), "描述");
+        _ = SaveFieldAsync(() => _host.Metadata.SetNotesAsync(_audioFileId, EmptyToNull(Notes), _cts.Token), "备注");
+    }
+
+    private async Task SaveTagsAsync()
+    {
+        if (_audioFileId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var tags = Tags.Select(t => new TagInput(t.Name)).ToList();
+            await _host.Metadata.SetTagsAsync(_audioFileId, tags, _cts.Token);
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "标签保存失败");
+        }
+    }
+
+    private async Task SaveFieldAsync(Func<Task> action, string field)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, $"{field}保存失败");
+        }
+    }
+
+    private static string? EmptyToNull(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private void RaiseAll()
+    {
+        OnPropertyChanged(nameof(HasFile));
+        OnPropertyChanged(nameof(FileName));
+        OnPropertyChanged(nameof(Path));
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(DurationText));
+        OnPropertyChanged(nameof(Format));
+        OnPropertyChanged(nameof(SampleRateText));
+        OnPropertyChanged(nameof(ChannelsText));
+        OnPropertyChanged(nameof(BitDepthText));
+        OnPropertyChanged(nameof(BitrateText));
+        OnPropertyChanged(nameof(Codec));
+        OnPropertyChanged(nameof(HashState));
+        OnPropertyChanged(nameof(SyncState));
+        OnPropertyChanged(nameof(FileState));
+        OnPropertyChanged(nameof(ProbeError));
+        OnPropertyChanged(nameof(LocalId));
+        OnPropertyChanged(nameof(PlatformAssetIdText));
+        OnPropertyChanged(nameof(ContentIdText));
+        OnPropertyChanged(nameof(PhysicalPath));
+        OnPropertyChanged(nameof(PendingVerification));
+        OnPropertyChanged(nameof(DisplayName));
+        OnPropertyChanged(nameof(CategoryName));
+        OnPropertyChanged(nameof(Description));
+        OnPropertyChanged(nameof(Notes));
+        OnPropertyChanged(nameof(Favorite));
+    }
+}

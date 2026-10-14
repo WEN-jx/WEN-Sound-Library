@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    WENSoundLibrary.App：WPF 桌面端（net10.0 + WPF）。仅负责 UI 与交互，
+    所有业务能力来自 Core。
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>WENSoundLibrary.App</RootNamespace>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- 文件夹选择用 System.Windows.Forms.FolderBrowserDialog（避免 Ookii 外部依赖） -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon />
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WENSoundLibrary.Core\WENSoundLibrary.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 若需在窗口标题/任务栏正确显示中文，Windows App SDK 版本另行处理；当前不引入重型依赖 -->
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+WEN Sound Library V1 发布候选版（win-x64）
+
+本包是便携版，不是安装器；需要 Windows x64 和已安装 .NET 10 Windows Desktop Runtime。
+解压整个文件夹，不要只单独复制 EXE。双击 WENSoundLibrary.App.exe 启动。
+数据库默认位于 %LOCALAPPDATA%\WEN Sound Library\data\library.db；音频原文件保持原位。
+
+升级：先在“文件 → 创建备份”生成 .db 与 .manifest.json，并校验备份；关闭程序，然后替换应用目录。
+不要覆盖/删除 %LOCALAPPDATA% 内的数据库。首次打开将自动检查迁移并创建索引。
+恢复：通过“文件 → 恢复备份”选择之前的 .db 文件，保持 .manifest.json 在同目录，恢复完成后立即重启。
+
+与 Cleaner 的真实整理任务尚未联调；不要在正式素材库上使用整理指令。
+详情参见随交付的 V1_Gate_Report.md、Regression_Report.md 和 Performance_Report.md。

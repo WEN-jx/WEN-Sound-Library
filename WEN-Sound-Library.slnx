@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/vendor/WEN.Audio.Contracts/WEN.Audio.Contracts.csproj" />
+    <Project Path="src/vendor/WEN.Audio.SDK/WEN.Audio.SDK.csproj" />
+    <Project Path="src/WENSoundLibrary.Core/WENSoundLibrary.Core.csproj" />
+    <Project Path="src/WENSoundLibrary.App/WENSoundLibrary.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WENSoundLibrary.Core.Tests/WENSoundLibrary.Core.Tests.csproj" />
+    <Project Path="tests/WENSoundLibrary.Integration.Tests/WENSoundLibrary.Integration.Tests.csproj" />
+    <Project Path="tests/WENSoundLibrary.PerfTests/WENSoundLibrary.PerfTests.csproj" />
+  </Folder>
+</Solution>

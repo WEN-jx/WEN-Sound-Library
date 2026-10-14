@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    WENSoundLibrary.Core：无 UI 依赖的核心库（扫描/探测/检索/元数据/重命名/播放引擎/Platform 适配）。
+    引用 Platform 1.0 官方 SDK（本仓库内嵌副本）。
+  -->
+  <PropertyGroup>
+    <RootNamespace>WENSoundLibrary.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\vendor\WEN.Audio.SDK\WEN.Audio.SDK.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Data\Migrations\*.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.10" />
+    <!-- 覆盖 Microsoft.Data.Sqlite 传递依赖的 SQLitePCLRaw 2.1.10（NU1903：libe_sqlite3 已知漏洞，2.1.11 修复） -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+</Project>

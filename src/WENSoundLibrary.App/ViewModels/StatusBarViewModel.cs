@@ -1,0 +1,144 @@
+using System.Windows.Threading;
+using WENSoundLibrary.App.Infrastructure;
+using WENSoundLibrary.Core.Models;
+using WENSoundLibrary.Core.Platform;
+
+namespace WENSoundLibrary.App.ViewModels;
+
+/// <summary>
+/// 状态栏 VM：Platform 连接状态 + Notice 提示 + 扫描进度 + 任务/发件箱摘要计数。
+/// </summary>
+public sealed class StatusBarViewModel : ObservableObject
+{
+    private readonly AppHost _host;
+    private readonly DispatcherTimer _refreshTimer;
+    private string _notice = "就绪";
+    private string _scanText = string.Empty;
+    private double _scanFraction;
+    private bool _scanning;
+    private long _pendingOutbox;
+    private string _taskSummary = "--";
+
+    public StatusBarViewModel(AppHost host)
+    {
+        _host = host;
+        AppReports.Bind(message => Show(message));
+
+        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        _refreshTimer.Tick += async (_, _) => await RefreshCountsAsync();
+        _refreshTimer.Start();
+    }
+
+    public string PlatformStateText { get; private set; } = DescribeState(ConnectionStateEx.Disconnected);
+
+    public string Notice
+    {
+        get => _notice;
+        private set => SetProperty(ref _notice, value);
+    }
+
+    public string ScanText
+    {
+        get => _scanText;
+        private set => SetProperty(ref _scanText, value);
+    }
+
+    public double ScanFraction
+    {
+        get => _scanFraction;
+        private set => SetProperty(ref _scanFraction, value);
+    }
+
+    public bool Scanning
+    {
+        get => _scanning;
+        private set => SetProperty(ref _scanning, value);
+    }
+
+    public long PendingOutbox
+    {
+        get => _pendingOutbox;
+        private set => SetProperty(ref _pendingOutbox, value);
+    }
+
+    public string TaskSummary
+    {
+        get => _taskSummary;
+        private set => SetProperty(ref _taskSummary, value);
+    }
+
+    public void Show(string message)
+    {
+        Notice = $"{DateTime.Now:HH:mm:ss}  {message}";
+    }
+
+    public void UpdatePlatformState(ConnectionStateEx state)
+    {
+        PlatformStateText = DescribeState(state);
+        OnPropertyChanged(nameof(PlatformStateText));
+    }
+
+    public void ShowPlatformNotice(string notice) => Show(notice);
+
+    public void StartScan(string libraryName)
+    {
+        Scanning = true;
+        ScanFraction = 0;
+        ScanText = $"正在扫描「{libraryName}」…";
+    }
+
+    public void UpdateScan(WENSoundLibrary.Core.Scan.ScanProgress progress)
+    {
+        ScanFraction = Math.Clamp(progress.Fraction, 0, 1);
+        ScanText = $"扫描中：已见 {progress.FilesSeen}，新增 {progress.Added}，更新 {progress.Updated}，缺失 {progress.Missing}";
+    }
+
+    public void EndScan(WENSoundLibrary.Core.Scan.ScanReport report)
+    {
+        Scanning = false;
+        ScanFraction = 1;
+        var state = report.OfflineVolume > 0 ? "（卷离线）" : string.Empty;
+        ScanText = $"扫描完成{state}：新增 {report.Added}，更新 {report.Updated}，缺失 {report.Missing}，错误 {report.Errors}";
+    }
+
+    public void CancelScan()
+    {
+        Scanning = false;
+        ScanText = "扫描已取消";
+    }
+
+    private async Task RefreshCountsAsync()
+    {
+        try
+        {
+            var pending = await _host.PlatformRepo.CountPendingAsync(System.Threading.CancellationToken.None);
+            var tasks = await _host.PlatformRepo.ListUnfinishedTasksAsync(100, System.Threading.CancellationToken.None);
+            PendingOutbox = pending;
+            var counts = new Dictionary<TaskProjectionStatus, int>();
+            foreach (var task in tasks)
+            {
+                counts.TryGetValue(task.Status, out var n);
+                counts[task.Status] = n + 1;
+            }
+
+            TaskSummary = tasks.Count == 0
+                ? "无进行中任务"
+                : string.Join("，", counts.Select(kv => $"{WENSoundLibrary.Core.Platform.TaskStatusMapper.Describe(kv.Key)} {kv.Value}"));
+            PlatformStateText = DescribeState(_host.Gateway.State);
+            OnPropertyChanged(nameof(PlatformStateText));
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "刷新任务计数失败");
+        }
+    }
+
+    private static string DescribeState(ConnectionStateEx state) => state switch
+    {
+        ConnectionStateEx.Connected => "Platform：已连接",
+        ConnectionStateEx.Connecting => "Platform：连接中…",
+        ConnectionStateEx.Reconnecting => "Platform：重连中…",
+        ConnectionStateEx.Unavailable => "Platform：不可用（本地功能不受影响）",
+        _ => "Platform：未连接",
+    };
+}

@@ -1,0 +1,412 @@
+using System.Windows;
+using Microsoft.Win32;
+using WENSoundLibrary.App.Infrastructure;
+using WENSoundLibrary.App.ViewModels.Dialogs;
+using WENSoundLibrary.Core.Models;
+using WENSoundLibrary.Core.Platform;
+using WENSoundLibrary.Core.Rename;
+using WENSoundLibrary.Core.Scan;
+using WENSoundLibrary.Core.Search;
+
+namespace WENSoundLibrary.App.ViewModels;
+
+/// <summary>
+/// 总装 VM：导航 / 搜索 / 列表 / 详情 / 试听 / 状态栏 六个子 VM 的协作中心；
+/// 对话框与菜单命令也在此装配（窗口由 MainWindow 代码后端持有）。
+/// </summary>
+public sealed class MainViewModel : ObservableObject
+{
+    private readonly AppHost _host;
+    private CancellationTokenSource _scanCts = new();
+
+    public MainViewModel(AppHost host)
+    {
+        _host = host;
+        Nav = new LibraryNavViewModel(host);
+        Search = new SearchPanelViewModel();
+        List = new FileListViewModel(host);
+        Detail = new DetailViewModel(host);
+        Player = new PlayerViewModel(host, List);
+        Status = new StatusBarViewModel(host);
+
+        Nav.SelectionChanged += OnNavSelection;
+        Nav.RescanRequested += OnRescanRequested;
+        Nav.AddLibraryRequested += OnAddLibraryRequested;
+        Nav.RemoveLibraryRequested += OnRemoveLibraryRequested;
+        Search.CriteriaChanged += async (_, _) => await ReloadListAsync();
+        List.ItemActivated += OnItemActivated;
+        List.SelectionChanged += OnSelectedChanged;
+        Player.StatusMessage += (_, message) => Status.Show(message);
+        host.PlatformStateChanged += OnPlatformStateChanged;
+        host.PlatformNotice += OnPlatformNotice;
+        SearchPanelViewModel.Attach(Search);
+
+        AddLibraryCommand = new RelayCommand(OpenAddLibraryDialog);
+        BatchEditCommand = new RelayCommand(OpenBatchEditDialog);
+        RenameCommand = new RelayCommand(OpenRenameDialog);
+        TaskCenterCommand = new RelayCommand(OpenTaskCenterDialog);
+        CreateBackupCommand = new RelayCommand(CreateBackupAsync);
+        RestoreBackupCommand = new RelayCommand(RestoreBackupAsync);
+        CancelScanCommand = new RelayCommand(CancelScan, () => Status.Scanning);
+        SearchFocusCommand = new RelayCommand(() => FocusSearchRequested?.Invoke(this, EventArgs.Empty));
+    }
+
+    public LibraryNavViewModel Nav { get; }
+    public SearchPanelViewModel Search { get; }
+    public FileListViewModel List { get; }
+    public DetailViewModel Detail { get; }
+    public PlayerViewModel Player { get; }
+    public StatusBarViewModel Status { get; }
+
+    public RelayCommand AddLibraryCommand { get; }
+    public RelayCommand BatchEditCommand { get; }
+    public RelayCommand RenameCommand { get; }
+    public RelayCommand TaskCenterCommand { get; }
+    public RelayCommand CreateBackupCommand { get; }
+    public RelayCommand RestoreBackupCommand { get; }
+    public RelayCommand CancelScanCommand { get; }
+    public RelayCommand SearchFocusCommand { get; }
+
+    public event EventHandler? FocusSearchRequested;
+
+    public async Task InitializeAsync()
+    {
+        await Nav.LoadAsync();
+        await ReloadListAsync();
+        Status.UpdatePlatformState(_host.Gateway.State);
+    }
+
+    // ---- 组合查询：导航范围 + 搜索面板条件 ----
+    private AudioSearchQuery BuildQuery()
+    {
+        var criteria = Search.BuildCriteria();
+        var selected = Nav.SelectedNode;
+        IReadOnlyList<string>? libraryIds = null;
+        string? folderPrefix = null;
+        bool? favorite = null;
+
+        if (selected is not null)
+        {
+            switch (selected.Kind)
+            {
+                case NavNodeKind.Library:
+                    libraryIds = [selected.LibraryId!];
+                    break;
+                case NavNodeKind.Folder:
+                    libraryIds = [selected.LibraryId!];
+                    folderPrefix = selected.FolderPath;
+                    break;
+                case NavNodeKind.Special when selected.FavoriteScope:
+                    favorite = true;
+                    break;
+            }
+        }
+
+        return new AudioSearchQuery(
+            Text: criteria.Text,
+            LibraryIds: libraryIds,
+            FolderPathPrefix: folderPrefix,
+            TagNames: null,
+            CategoryId: null,
+            Favorite: favorite,
+            Formats: criteria.Formats,
+            MinDurationMs: criteria.MinMs,
+            MaxDurationMs: criteria.MaxMs,
+            SampleRates: criteria.SampleRates,
+            BitDepths: criteria.BitDepths,
+            SortField: criteria.Field,
+            Descending: criteria.Desc,
+            PageSize: 100);
+    }
+
+    private async Task ReloadListAsync()
+    {
+        var query = BuildQuery();
+        await List.LoadAsync(query);
+        try
+        {
+            Search.ResultCount = await _host.Search.CountAsync(query, System.Threading.CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "结果计数失败");
+        }
+
+        await RefreshFacetsAsync(query);
+    }
+
+    private async Task RefreshFacetsAsync(AudioSearchQuery query)
+    {
+        try
+        {
+            var facets = await _host.Search.GetFacetsAsync(
+                query with { SortField = AudioSortField.Name, Descending = false, PageSize = 1 },
+                System.Threading.CancellationToken.None);
+            Search.UpdateFacets(facets);
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "筛选计数加载失败");
+        }
+    }
+
+    private void OnNavSelection(object? sender, NavNode node)
+    {
+        _ = ReloadListAsync();
+    }
+
+    private void OnItemActivated(object? sender, AudioRowItem row)
+        => _ = Player.AuditionAsync(row.Path, row.DisplayName);
+
+    private void OnSelectedChanged(object? sender, AudioRowItem row)
+        => _ = Detail.LoadAsync(row.Id);
+
+    private void OnPlatformStateChanged(object? sender, ConnectionStateEx state)
+    {
+        Status.UpdatePlatformState(state);
+        OnPropertyChanged(nameof(FocusSearchRequested));
+    }
+
+    private void OnPlatformNotice(object? sender, string notice) => Status.ShowPlatformNotice(notice);
+
+    // ---- 扫描 ----
+    private async void OnRescanRequested(object? sender, string libraryId)
+    {
+        await RunScanAsync(libraryId);
+    }
+
+    public async Task RunScanAsync(string libraryId)
+    {
+        if (Status.Scanning)
+        {
+            Status.Show("已有扫描任务在进行。");
+            return;
+        }
+
+        var libraries = await _host.LibraryService.ListLibrariesAsync();
+        var name = libraries.FirstOrDefault(l => l.Id == libraryId)?.Name ?? libraryId;
+
+        _scanCts = new CancellationTokenSource();
+        Status.StartScan(name);
+        CancelScanCommand.RaiseCanExecuteChanged();
+
+        var progress = new Progress<ScanProgress>(Status.UpdateScan);
+        try
+        {
+            var report = await _host.Scanner.ScanAsync(new ScanOptions(libraryId), progress, _scanCts.Token);
+            Status.EndScan(report);
+            foreach (var error in report.FileErrors.Take(5))
+            {
+                Status.Show($"扫描错误：{error.Path} — {error.Error}");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Status.CancelScan();
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "扫描失败");
+            Status.CancelScan();
+        }
+        finally
+        {
+            CancelScanCommand.RaiseCanExecuteChanged();
+            try { await Nav.LoadAsync(); } catch (Exception ex) { AppReports.Report(ex, "刷新导航失败"); }
+            await ReloadListAsync();
+        }
+    }
+
+    private void CancelScan()
+    {
+        try { _scanCts.Cancel(); }
+        catch { /* 已取消 */ }
+    }
+
+    // ---- 音效库 ----
+    private void OnAddLibraryRequested(object? sender, EventArgs e) => OpenAddLibraryDialog();
+
+    private void OpenAddLibraryDialog()
+    {
+        var vm = new AddLibraryDialogViewModel(_host);
+        var dialog = new Views.Dialogs.AddLibraryDialog { DataContext = vm, Owner = System.Windows.Application.Current?.MainWindow };
+        vm.Confirmed += (_, _) => dialog.DialogResult = true;
+        dialog.ShowDialog();
+        _ = ReloadAllAsync();
+    }
+
+    private void OnRemoveLibraryRequested(object? sender, string libraryId)
+    {
+        var confirm = System.Windows.MessageBox.Show(
+            "移除仅取消该音效库与 WEN Sound Library 的关联，不会删除磁盘上的任何文件。确定移除？",
+            "移除音效库",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        _ = RemoveLibraryAsync(libraryId);
+    }
+
+    private async Task RemoveLibraryAsync(string libraryId)
+    {
+        var result = await _host.LibraryService.RemoveLibraryAsync(libraryId);
+        if (result.IsSuccess)
+        {
+            Status.Show("音效库已移除（文件未删除）。");
+        }
+        else
+        {
+            Status.Show($"[{result.Error?.Code}] {result.Error?.Message}");
+        }
+
+        await ReloadAllAsync();
+    }
+
+    private async Task ReloadAllAsync()
+    {
+        await Nav.LoadAsync();
+        await ReloadListAsync();
+    }
+
+    // ---- 批量编辑 / 重命名 / 任务中心 ----
+    private IReadOnlyList<AudioRowItem> CurrentSelection()
+        => List.SelectedItems.Count > 0 ? List.SelectedItems : List.SelectedOrEmpty().ToList();
+
+    private void OpenBatchEditDialog()
+    {
+        var selection = CurrentSelection();
+        if (selection.Count == 0)
+        {
+            Status.Show("请先选择要批量编辑的文件。");
+            return;
+        }
+
+        var vm = new BatchEditDialogViewModel(_host, selection);
+        var dialog = new Views.Dialogs.BatchEditDialog { DataContext = vm, Owner = System.Windows.Application.Current?.MainWindow };
+        vm.Applied += (_, _) => dialog.DialogResult = true;
+        dialog.ShowDialog();
+        _ = ReloadListAsync();
+    }
+
+    private async void OpenRenameDialog()
+    {
+        var selection = CurrentSelection();
+        if (selection.Count == 0)
+        {
+            Status.Show("请先选择要重命名的文件。");
+            return;
+        }
+
+        var libraryId = Nav.SelectedNode?.LibraryId ?? await ResolveLibraryIdAsync(selection) ?? string.Empty;
+
+        var inputs = selection.Select(r => new RenameInput(r.Id, r.FileName)).ToList();
+        var vm = new RenameDialogViewModel(_host, libraryId ?? string.Empty, inputs);
+        var dialog = new Views.Dialogs.RenameDialog { DataContext = vm, Owner = System.Windows.Application.Current?.MainWindow };
+        vm.Applied += (_, _) => dialog.DialogResult = true;
+        dialog.ShowDialog();
+        _ = ReloadListAsync();
+    }
+
+    private async Task<string?> ResolveLibraryIdAsync(IReadOnlyList<AudioRowItem> selection)
+    {
+        foreach (var row in selection)
+        {
+            var file = await _host.AudioFileRepo.GetByIdAsync(row.Id, System.Threading.CancellationToken.None);
+            if (file is not null)
+            {
+                return file.LibraryId;
+            }
+        }
+
+        return null;
+    }
+
+    private void OpenTaskCenterDialog()
+    {
+        var selection = CurrentSelection();
+        var vm = new TaskCenterDialogViewModel(
+            _host,
+            Nav.SelectedNode?.LibraryId ?? string.Empty,
+            selection.Select(r => r.Id).ToList());
+        var dialog = new Views.Dialogs.TaskCenterDialog { DataContext = vm, Owner = System.Windows.Application.Current?.MainWindow };
+        _ = vm.RefreshAsync(); // 打开即刷新
+        dialog.ShowDialog();
+        _ = ReloadListAsync();
+    }
+
+    // ---- 备份 / 恢复 ----
+    private async Task CreateBackupAsync()
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "创建备份",
+            FileName = $"wen-sound-library-backup-{DateTime.Now:yyyyMMdd-HHmm}.db",
+            DefaultExt = ".db",
+            Filter = "备份文件 (*.db)|*.db",
+            OverwritePrompt = true,
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var manifest = await _host.Backup.CreateBackupAsync(dialog.FileName, System.Threading.CancellationToken.None);
+            Status.Show($"备份完成：{manifest.AudioFileCount} 个文件记录 → {dialog.FileName}");
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "创建备份失败");
+            Status.Show($"创建备份失败：{ex.Message}");
+        }
+    }
+
+    private async Task RestoreBackupAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "恢复备份",
+            Filter = "备份文件 (*.db)|*.db",
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var verify = await _host.Backup.VerifyBackupAsync(dialog.FileName, System.Threading.CancellationToken.None);
+            if (!verify.Valid)
+            {
+                Status.Show($"备份校验失败：{verify.Error}");
+                return;
+            }
+
+            var confirm = System.Windows.MessageBox.Show(
+                "恢复将用备份替换当前数据库（恢复前会自动保留一份 .pre-restore）。确定恢复？",
+                "恢复备份",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (confirm != MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            await _host.Backup.RestoreBackupAsync(dialog.FileName, System.Threading.CancellationToken.None);
+            Status.Show("恢复完成，建议重启应用。");
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "恢复备份失败");
+            Status.Show($"恢复备份失败：{ex.Message}");
+        }
+    }
+
+    public void Dispose()
+    {
+    }
+}

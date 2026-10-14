@@ -1,0 +1,26 @@
+# Build artifacts
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+
+# Publish output & large synthetic test databases (regenerable, not source)
+outputs/WEN-Sound-Library-v1-win-x64/
+outputs/*.db
+outputs/WEN-Sound-Library-v1.*/
+
+# Installer build intermediates
+installer/**/bin/
+installer/**/obj/
+installer/**/*.wixobj
+installer/**/*.wixpdb
+
+# Agent/meta data
+.workbuddy-ai/
+.nuget/
+
+# Test scratch (regenerable)
+artifacts/
+*.tmp

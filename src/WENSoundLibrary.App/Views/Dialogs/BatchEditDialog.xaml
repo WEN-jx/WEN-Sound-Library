@@ -1,0 +1,55 @@
+<Window x:Class="WENSoundLibrary.App.Views.Dialogs.BatchEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="批量编辑" Height="400" Width="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        xmlns:conv="clr-namespace:WENSoundLibrary.App.Converters">
+    <Window.Resources>
+        <conv:InverseBoolConverter x:Key="Inverse" />
+    </Window.Resources>
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0">
+            <Run Text="将影响" /><Run Text="{Binding AffectedCount, Mode=OneWay}" FontWeight="Bold" /><Run Text="个文件（单文件失败不影响其他）" />
+        </TextBlock>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+            <CheckBox IsChecked="{Binding ApplyTags, Mode=TwoWay}" Content="设置标签（覆盖）" />
+            <TextBox Width="220" Margin="12,0,0,0" Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="逗号/分号分隔" />
+        </StackPanel>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,6,0,0">
+            <CheckBox IsChecked="{Binding ApplyCategory, Mode=TwoWay}" Content="设置分类" />
+            <TextBox Width="220" Margin="12,0,0,0" Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="不存在则创建" />
+        </StackPanel>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,6,0,0">
+            <CheckBox IsChecked="{Binding ApplyDescription, Mode=TwoWay}" Content="设置描述" />
+            <TextBox Width="220" Margin="12,0,0,0" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+        <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,6,0,0">
+            <CheckBox IsChecked="{Binding ApplyNotes, Mode=TwoWay}" Content="设置备注" />
+            <TextBox Width="220" Margin="12,0,0,0" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+        <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,10,0,0">
+            <CheckBox IsChecked="{Binding SetFavorite, Mode=TwoWay}" Content="设置收藏" />
+            <RadioButton Content="收藏" IsChecked="{Binding FavoriteValue, Mode=TwoWay}" Margin="12,2,2,2" />
+            <RadioButton Content="取消收藏" IsChecked="{Binding FavoriteValue, Mode=TwoWay, Converter={StaticResource Inverse}}" Margin="8,2,2,2" />
+        </StackPanel>
+        <TextBlock Grid.Row="6" Text="{Binding ResultText}" Foreground="{StaticResource Warn}" TextWrapping="Wrap"
+                   VerticalAlignment="Top" Margin="0,10,0,0" />
+        <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="关闭" IsCancel="True" Padding="16,3" />
+            <Button Content="执行" IsDefault="True" Command="{Binding ExecuteCommand}" Padding="16,3" />
+        </StackPanel>
+    </Grid>
+</Window>

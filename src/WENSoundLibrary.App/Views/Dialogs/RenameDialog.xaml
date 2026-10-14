@@ -1,0 +1,80 @@
+<Window x:Class="WENSoundLibrary.App.Views.Dialogs.RenameDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:WENSoundLibrary.App.Views.Dialogs"
+        Title="批量重命名" Height="560" Width="760"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
+    <Window.Resources>
+        <local:BoolToTextConverter x:Key="BoolToText" />
+        <local:ConflictToBrushConverter x:Key="ConflictToBrush" />
+    </Window.Resources>
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal">
+            <TextBlock Text="规则" Style="{StaticResource DimText}" VerticalAlignment="Center" />
+            <TextBox Width="280" Margin="8,0" Text="{Binding Pattern, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Text="起始序号" Style="{StaticResource DimText}" VerticalAlignment="Center" Margin="8,0,4,0" />
+            <TextBox Width="44" Text="{Binding StartIndex, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Text="位数" Style="{StaticResource DimText}" VerticalAlignment="Center" Margin="8,0,4,0" />
+            <TextBox Width="44" Text="{Binding IndexPadding, UpdateSourceTrigger=PropertyChanged}" />
+            <CheckBox Content="小写扩展名" IsChecked="{Binding LowerCaseExtension, Mode=TwoWay}" />
+            <CheckBox Content="物理重命名" IsChecked="{Binding ChangePhysicalFile, Mode=TwoWay}" Foreground="{StaticResource Warn}" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="1" Text="可用令牌：{name}=原文件名（不含扩展名）  {index}=序号  {date}=日期  {ext}=扩展名；示例 {date}-{index}-{name}.{ext}。默认仅改显示名。"
+                   Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,4">
+            <Button Content="生成预览" Command="{Binding PreviewCommand}" Padding="14,3" />
+            <Button Content="执行重命名" Command="{Binding ExecuteCommand}" Padding="14,3" />
+            <Button Content="回退上一批" Command="{Binding UndoCommand}" Padding="14,3" />
+            <TextBlock Text="{Binding ConflictsText}" Foreground="{StaticResource Bad}" Margin="16,0,0,0" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding WarningsText}" Style="{StaticResource DimText}" Margin="16,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <ListView Grid.Row="3" ItemsSource="{Binding Rows}" Background="Transparent" BorderThickness="0"
+                  VirtualizingStackPanel.IsVirtualizing="True"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Width="60" Header="物理">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate><TextBlock Text="{Binding IsPhysical, Converter={StaticResource BoolToText}}" HorizontalAlignment="Center" /></DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="280" Header="原文件名">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate><TextBlock Text="{Binding OldFileName}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="280" Header="新文件名">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding NewFileName}" TextTrimming="CharacterEllipsis"
+                                           Foreground="{Binding Conflict, Converter={StaticResource ConflictToBrush}}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="120" Header="冲突">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate><TextBlock Text="{Binding Conflict}" Foreground="{StaticResource Bad}" Style="{StaticResource DimText}" /></DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal">
+            <TextBlock Text="{Binding ResultText}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" />
+            <Button Content="关闭" IsCancel="True" HorizontalAlignment="Right" Padding="16,3" />
+        </StackPanel>
+    </Grid>
+</Window>
