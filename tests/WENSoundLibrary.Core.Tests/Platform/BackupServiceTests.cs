@@ -31,7 +31,7 @@ public sealed class BackupServiceTests
         Assert.Equal(1L, manifest.AudioFileCount);
         Assert.Equal(1L, manifest.LibraryCount);
         Assert.Equal("1.0.0", manifest.AppVersion);
-        Assert.Equal("0002", manifest.SchemaVersion);
+        Assert.Equal("0003", manifest.SchemaVersion);
 
         // manifest 中的 db SHA256 与实际文件一致。
         await using var stream = File.OpenRead(target);

@@ -89,7 +89,11 @@ public sealed class AudioSearchService : IAudioSearchService
 
         // 探测请求：LIMIT = pageSize + 1，多出的一行仅用于判断是否存在下一页。
         var probe = query with { PageSize = pageSize + 1 };
-        var probed = await _files.QuerySearchItemsAsync(probe, text, cursor, ct);
+
+        // 先计数再取页：计数结果在"纯文本过滤"场景恰为 FTS 匹配数，透传给分页查询用于
+        // 密集 FTS 前缀的计划选择（见 AudioFileRepository.QuerySearchItemsAsync），省一次重复计数。
+        var total = await _files.CountSearchAsync(query, text, ct);
+        var probed = await _files.QuerySearchItemsAsync(probe, text, cursor, ct, ftsMatchCount: total);
 
         var hasMore = probed.Count > pageSize;
         var items = probed.Count > pageSize ? probed.Take(pageSize).ToList() : probed;
@@ -109,7 +113,6 @@ public sealed class AudioSearchService : IAudioSearchService
             }
         }
 
-        var total = await _files.CountSearchAsync(query, text, ct);
         return new SearchPage<AudioListItem>(items, nextCursor, total);
     }
 

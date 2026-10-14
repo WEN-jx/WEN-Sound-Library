@@ -161,6 +161,103 @@ public sealed class SearchAndTagsTests
         Assert.Equal(1, tagCount);
     }
 
+    /// <summary>
+    /// V1 封板优化回归（迁移 0003 + 索引化分组）：无过滤时 Tags 走全局直连、
+    /// Formats 按裸列分组后应用层归一化键——与优化前的口径必须逐项一致。
+    /// ① 全局 tag 计数 == 经 audio_files 连接的计数（含大小写混合扩展名合并 "wav"）；
+    /// ② 有过滤（库维度）时仍走原 JOIN 路径，口径不变。
+    /// </summary>
+    [Fact]
+    public async Task Facets_TagGlobalAndRawExtensionGrouping_MatchLegacySemantics()
+    {
+        using var db = TestDatabase.Create();
+        await using var database = db.Open();
+        var library = await SeedAsync(database, 4);
+        var meta = new MetadataService(database);
+        var files = new AudioFileRepository(database);
+        var all = await files.QueryListItemsAsync(new AudioListItemQuery(library.Id, Limit: 10), CancellationToken.None);
+        await meta.SetTagsAsync(all[0].Id, new[] { new TagInput("glob-a"), new TagInput("glob-b") }, CancellationToken.None);
+        await meta.SetTagsAsync(all[1].Id, new[] { new TagInput("glob-b") }, CancellationToken.None);
+
+        // 大小写混合扩展名：归一化必须跨大小写合并（.WAV 与 .wav 同为 "wav"）。
+        await using (var cmd = database.Connection.CreateCommand())
+        {
+            cmd.CommandText = "UPDATE audio_files SET extension = '.WAV' WHERE id = $id";
+            cmd.Parameters.AddWithValue("$id", all[2].Id);
+            await cmd.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+
+        var search = new AudioSearchService(database);
+
+        var facets = await search.GetFacetsAsync(new AudioSearchQuery(), CancellationToken.None);
+        Assert.Equal(1, facets.Tags["glob-a"]);
+        Assert.Equal(2, facets.Tags["glob-b"]);
+        Assert.True(facets.Formats.TryGetValue("wav", out var wavCount));
+        Assert.Equal(4, wavCount);
+
+        // 有库过滤 → 离开全局直连条件，走原 JOIN 路径；口径与上面一致。
+        var scoped = await search.GetFacetsAsync(
+            new AudioSearchQuery(LibraryIds: new[] { library.Id }), CancellationToken.None);
+        Assert.Equal(1, scoped.Tags["glob-a"]);
+        Assert.Equal(2, scoped.Tags["glob-b"]);
+        Assert.True(scoped.Formats.TryGetValue("wav", out var scopedWav));
+        Assert.Equal(4, scopedWav);
+    }
+
+    /// <summary>
+    /// V1 封板优化回归（密集 FTS 前缀自适应计划）：命中密度高时走"名索引顺序 + FTS 成员判定"，
+    /// 低时走原 FTS 驱动。两种计划的过滤、排序、keyset 翻页输出必须逐行一致：
+    /// 与全量浏览参考序列比对，无缺口、无重复、顺序一致；升/降序均验证。
+    /// </summary>
+    [Fact]
+    public async Task IndexDrivenFtsPage_DensePrefix_KeysetWalkMatchesReferenceOrder()
+    {
+        using var db = TestDatabase.Create();
+        await using var database = db.Open();
+        // 40 个密集前缀（索引驱动）+ 3 个稀疏前缀（FTS 驱动）共处一库。
+        await SeedAsync(database, 40, libraryId: "lib-dense", namePrefix: "sfx-");
+        await SeedAsync(database, 3, libraryId: "lib-sparse", namePrefix: "rare-");
+
+        var search = new AudioSearchService(database);
+
+        // 参考序列：全量按名称升序（无文本过滤），筛出 sfx- 子集。
+        var reference = await search.SearchAsync(new AudioSearchQuery(PageSize: 1000), CancellationToken.None);
+        var expected = reference.Items
+            .Where(i => i.FileName.StartsWith("sfx-", StringComparison.OrdinalIgnoreCase))
+            .Select(i => i.Id)
+            .ToList();
+        Assert.Equal(40, expected.Count);
+
+        foreach (var descending in new[] { false, true })
+        {
+            var walked = new List<string>();
+            string? cursor = null;
+            for (var guard = 0; guard < 64; guard++)
+            {
+                var page = await search.SearchAsync(
+                    new AudioSearchQuery(Text: "sfx*", PageSize: 7, Descending: descending, Cursor: cursor),
+                    CancellationToken.None);
+                Assert.Equal(40, page.ApproxTotal);
+                walked.AddRange(page.Items.Select(i => i.Id));
+                cursor = page.NextCursor;
+                if (cursor is null)
+                {
+                    break;
+                }
+            }
+
+            // 走完必须自然结束（否则游标未推进），且序列与参考严格一致。
+            Assert.Null(cursor);
+            var projected = descending ? expected.AsEnumerable().Reverse() : expected.AsEnumerable();
+            Assert.Equal(projected, walked);
+        }
+
+        // 稀疏前缀维持 FTS 驱动：3 条全部命中，顺序同样与参考一致。
+        var sparse = await search.SearchAsync(new AudioSearchQuery(Text: "rare*", PageSize: 10), CancellationToken.None);
+        Assert.Equal(3, sparse.Items.Count);
+        Assert.Equal(3, sparse.ApproxTotal);
+    }
+
     [Fact]
     public async Task BatchEdit_PartialFailure_CollectsFailuresAndKeepsOthers()
     {

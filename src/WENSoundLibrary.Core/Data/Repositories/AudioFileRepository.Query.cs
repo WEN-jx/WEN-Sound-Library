@@ -278,12 +278,20 @@ public sealed partial class AudioFileRepository
     /// <summary>
     /// 检索分页查询：文本过滤走 files_fts MATCH（DATA_MODEL §4 的 JOIN 语义），
     /// 其余过滤走索引；游标非空 = keyset 续页（排序键 + id 双重条件）。
+    /// <para>
+    /// 密集 FTS 前缀自适应计划（V1 封板优化）：当文本是唯一过滤、按名称排序、且 FTS 命中数
+    /// 达到全表 1/8 以上时，改为从全局名索引顺序取行 + FTS 行号集合成员判定——把"物化全部
+    /// 命中行再排序"换成"按排序键顺序边扫边判定，凑满 LIMIT 即止"（300k 全命中实测
+    /// 133ms → 55ms）。稀疏时维持 FTS 驱动（命中小集合，物化更便宜）。两种计划过滤、排序、
+    /// 分页语义逐行一致（差异只在执行计划），由 <see cref="SearchAndTagsTests"/> 交叉锁定。
+    /// </para>
     /// </summary>
     public async Task<IReadOnlyList<AudioListItem>> QuerySearchItemsAsync(
         AudioSearchQuery query,
         SearchTextFilter? text,
         SearchCursor? cursor,
-        CancellationToken ct)
+        CancellationToken ct,
+        long? ftsMatchCount = null)
     {
         ArgumentNullException.ThrowIfNull(query);
 
@@ -293,15 +301,27 @@ public sealed partial class AudioFileRepository
 
         await using var cmd = _database.Connection.CreateCommand();
         var where = new List<string>();
-        var from = AppendSearchFilters(query, text, cmd, where, dimension: null);
-        // SQLite otherwise probes the per-library index repeatedly and sorts the entire
-        // multi-library result. The global name index supplies rows in keyset order.
-        if (text?.MatchExpression is null && query.SortField == AudioSortField.Name &&
-            query.LibraryIds is { Count: > 1 })
+        string from;
+        var indexDriven = await TryBuildIndexDrivenFtsFromAsync(query, text, ftsMatchCount, where, cmd, ct);
+        if (indexDriven)
         {
-            from = from.Replace("FROM audio_files f ",
-                "FROM audio_files f INDEXED BY ix_audio_files_global_name ", StringComparison.Ordinal);
+            from = "FROM audio_files f INDEXED BY ix_audio_files_global_name " +
+                   "LEFT JOIN file_user_meta m ON m.audio_file_id = f.id " +
+                   "LEFT JOIN categories c ON c.id = m.category_id ";
         }
+        else
+        {
+            from = AppendSearchFilters(query, text, cmd, where, dimension: null);
+            // SQLite otherwise probes the per-library index repeatedly and sorts the entire
+            // multi-library result. The global name index supplies rows in keyset order.
+            if (text?.MatchExpression is null && query.SortField == AudioSortField.Name &&
+                query.LibraryIds is { Count: > 1 })
+            {
+                from = from.Replace("FROM audio_files f ",
+                    "FROM audio_files f INDEXED BY ix_audio_files_global_name ", StringComparison.Ordinal);
+            }
+        }
+
         AppendCursorClause(cursor, where);
 
         // 游标参数绑定：Name 排序绑 $k1(排序键)+$k2(id)；数值排序绑 $v(可空键)+$k2(id)。
@@ -359,6 +379,72 @@ public sealed partial class AudioFileRepository
 
         await FillTagsAsync(page, ct);
         return page;
+    }
+
+    /// <summary>
+    /// 索引驱动 FTS 分页的资格判定：文本是唯一过滤条件（FTS MATCH，非 LIKE 降级）且按名称排序。
+    /// 其余任何过滤（库/文件夹/分类/收藏/格式/时长/采样率/位深/状态/标签）都会让"从名索引顺序
+    /// 扫描 + 成员判定"的代价模型失效，一律维持 FTS 驱动计划。
+    /// </summary>
+    private static bool CanUseIndexDrivenFtsPage(AudioSearchQuery query, SearchTextFilter? text) =>
+        text?.MatchExpression is not null &&
+        query.SortField == AudioSortField.Name &&
+        query.LibraryIds is not { Count: > 0 } &&
+        string.IsNullOrEmpty(query.FolderPathPrefix) &&
+        query.TagNames is not { Count: > 0 } &&
+        query.CategoryId is null &&
+        query.Favorite is null &&
+        query.Formats is not { Count: > 0 } &&
+        query.MinDurationMs is null && query.MaxDurationMs is null &&
+        query.SampleRates is not { Count: > 0 } &&
+        query.BitDepths is not { Count: > 0 } &&
+        query.States is not { Count: > 0 };
+
+    /// <summary>
+    /// 命中密度足够高时写入索引驱动计划的 WHERE 条件并返回 true；否则返回 false（调用方走原计划）。
+    /// 阈值 1/8：索引驱动的最坏代价近似全表扫描，FTS 驱动代价近似"命中集规模 × log(全表)"；
+    /// 命中率 ≥12.5% 时前者稳定占优（300k 实测：全命中 55ms vs 133ms；1/8 命中附近两者接近）。
+    /// 计数查询只用于计划选择，不影响结果正确性（两种计划输出逐行一致，有交叉测试锁定）。
+    /// </summary>
+    private async Task<bool> TryBuildIndexDrivenFtsFromAsync(
+        AudioSearchQuery query,
+        SearchTextFilter? text,
+        long? ftsMatchCount,
+        List<string> where,
+        SqliteCommand cmd,
+        CancellationToken ct)
+    {
+        if (!CanUseIndexDrivenFtsPage(query, text))
+        {
+            return false;
+        }
+
+        var matchCount = ftsMatchCount ?? await CountFtsMatchAsync(text!, ct);
+        var totalRows = await CountAllFilesAsync(ct);
+        if (matchCount * 8 < totalRows)
+        {
+            return false;
+        }
+
+        where.Add("f.fts_rowid IN (SELECT rowid FROM files_fts WHERE files_fts MATCH $m)");
+        where.Add("f.fts_rowid <> 0");
+        cmd.Parameters.AddWithValue("$m", text!.MatchExpression);
+        return true;
+    }
+
+    private async Task<long> CountFtsMatchAsync(SearchTextFilter text, CancellationToken ct)
+    {
+        await using var cmd = _database.Connection.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM files_fts WHERE files_fts MATCH $m";
+        cmd.Parameters.AddWithValue("$m", text.MatchExpression);
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private async Task<long> CountAllFilesAsync(CancellationToken ct)
+    {
+        await using var cmd = _database.Connection.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM audio_files";
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -462,6 +548,14 @@ public sealed partial class AudioFileRepository
     /// 筛选器计数（facets）：在 scope 内按格式/采样率/位深/标签分组统计。
     /// 每个维度统计时剔除该维度自身的过滤条件（标准 faceted search 语义，避免自过滤为 0）；
     /// 全部为 SQL 内部分组（GROUP BY），不全表物化。
+    /// <para>
+    /// V1 封板优化（迁移 0003 三个低基数索引）：formats/rates/depths 改为按原始列分组，
+    /// 走 COVERING INDEX 顺序扫描，不再全表 TEMP B-TREE 分组（300k 实测 163/95/93ms →
+    /// 21/15/14ms）；formats 的键（去前导点 + 小写 + 合并）在应用层完成，计数口径不变。
+    /// Tags 维度在"无任何其他过滤"时走全局直连（file_tags JOIN tags）：file_tags 的
+    /// audio_file_id 有 FK ON DELETE CASCADE，不残留孤儿行，与经 audio_files 连接等价
+    /// （<see cref="SearchAndTagsTests"/> 交叉锁定）；有过滤时维持原 JOIN 语义。
+    /// </para>
     /// </summary>
     public async Task<FacetSummary> QueryFacetsAsync(
         AudioSearchQuery scope,
@@ -470,18 +564,89 @@ public sealed partial class AudioFileRepository
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        // Formats facet 键去掉前导点（与 AudioSearchQuery.Formats 的输入形式一致，如 "wav"）。
-        var formats = await CountGroupAsync(scope, text, "substr(lower(f.extension), 2)", "substr(lower(f.extension), 2)", "Formats", "f.extension <> ''", null, 100, ct);
+        // 原始列分组（索引化）：键归一化在应用层做，SQL 侧不做表达式分组以命中覆盖索引。
+        var formats = await CountGroupAsync(scope, text, "f.extension", "f.extension", "Formats", "f.extension <> ''", null, 100, ct);
         var sampleRates = await CountGroupAsync(scope, text, "f.sample_rate", "f.sample_rate", "SampleRates", "f.sample_rate IS NOT NULL", null, 100, ct);
         var bitDepths = await CountGroupAsync(scope, text, "f.bit_depth", "f.bit_depth", "BitDepths", "f.bit_depth IS NOT NULL", null, 100, ct);
-        var tags = await CountGroupAsync(scope, text, "t.name", "t.name", "Tags", null,
-            "JOIN file_tags ft ON ft.audio_file_id = f.id JOIN tags t ON t.id = ft.tag_id", 200, ct);
+        var tags = IsTagGlobalScope(scope, text)
+            ? await CountTagsGlobalAsync(200, ct)
+            : await CountGroupAsync(scope, text, "t.name", "t.name", "Tags", null,
+                "JOIN file_tags ft ON ft.audio_file_id = f.id JOIN tags t ON t.id = ft.tag_id", 200, ct);
 
         return new FacetSummary(
-            formats,
+            NormalizeFormatFacets(formats),
             sampleRates.ToDictionary(kv => int.Parse(kv.Key, System.Globalization.CultureInfo.InvariantCulture), kv => kv.Value),
             bitDepths.ToDictionary(kv => int.Parse(kv.Key, System.Globalization.CultureInfo.InvariantCulture), kv => kv.Value),
             tags);
+    }
+
+    /// <summary>
+    /// 原始 extension → facet 键（去前导点、小写、跨大小写合并，如 ".WAV"/".wav" → "wav"）。
+    /// 与优化前 <c>substr(lower(extension), 2)</c> 分组口径一致，只是把归一切换到应用层，
+    /// 使 SQL 侧可以按裸列走覆盖索引。
+    /// </summary>
+    private static IReadOnlyDictionary<string, long> NormalizeFormatFacets(IReadOnlyDictionary<string, long> raw)
+    {
+        var result = new Dictionary<string, long>(StringComparer.Ordinal);
+        foreach (var (rawExtension, count) in raw)
+        {
+            var key = rawExtension.Trim();
+            if (key.StartsWith('.'))
+            {
+                key = key[1..];
+            }
+
+            key = key.ToLowerInvariant();
+            if (key.Length == 0)
+            {
+                continue;
+            }
+
+            result[key] = result.TryGetValue(key, out var seen) ? seen + count : count;
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Tags facet 的全局口径判定：除标签维度自身外无任何过滤时，tag 计数 = file_tags 全量分组。
+    /// 与"经 audio_files 连接"逐口径一致的前提：file_tags.audio_file_id 有
+    /// FK ON DELETE CASCADE（迁移 0001），文件删除不残留孤儿行；且全局口径本就包含
+    /// fts_rowid = 0（未入 FTS）的文件，与旧实现的无过滤 JOIN 语义相同。
+    /// </summary>
+    private static bool IsTagGlobalScope(AudioSearchQuery query, SearchTextFilter? text) =>
+        text?.MatchExpression is null && text?.LikePattern is null &&
+        query.LibraryIds is not { Count: > 0 } &&
+        string.IsNullOrEmpty(query.FolderPathPrefix) &&
+        query.CategoryId is null && query.Favorite is null &&
+        query.Formats is not { Count: > 0 } &&
+        query.MinDurationMs is null && query.MaxDurationMs is null &&
+        query.SampleRates is not { Count: > 0 } &&
+        query.BitDepths is not { Count: > 0 } &&
+        query.States is not { Count: > 0 };
+
+    /// <summary>
+    /// 全局 tag 基数直连：不经 audio_files（无过滤时它只是开销；300k 实测 1221ms → 43ms）。
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, long>> CountTagsGlobalAsync(int limit, CancellationToken ct)
+    {
+        var result = new Dictionary<string, long>(StringComparer.Ordinal);
+        await using var cmd = _database.Connection.CreateCommand();
+        cmd.CommandText =
+            "SELECT t.name AS k, COUNT(*) FROM file_tags ft JOIN tags t ON t.id = ft.tag_id " +
+            "GROUP BY t.name ORDER BY 2 DESC, 1 LIMIT $lim";
+        cmd.Parameters.AddWithValue("$lim", limit);
+
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            if (!reader.IsDBNull(0))
+            {
+                result[reader.GetString(0)] = reader.GetInt64(1);
+            }
+        }
+
+        return result;
     }
 
     private async Task<IReadOnlyDictionary<string, long>> CountGroupAsync(

@@ -54,6 +54,10 @@ public sealed class SqliteDatabase : IDatabase, IDisposable, IAsyncDisposable
             DataSource = _databasePath,
             // 缺失文件时创建；默认即可，显式声明避免依赖版本间差异。
             Mode = SqliteOpenMode.ReadWriteCreate,
+            // 本架构每库单长连接：池化只会让 Close() 之后文件句柄仍被池保留，
+            // 导致备份恢复等"关闭后替换数据库文件"的操作在 Windows 上失败
+            // （实测 Close() 后 File.Move 覆盖主库报 Access Denied）。
+            Pooling = false,
         };
 
         var connection = new SqliteConnection(builder.ConnectionString);

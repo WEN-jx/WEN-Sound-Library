@@ -16,7 +16,7 @@ public sealed class MigrationRunnerTests
         await using (var conn = test.OpenRawConnection())
         {
             var runner = new MigrationRunner(source);
-            Assert.Equal(2, await runner.ApplyAsync(conn, CancellationToken.None));
+            Assert.Equal(3, await runner.ApplyAsync(conn, CancellationToken.None));
             Assert.Equal(0, await runner.ApplyAsync(conn, CancellationToken.None));
         }
 
@@ -30,9 +30,70 @@ public sealed class MigrationRunnerTests
             cmd.CommandText = "SELECT COUNT(*), MAX(version) FROM schema_migrations";
             await using var reader = await cmd.ExecuteReaderAsync();
             Assert.True(await reader.ReadAsync());
-            Assert.Equal(2L, reader.GetInt64(0));
-            Assert.Equal(2L, reader.GetInt64(1));
+            Assert.Equal(3L, reader.GetInt64(0));
+            Assert.Equal(3L, reader.GetInt64(1));
         }
+    }
+
+    /// <summary>
+    /// 旧库升级覆盖（V1 封板要求）：0001+0002 的库升级到 0003 后，数据保留、三个
+    /// facet 索引就位，且再次重放为 0。0003 内的孤儿 file_tags 自愈语句不得误删有效行。
+    /// 全程用裸连接（不经过 OpenAsync 的全量迁移），否则无法观察到"只差 0003"的状态。
+    /// </summary>
+    [Fact]
+    public async Task ApplyAsync_UpgradeFromV2_KeepsDataAndCreatesFacetIndexes()
+    {
+        using var test = TestDatabase.Create();
+        var source = MigrationRunner.ResolveDefaultMigrationsDirectory();
+
+        // 先用 0001+0002 两个文件建"旧版"库，并灌入数据（含标签关联）。
+        var legacyDir = Path.Combine(test.Root, "migrations-legacy");
+        Directory.CreateDirectory(legacyDir);
+        File.Copy(Path.Combine(source, "0001_initial.sql"), Path.Combine(legacyDir, "0001_initial.sql"));
+        File.Copy(Path.Combine(source, "0002_global_name_index.sql"), Path.Combine(legacyDir, "0002_global_name_index.sql"));
+
+        await using var conn = test.OpenRawConnection();
+        var legacyRunner = new MigrationRunner(legacyDir);
+        Assert.Equal(2, await legacyRunner.ApplyAsync(conn, CancellationToken.None));
+
+        await ExecuteAsync(conn,
+            "INSERT INTO libraries (id, name, root_path, is_removed, created_at_ms, updated_at_ms) " +
+            "VALUES ('lib-upg', '升级库', 'D:\\SynthLibs\\Upg', 0, 1, 1)");
+        await ExecuteAsync(conn,
+            "INSERT INTO audio_files (id, library_id, path, file_name, extension, file_size, " +
+            "modified_time_ms, duration_ms, sample_rate, channels, state, first_seen_at_ms, updated_at_ms) " +
+            "VALUES ('af-upg-1', 'lib-upg', 'D:\\SynthLibs\\Upg\\a.wav', 'a.wav', '.wav', 10, 1, 100, 48000, 2, 0, 1, 1)");
+        await ExecuteAsync(conn,
+            "INSERT INTO tags (id, name, normalized_name, created_at_ms) VALUES ('tag-upg', '升级标签', '升级标签', 1)");
+        await ExecuteAsync(conn,
+            "INSERT INTO file_tags (audio_file_id, tag_id, source, created_at_ms) VALUES ('af-upg-1', 'tag-upg', 2, 1)");
+
+        // 用完整迁移目录升级：应只应用 0003，保留全部数据，随后重放为 0。
+        var runner = new MigrationRunner(source);
+        Assert.Equal(1, await runner.ApplyAsync(conn, CancellationToken.None));
+        Assert.Equal(0, await runner.ApplyAsync(conn, CancellationToken.None));
+
+        Assert.Equal(1L, await ScalarAsync(conn, "SELECT COUNT(*) FROM audio_files"));
+        Assert.Equal(1L, await ScalarAsync(conn, "SELECT COUNT(*) FROM file_tags"));   // 自愈语句未误删
+        Assert.Equal(1L, await ScalarAsync(conn, "SELECT COUNT(*) FROM libraries"));
+        foreach (var index in new[]
+                 {
+                     "ix_audio_files_extension",
+                     "ix_audio_files_sample_rate",
+                     "ix_audio_files_bit_depth",
+                 })
+        {
+            Assert.Equal(
+                1L,
+                await ScalarAsync(conn, $"SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='{index}'"));
+        }
+    }
+
+    private static async Task ExecuteAsync(SqliteConnection connection, string sql)
+    {
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        await cmd.ExecuteNonQueryAsync();
     }
 
     [Fact]

@@ -117,8 +117,10 @@ public sealed class BackupService : IBackupService
         // 打开副本做完整性检查 + 版本/计数比对。
         try
         {
+            // Pooling=False：校验连接关闭后必须真正释放句柄，否则备份文件会被
+            // 连接池持有到进程退出（用户删除/移动备份文件会失败）。
             await using var connection = new SqliteConnection(
-                $"Data Source={fullPath};Mode=ReadOnly");
+                $"Data Source={fullPath};Mode=ReadOnly;Pooling=False");
             await connection.OpenAsync(ct);
 
             var integrity = await ScalarTextAsync(connection, "PRAGMA integrity_check", ct);
@@ -179,12 +181,14 @@ public sealed class BackupService : IBackupService
 
         // 3. 原子替换目标库文件：先落临时副本再替换，替换前截断 WAL 保证主库文件完整。
         //    Windows 上无法替换仍被连接占用的文件：命令句柄已随 await using 终结，
-        //    此处显式关闭连接释放文件句柄后再替换；替换后调用方必须重开数据库连接（App 重启）。
+        //    此处显式关闭连接释放文件句柄后再替换；ClearPool 双保险（防止连接字符串
+        //    将来被改为池化时句柄仍被池保持）；替换后调用方必须重开数据库连接（App 重启）。
         await ExecuteNonQueryAsync("PRAGMA wal_checkpoint(TRUNCATE)", ct);
         var restoreTemp = fullPath + ".restore-tmp";
         DeleteIfExists(restoreTemp);
         File.Copy(fullPath, restoreTemp, overwrite: true);
         _database.Connection.Close();
+        SqliteConnection.ClearPool(_database.Connection);
         File.Move(restoreTemp, databasePath, overwrite: true);
 
         // 4. 清理陈旧 WAL 副作用（checkpoint 后 -wal/-shm 已为空；旧文件属于被替换的库）。

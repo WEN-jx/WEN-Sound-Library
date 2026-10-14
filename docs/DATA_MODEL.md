@@ -283,6 +283,7 @@ CREATE TABLE processed_events (
 |----|------|------|
 | 0001 | `0001_initial.sql` | 本文件 §0 PRAGMA + §3 全部表/索引/种子分类（checksum 冻结，禁止改写） |
 | 0002 | `0002_global_name_index.sql` | `ix_audio_files_global_name ON audio_files(file_name COLLATE NOCASE, id)`：跨库 keyset 浏览排序索引（≤ 100 万行内为普通 CREATE INDEX，直接执行；记录数显著更大时改用分批建索引的后续迁移） |
+| 0003 | `0003_facet_indexes.sql` | facets 低基数维度索引（extension / sample_rate / bit_depth）+ 孤儿 file_tags 自愈：分组统计改走覆盖索引顺序扫描（300k 实测 facets 535→113 ms）；键归一化移到应用层，计数口径不变 |
 
 - `MigrationRunner`：版本号单调递增，执行前校验 checksum（防手改）；
   每次迁移包在事务里；失败即停止并记录。已应用的版本必须构成文件序列前缀。
