@@ -24,3 +24,4 @@ installer/**/*.wixpdb
 # Test scratch (regenerable)
 artifacts/
 *.tmp
+scratch/
