@@ -8,10 +8,13 @@ using WENSoundLibrary.Core.Models;
 namespace WENSoundLibrary.Core.Platform;
 
 /// <summary>
-/// 整理任务客户端（Step5 §3.4/§6）：经 Platform 发起 OrganizeLibrary 任务，禁止直连 Cleaner。
+/// 整理任务客户端（Step5 §3.4/§6）：经 Platform 向 Cleaner 发起任务，禁止直连 Cleaner。
 /// <list type="bullet">
 /// <item>CreateOrganizeTaskAsync → CreateTask(Type=OrganizeLibrary, TargetApplicationId="wen.sound-cleaner")；
-/// 任务先落 task_projection（WaitingSubmit 占位），提交成功后改键为平台 Task ID 并置 Submitted。</item>
+/// ⚠️ Cleaner V1.0.0 按设计拒绝 OrganizeLibrary（TASK_TYPE_UNSUPPORTED），此路径仅为
+/// Platform 契约前向兼容保留，参数无契约（见 docs/CLEANER_TASK_CONTRACT.md 与 ADR-0001）。</item>
+/// <item>CreateHashTaskAsync → CreateTask(Type=HashAsset, 无参数)：V1 唯一真实可用的
+/// Library→Cleaner 自动协作（非破坏性，Cleaner 默认自动执行，结果经 AssetHashUpdated 事件回流）。</item>
 /// <item>状态/结果应用：TaskAssetChange 逐条比对本地路径，Cleaner 返回是物理事实来源；
 /// 不匹配 → applied=0 + Notice + 必要时本地 state=Conflict。</item>
 /// </list>
@@ -52,23 +55,58 @@ public sealed class OrganizeTaskClient
     /// <summary>
     /// 发起整理任务（Step5 §3.4）。离线或资产未注册 → Result.Fail（原因对用户可见），
     /// 本地保留 WaitingSubmit 占位，可稍后以同一 idempotencyKey 重试。
+    /// <para>
+    /// ⚠️ <paramref name="ruleParameters"/> 无正式契约：Cleaner V1.0.0 拒绝 OrganizeLibrary
+    /// （TASK_TYPE_UNSUPPORTED），参数结构从未被任何实现读取。保留入口只为 Platform 契约
+    /// 前向兼容；UI 不提供该入口，参数传 null（不发明示例字段）。
+    /// </para>
     /// </summary>
-    public async Task<Result<TaskProjection>> CreateOrganizeTaskAsync(
+    public Task<Result<TaskProjection>> CreateOrganizeTaskAsync(
         string libraryId,
         IReadOnlyList<string> audioFileIds,
-        JsonObject ruleParameters,
+        JsonObject? ruleParameters,
         string correlationId,
         string idempotencyKey,
         CancellationToken ct = default)
+        => CreateTaskCoreAsync(
+            TaskType.OrganizeLibrary, ruleParameters, libraryId, audioFileIds, correlationId, idempotencyKey, ct);
+
+    /// <summary>
+    /// 发起哈希校验任务（V1 唯一真实可用的 Library→Cleaner 自动协作；契约见
+    /// docs/CLEANER_TASK_CONTRACT.md）：
+    /// CreateTask(Type=HashAsset, TargetApplicationId="wen.sound-cleaner", Parameters=null)。
+    /// Cleaner 的 HashAssetTaskHandler 对每个输入资产重算 sha256（读文件、写它自己库内的
+    /// FileHash、发布 AssetHashUpdated 事件），**无任何参数**——空契约即完整契约。
+    /// </summary>
+    public Task<Result<TaskProjection>> CreateHashTaskAsync(
+        string libraryId,
+        IReadOnlyList<string> audioFileIds,
+        string correlationId,
+        string idempotencyKey,
+        CancellationToken ct = default)
+        => CreateTaskCoreAsync(
+            TaskType.HashAsset, parameters: null, libraryId, audioFileIds, correlationId, idempotencyKey, ct);
+
+    /// <summary>
+    /// 任务提交内核（类型无关）：资产解析 → 离线占位 → 经 Platform 提交 → 改键投影。
+    /// 任务先落 task_projection（WaitingSubmit 占位），提交成功后改键为平台 Task ID 并置 Submitted。
+    /// </summary>
+    public async Task<Result<TaskProjection>> CreateTaskCoreAsync(
+        TaskType type,
+        JsonObject? parameters,
+        string libraryId,
+        IReadOnlyList<string> audioFileIds,
+        string correlationId,
+        string idempotencyKey,
+        CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(libraryId);
         ArgumentNullException.ThrowIfNull(audioFileIds);
-        ArgumentNullException.ThrowIfNull(ruleParameters);
         ArgumentException.ThrowIfNullOrWhiteSpace(correlationId);
         ArgumentException.ThrowIfNullOrWhiteSpace(idempotencyKey);
         if (audioFileIds.Count == 0)
         {
-            return Result<TaskProjection>.Fail("ORGANIZE_NO_INPUT", "未选择任何资产，无法发起整理。");
+            return Result<TaskProjection>.Fail("TASK_NO_INPUT", "未选择任何资产，无法发起任务。");
         }
 
         var now = _clock.UtcNowMs();
@@ -80,14 +118,14 @@ public sealed class OrganizeTaskClient
             var file = await _files.GetByIdAsync(fileId, ct);
             if (file is null)
             {
-                return Result<TaskProjection>.Fail("ORGANIZE_FILE_NOT_FOUND", $"本地文件不存在：{fileId}");
+                return Result<TaskProjection>.Fail("TASK_FILE_NOT_FOUND", $"本地文件不存在：{fileId}");
             }
 
             if (string.IsNullOrEmpty(file.PlatformAssetId) || !AssetId.TryParse(file.PlatformAssetId, out var assetId))
             {
                 return Result<TaskProjection>.Fail(
-                    "ORGANIZE_ASSET_NOT_REGISTERED",
-                    $"文件尚未注册到平台，无法发起整理：{file.FileName}（{file.Path}）");
+                    "TASK_ASSET_NOT_REGISTERED",
+                    $"文件尚未注册到平台，无法发起任务：{file.FileName}（{file.Path}）");
             }
 
             assetIds.Add(assetId);
@@ -96,19 +134,19 @@ public sealed class OrganizeTaskClient
         // 2. 离线：保留 WaitingSubmit 占位（可恢复、可见），不抛异常。
         if (_gateway.State != ConnectionStateEx.Connected)
         {
-            await UpsertWaitingSubmitAsync(assetIds.Count, correlationId, idempotencyKey, now, ct);
+            await UpsertWaitingSubmitAsync(type, assetIds.Count, correlationId, idempotencyKey, now, ct);
             return Result<TaskProjection>.Fail(
                 "PLATFORM_OFFLINE",
-                "Platform 未连接：整理任务已记录为“待整理”，恢复连接后可重新发起。");
+                "Platform 未连接：任务已记录为“待整理”，恢复连接后可重新发起。");
         }
 
         // 3. 提交（幂等键保证重复提交返回同一任务）。
         var request = new TaskCreateRequest
         {
-            Type = TaskType.OrganizeLibrary,
+            Type = type,
             TargetApplicationId = PlatformConstants.CleanerApplicationId,
             InputAssets = assetIds,
-            Parameters = ruleParameters,
+            Parameters = parameters,
             CorrelationId = correlationId,
             IdempotencyKey = idempotencyKey,
         };
@@ -121,8 +159,8 @@ public sealed class OrganizeTaskClient
         catch (Exception ex)
         {
             // 提交失败：占位置 WaitingSubmit（可重试）。SDK/网关异常不吞，转 Result.Fail。
-            await UpsertWaitingSubmitAsync(assetIds.Count, correlationId, idempotencyKey, now, ct);
-            return Result<TaskProjection>.Fail("PLATFORM_CALL_FAILED", $"整理任务提交失败：{ex.Message}");
+            await UpsertWaitingSubmitAsync(type, assetIds.Count, correlationId, idempotencyKey, now, ct);
+            return Result<TaskProjection>.Fail("PLATFORM_CALL_FAILED", $"任务提交失败：{ex.Message}");
         }
 
         // 4. 改键：占位行（本地 id）→ 平台 Task ID 行，状态 Submitted。
@@ -134,7 +172,7 @@ public sealed class OrganizeTaskClient
 
         var projection = new TaskProjection(
             Id: platformId,
-            Type: (int)TaskType.OrganizeLibrary,
+            Type: (int)type,
             Status: TaskProjectionStatus.Submitted,
             TargetApplicationId: record.TargetApplicationId,
             CorrelationId: record.CorrelationId ?? correlationId,
@@ -250,6 +288,7 @@ public sealed class OrganizeTaskClient
     };
 
     private async Task UpsertWaitingSubmitAsync(
+        TaskType type,
         int inputCount,
         string correlationId,
         string idempotencyKey,
@@ -259,7 +298,7 @@ public sealed class OrganizeTaskClient
         var existing = await _store.FindWaitingSubmitByKeyAsync(idempotencyKey, ct);
         var placeholder = new TaskProjection(
             Id: existing?.Id ?? Ids.NewId(),
-            Type: (int)TaskType.OrganizeLibrary,
+            Type: (int)type,
             Status: TaskProjectionStatus.WaitingSubmit,
             TargetApplicationId: PlatformConstants.CleanerApplicationId,
             CorrelationId: correlationId,

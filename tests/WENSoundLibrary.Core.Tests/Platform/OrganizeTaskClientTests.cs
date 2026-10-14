@@ -63,7 +63,44 @@ public sealed class OrganizeTaskClientTests
             "lib-1", [file.Id], new JsonObject(), "corr-1", "lib-organize-batch-2", CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal("ORGANIZE_ASSET_NOT_REGISTERED", result.Error!.Code);
+        Assert.Equal("TASK_ASSET_NOT_REGISTERED", result.Error!.Code);
+    }
+
+    [Fact]
+    public async Task CreateHashTaskAsync_WhenGatewayOffline_LeavesWaitingSubmitPlaceholder()
+    {
+        using var test = TestDatabase.Create();
+        await using var db = test.Open();
+        var (_, file) = SeedRegisteredFile(db, "synth-hash.wav");
+        var gateway = new FakePlatformGateway { State = ConnectionStateEx.Unavailable };
+        var client = CreateClient(db, gateway);
+
+        var result = await client.CreateHashTaskAsync(
+            "lib-1", [file.Id], "corr-hash-1", PlatformConstants.HashIdempotencyKey(file.Id, 1),
+            CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("PLATFORM_OFFLINE", result.Error!.Code);
+        var placeholder = await new PlatformRepository(db)
+            .GetTaskAsync(await FindPlaceholderIdAsync(db), CancellationToken.None);
+        Assert.NotNull(placeholder);
+        Assert.Equal(TaskProjectionStatus.WaitingSubmit, placeholder!.Status);
+        // HashAsset = TaskType 枚举值 3：占位投影必须记录真实任务类型（供 UI 与未来筛选）。
+        Assert.Equal(3, placeholder.Type);
+    }
+
+    [Fact]
+    public async Task CreateHashTaskAsync_WhenNoInput_FailsWithReason()
+    {
+        using var test = TestDatabase.Create();
+        await using var db = test.Open();
+        var client = CreateClient(db, new FakePlatformGateway { State = ConnectionStateEx.Connected });
+
+        var result = await client.CreateHashTaskAsync(
+            "lib-1", [], "corr-hash-empty", "lib-hash-empty", CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("TASK_NO_INPUT", result.Error!.Code);
     }
 
     [Fact]

@@ -266,4 +266,63 @@ public sealed class PlatformEndToEndTests
         Assert.Equal("D:\\SynthLibs\\Main\\organize-001-moved.wav", moved!.Path);
         Assert.Empty(await new PlatformRepository(db).ListPendingChangesAsync(taskId, CancellationToken.None));
     }
+
+    /// <summary>
+    /// 哈希校验任务（V1 唯一真实可用的 Library→Cleaner 协作）：经 Platform 提交
+    /// HashAsset 任务——无参数（空契约），目标 wen.sound-cleaner。
+    /// 契约依据：Cleaner V1.0.0 PlatformTaskHandlers.HashAssetTaskHandler（非破坏性、
+    /// 默认自动执行、不读任何参数）；整理任务按设计被拒绝（见 docs/CLEANER_TASK_CONTRACT.md）。
+    /// </summary>
+    [Fact]
+    public async Task HashTaskFlow_SubmitsHashAssetWithoutParameters_AndProjectsSubmitted()
+    {
+        using var test = TestDatabase.Create();
+        await using var db = test.Open();
+        var (_, _, file) = await SeedFileAsync(db, "hash-001.wav");
+        var assetId = Guid.CreateVersion7().ToString("D");
+        var files = new AudioFileRepository(db);
+        await files.UpdatePlatformAsync(file.Id, assetId, PlatformSyncState.Registered, 1, CancellationToken.None);
+        var taskId = Guid.CreateVersion7().ToString("D");
+        var settings = new SettingsRepository(db);
+
+        await using var host = FakePlatformHost.Start((method, _) => method switch
+        {
+            "CreateTask" => new JsonObject
+            {
+                ["taskId"] = taskId,
+                ["type"] = "HashAsset",
+                ["sourceApplicationId"] = PlatformConstants.ApplicationId,
+                ["targetApplicationId"] = PlatformConstants.CleanerApplicationId,
+                ["status"] = "Created",
+                ["inputAssets"] = new JsonArray(JsonValue.Create(assetId)),
+                ["createdAt"] = "2026-10-13T00:00:00.000Z",
+                ["updatedAt"] = "2026-10-13T00:00:00.000Z",
+            },
+            _ => null,
+        });
+        await using var gateway = CreateGateway(host.PipeName, settings);
+        await gateway.StartAsync(CancellationToken.None);
+
+        var taskClient = new OrganizeTaskClient(
+            gateway, new PlatformRepository(db), new PlatformLocalStore(db), files, db);
+
+        var createResult = await taskClient.CreateHashTaskAsync(
+            "lib-1", [file.Id], "corr-hash-e2e", PlatformConstants.HashIdempotencyKey(file.Id, 1),
+            CancellationToken.None);
+        Assert.True(createResult.IsSuccess, createResult.Error?.ToString());
+        await host.WaitForCallAsync("CreateTask");
+        var createParams = host.LastParams("CreateTask")!;
+        Assert.Equal("HashAsset", createParams["type"]!.GetValue<string>());
+        Assert.Equal("wen.sound-cleaner", createParams["targetApplicationId"]!.GetValue<string>());
+
+        // 空契约：parameters 不得出现在请求里（Cleaner 的 HashAsset 处理器不读任何参数）。
+        var parameters = createParams["parameters"];
+        Assert.True(
+            parameters is null || (parameters is JsonObject { Count: 0 }),
+            "HashAsset 任务不得携带参数。");
+
+        var projection = await new PlatformRepository(db).GetTaskAsync(taskId, CancellationToken.None);
+        Assert.Equal(TaskProjectionStatus.Submitted, projection!.Status);
+        Assert.Equal(3, projection.Type);   // HashAsset
+    }
 }

@@ -42,6 +42,9 @@ public static class PlatformConstants
     public const string UserMetaIdempotencyPrefix = "lib-user-";
     public const string OrganizeIdempotencyPrefix = "lib-organize-";
 
+    /// <summary>哈希校验任务幂等键前缀（V1 唯一真实可用的 Library→Cleaner 自动协作）。</summary>
+    public const string HashIdempotencyPrefix = "lib-hash-";
+
     /// <summary>构造文件注册幂等键：lib-reg-{fileId}-{createdAtMs}（Step5 §3.1）。</summary>
     public static string RegisterIdempotencyKey(string audioFileId, long createdAtMs)
         => $"{RegisterIdempotencyPrefix}{audioFileId}-{createdAtMs.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
@@ -49,6 +52,13 @@ public static class PlatformConstants
     /// <summary>构造用户元数据投影幂等键：lib-user-{assetId}-{updatedAtMs}（Step5 §3.2）。</summary>
     public static string UserMetaIdempotencyKey(string platformAssetId, long updatedAtMs)
         => $"{UserMetaIdempotencyPrefix}{platformAssetId}-{updatedAtMs.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+
+    /// <summary>
+    /// 构造哈希校验任务幂等键：lib-hash-{fileId}-{createdAtMs}。
+    /// 同一文件的同一版本重复提交返回同一任务（宪法 7.3 幂等性）。
+    /// </summary>
+    public static string HashIdempotencyKey(string audioFileId, long createdAtMs)
+        => $"{HashIdempotencyPrefix}{audioFileId}-{createdAtMs.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 
     /// <summary>
     /// 断线重连退避（毫秒）：1s 起步逐次翻倍，封顶 2min（开发单 A：指数退避 1s→2min 封顶，持续尝试）。

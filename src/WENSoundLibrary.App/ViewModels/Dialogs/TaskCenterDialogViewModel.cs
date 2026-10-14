@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using WENSoundLibrary.App.Infrastructure;
 using WENSoundLibrary.Core.Platform;
 using WENSoundLibrary.Core.Models;
@@ -23,8 +22,14 @@ public sealed class TaskRow : ObservableObject
 }
 
 /// <summary>
-/// 任务中心对话框 VM：列出本地任务投影（中文状态）；新建整理任务需要平台连接（无连接明确提示）；
+/// 任务中心对话框 VM：列出本地任务投影（中文状态）;"发起哈希校验"经 Platform 向 Cleaner
+/// 提交 HashAsset 任务（V1 唯一真实可用的 Library→Cleaner 自动协作，无参数契约）；
 /// “重试”用于 Recoverable/待整理（经网关重新拉取平台状态并刷新本地投影）。
+/// <para>
+/// 边界（如实告知，不假装）：OrganizeLibrary 在 Platform 1.0 契约里存在，但 WEN Sound
+/// Cleaner V1.0.0 按设计拒绝它（TASK_TYPE_UNSUPPORTED）——UI 不提供该入口，也不发送
+/// 任何示例参数。详见 docs/CLEANER_TASK_CONTRACT.md 与 ADR-0001。
+/// </para>
 /// </summary>
 public sealed class TaskCenterDialogViewModel : ObservableObject
 {
@@ -38,7 +43,7 @@ public sealed class TaskCenterDialogViewModel : ObservableObject
         _host = host;
         _libraryId = libraryId;
         _fileIds = fileIds;
-        NewTaskCommand = new RelayCommand(NewTaskAsync);
+        HashTaskCommand = new RelayCommand(NewHashTaskAsync);
         RetryCommand = new RelayCommand<TaskRow>(async row => await RetryAsync(row), () => true);
         RefreshCommand = new RelayCommand(RefreshAsync);
     }
@@ -51,7 +56,14 @@ public sealed class TaskCenterDialogViewModel : ObservableObject
 
     public string OfflineHint => PlatformConnected
         ? string.Empty
-        : "Platform 未连接：无法新建整理任务（本地功能不受影响；待整理记录已保留，恢复连接后可重试）。";
+        : "Platform 未连接：无法发起哈希校验（本地功能不受影响；待整理记录已保留，恢复连接后可重试）。";
+
+    /// <summary>Cleaner 协作能力现状（对话框内常驻展示，避免用户误以为可以发起整理任务）。</summary>
+    public const string CapabilityNote =
+        "Cleaner 协作现状（Platform 1.0 冻结契约）：" +
+        "① 哈希校验 HashAsset——支持，Cleaner 自动执行，结果经 AssetHashUpdated 事件回流；" +
+        "② 移动/重命名 MoveAsset/RenameAsset——需参数 targetPath，且须在 Cleaner 内批准（破坏性操作）；" +
+        "③ 整理整个库 OrganizeLibrary——Cleaner V1.0.0 按设计不支持（TASK_TYPE_UNSUPPORTED），本程序不提供该入口。";
 
     public string Message
     {
@@ -59,7 +71,7 @@ public sealed class TaskCenterDialogViewModel : ObservableObject
         private set => SetProperty(ref _message, value);
     }
 
-    public RelayCommand NewTaskCommand { get; }
+    public RelayCommand HashTaskCommand { get; }
     public RelayCommand<TaskRow> RetryCommand { get; }
     public RelayCommand RefreshCommand { get; }
 
@@ -76,11 +88,11 @@ public sealed class TaskCenterDialogViewModel : ObservableObject
 
         OnPropertyChanged(nameof(PlatformConnected));
         OnPropertyChanged(nameof(OfflineHint));
-        NewTaskCommand.RaiseCanExecuteChanged();
+        HashTaskCommand.RaiseCanExecuteChanged();
         TasksChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private async Task NewTaskAsync()
+    private async Task NewHashTaskAsync()
     {
         if (_fileIds.Count == 0)
         {
@@ -91,21 +103,21 @@ public sealed class TaskCenterDialogViewModel : ObservableObject
         if (!PlatformConnected)
         {
             // 原因必须可见，不静默（ARCHITECTURE §5.1）。
-            Message = "Platform 未连接，无法提交整理任务：" +
+            Message = "Platform 未连接，无法提交哈希校验任务：" +
                       "资产注册与任务提交需要平台在线。任务已记录为“待整理”，恢复连接后可在此重试。";
             OnPropertyChanged(nameof(OfflineHint));
             return;
         }
 
-        var parameters = new JsonObject { ["scope"] = _libraryId, ["count"] = _fileIds.Count };
         var correlationId = Guid.NewGuid().ToString("N");
-        var idempotencyKey = PlatformConstants.OrganizeIdempotencyPrefix + correlationId;
-        var result = await _host.Organize.CreateOrganizeTaskAsync(
-            _libraryId, _fileIds, parameters, correlationId, idempotencyKey);
+        var idempotencyKey = PlatformConstants.HashIdempotencyPrefix + correlationId;
+        var result = await _host.Organize.CreateHashTaskAsync(
+            _libraryId, _fileIds, correlationId, idempotencyKey);
 
         if (result.IsSuccess && result.Value is { } task)
         {
-            Message = $"整理任务已提交（{task.Id}）。";
+            Message = $"哈希校验任务已提交（{task.Id}）。Cleaner 将自动执行，" +
+                      "完成后哈希值经 AssetHashUpdated 事件回写本地。";
         }
         else
         {
