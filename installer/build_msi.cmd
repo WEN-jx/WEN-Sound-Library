@@ -23,7 +23,9 @@ if errorlevel 1 exit /b 1
 
 if not exist "WEN-Sound-Library-%VERSION%.msi" (
   rem WiX v7 可能写出 8.3 短名；改回规范文件名。
-  for %%F in (WEN-SOU*.msi) do move "%%F" "WEN-Sound-Library-%VERSION%.msi"
+  rem 注意：只匹配 8.3 短名（WEN-SO~N.MSI），绝不匹配规范名
+  rem "WEN-Sound-Library-x.y.z.msi"（它也以 WEN-SOU 开头——曾因此把旧包误改名）。
+  for %%F in (WEN-SO~*.MSI) do move "%%F" "WEN-Sound-Library-%VERSION%.msi"
 )
 if not exist "WEN-Sound-Library-%VERSION%.msi" (
   echo ERROR: MSI not produced >&2

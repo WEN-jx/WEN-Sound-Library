@@ -40,8 +40,10 @@ cd "${SCRIPT_DIR}"
 wix build Product.wxs -arch x64 -o "WEN-Sound-Library-${VERSION}.msi"
 
 # WiX v7 在某些环境下写出 8.3 短名（如 WEN-SOU~1.MSI）；改回规范文件名。
+# 注意：匹配模式必须只认 8.3 短名（~数字.MSI），绝不匹配规范名
+# "WEN-Sound-Library-x.y.z.msi"（它也以 WEN-SOU 开头——曾因此把旧包误改名）。
 if [[ ! -f "${MSI}" ]]; then
-  SHORT_NAME="$(ls -1 | grep -i '^WEN-SOU.*\.msi$' | head -n1 || true)"
+  SHORT_NAME="$(ls -1 | grep -iE '^WEN-S[O0]~[0-9]+\.MSI$' | head -n1 || true)"
   [[ -n "${SHORT_NAME}" ]] && mv "${SHORT_NAME}" "${MSI}"
 fi
 [[ -f "${MSI}" ]] || { echo "ERROR: MSI not produced" >&2; exit 1; }

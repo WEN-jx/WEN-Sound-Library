@@ -20,7 +20,10 @@ installer/**/*.wixpdb
 # Installer large artifacts (regenerable via installer/build_msi.*; keep only sources)
 installer/*.msi
 installer/*.log
-installer/exitcode.txt
+installer/exitcode*.txt
+installer/diag*.txt
+installer/launch-status.txt
+installer/ps-health.txt
 outputs/gui-mainwindow.bmp
 outputs/gui-mainwindow.png
 
