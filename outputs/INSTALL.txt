@@ -1,12 +1,28 @@
 WEN Sound Library V1 发布候选版（win-x64）
 
-本包是便携版，不是安装器；需要 Windows x64 和已安装 .NET 10 Windows Desktop Runtime。
-解压整个文件夹，不要只单独复制 EXE。双击 WENSoundLibrary.App.exe 启动。
-数据库默认位于 %LOCALAPPDATA%\WEN Sound Library\data\library.db；音频原文件保持原位。
+【主交付物】安装器 installer/WEN-Sound-Library-1.0.0.msi
+  · per-user 安装，无需管理员权限（不弹 UAC）
+  · 自包含：内含 .NET 10 Windows Desktop 运行时，目标机零外部依赖
+  · 安装位置：%LOCALAPPDATA%\Programs\WEN Sound Library\
+  · 开始菜单快捷方式；同版本号升级自动卸旧装新，拒绝降级
+  · 安装/升级/卸载均不触碰用户数据；卸载只删安装树
+  · 安装演练与验收清单见 docs/stage-reports/Stage8_Installer_Report.md
+  · 重建安装器：installer/build_msi.sh 1.0.0（或 build_msi.cmd）
 
-升级：先在“文件 → 创建备份”生成 .db 与 .manifest.json，并校验备份；关闭程序，然后替换应用目录。
-不要覆盖/删除 %LOCALAPPDATA% 内的数据库。首次打开将自动检查迁移并创建索引。
-恢复：通过“文件 → 恢复备份”选择之前的 .db 文件，保持 .manifest.json 在同目录，恢复完成后立即重启。
+【兜底交付物】便携版 outputs/WEN-Sound-Library-v1-win-x64\
+  · 不是安装器；需要 Windows x64 和已安装 .NET 10 Windows Desktop Runtime
+  · 解压整个文件夹，不要只单独复制 EXE。双击 WENSoundLibrary.App.exe 启动。
+  · 升级：先在"文件 → 创建备份"生成 .db 与 .manifest.json，并校验备份；关闭程序，然后替换应用目录。
 
-与 Cleaner 的真实整理任务尚未联调；不要在正式素材库上使用整理指令。
-详情参见随交付的 V1_Gate_Report.md、Regression_Report.md 和 Performance_Report.md。
+【用户数据】
+  · 数据库默认位于 %LOCALAPPDATA%\WEN Sound Library\data\library.db；音频原文件保持原位。
+  · 不要覆盖/删除 %LOCALAPPDATA% 内的数据库。首次打开将自动检查迁移并创建索引。
+  · 恢复：通过"文件 → 恢复备份"选择之前的 .db 文件，保持 .manifest.json 在同目录，恢复完成后立即重启。
+
+【与 Cleaner 的协作边界】
+  · V1 与 Cleaner 的真实协作收敛为"哈希校验"（HashAsset，非破坏性、自动执行）；
+  · "整理整个库"（OrganizeLibrary）按设计不支持，原因与决策见 docs/ADR/0001-organizelibrary-unsupported-in-v1.md。
+
+【已知未验收项】真实安装/卸载/升级演练、真实声卡试听、30 万真实素材扫描、
+三产品联调、facets 性能复测尚未执行；详情见 V1_Gate_Report.md。
+任何原素材物理操作必须由用户预览与明确确认。

@@ -55,7 +55,7 @@
                 <TextBlock Grid.Column="3" Text="{Binding Status.PendingOutbox}" VerticalAlignment="Center" Margin="0,0,16,0"
                            Visibility="{Binding Status.PendingOutbox, Converter={StaticResource LongToVisible}}" />
                 <TextBlock Grid.Column="4" Text="{Binding Status.ScanText}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
-                <ProgressBar Grid.Column="4" Height="4" Maximum="1" Value="{Binding Status.ScanFraction}"
+                <ProgressBar Grid.Column="4" Height="4" Maximum="1" Value="{Binding Status.ScanFraction, Mode=OneWay}"
                              Visibility="{Binding Status.Scanning, Converter={StaticResource BoolVisible}}"
                              HorizontalAlignment="Right" Width="120" Margin="8,0,0,0" />
             </Grid>

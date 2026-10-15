@@ -65,12 +65,24 @@ public partial class App : System.Windows.Application
                 return;
             }
 
-            Dispatcher.Invoke(() =>
+            try
             {
-                var mainWindow = new MainWindow(host);
-                MainWindow = mainWindow;
-                mainWindow.Show();
-            });
+                Dispatcher.Invoke(() =>
+                {
+                    var mainWindow = new MainWindow(host);
+                    MainWindow = mainWindow;
+                    mainWindow.Show();
+                });
+            }
+            catch (Exception ex)
+            {
+                // 主窗口创建失败必须响亮：记日志 + 错误框 + 干净退出，绝不静默挂着（曾因静默吞异常
+                // 导致 LibraryNavView 误用 Window 根元素时 GUI 无法启动却无任何症状）。
+                AppReports.Report(ex, "主窗口创建");
+                Dispatcher.Invoke(() => System.Windows.MessageBox.Show(
+                    $"主窗口创建失败：{ex}", "WEN Sound Library", MessageBoxButton.OK, MessageBoxImage.Error));
+                Dispatcher.InvokeShutdown();
+            }
         });
     }
 

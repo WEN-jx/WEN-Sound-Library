@@ -1,4 +1,4 @@
-<Window x:Class="WENSoundLibrary.App.Views.LibraryNavView"
+<UserControl x:Class="WENSoundLibrary.App.Views.LibraryNavView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:WENSoundLibrary.App.ViewModels"
@@ -40,4 +40,4 @@
             </TreeView.ItemTemplate>
         </TreeView>
     </DockPanel>
-</Window>
+</UserControl>

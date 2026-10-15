@@ -4,7 +4,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- 注意：不得设置 InvariantGlobalization。WPF 绑定的 XmlLanguage.GetSpecificCulture
+         在不变全球化模式下抛 InvalidOperationException（"Cannot find non-neutral culture
+         related to 'en-us'"），导致 MainWindow.Show() 失败、GUI 无法启动。
+         Windows Desktop 目标平台自带全球化数据（NLS/ICU），无需不变模式。 -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Product>WEN Sound Library</Product>
     <Company>WEN Audio</Company>

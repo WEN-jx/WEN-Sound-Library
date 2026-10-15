@@ -17,6 +17,16 @@ installer/**/obj/
 installer/**/*.wixobj
 installer/**/*.wixpdb
 
+# Installer large artifacts (regenerable via installer/build_msi.*; keep only sources)
+installer/*.msi
+installer/*.log
+installer/exitcode.txt
+outputs/gui-mainwindow.bmp
+outputs/gui-mainwindow.png
+
+# Self-contained publish feeding the MSI (regenerable, ~160MB with .NET runtime)
+publish-sc/
+
 # Agent/meta data
 .workbuddy-ai/
 .nuget/
