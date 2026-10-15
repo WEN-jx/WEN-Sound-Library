@@ -9,7 +9,7 @@
 - 独立 .NET 10 WPF 工程；Platform 离线 `--smoke` 通过（10-14 实跑）。
 - 多库扫描、WAV/MP3 信息探测、试听引擎、分页/多条件检索、标签/分类/收藏、显示名与物理重命名/预览/历史/回退、数据库备份/校验/恢复均有实现与合成测试。
 - 正式 `WEN.Audio.SDK`/Contracts 内嵌；发件箱、事件及任务投影、Cleaner 工作流接口准备（未真联调）。
-- 数据库迁移链 0001+0002+0003（0003 为 facets/FTS 索引优化，随包分发）；Release 构建 0 警告；**2026-10-14 全量跑过 201 项自动化测试（163 Core + 38 Integration）全绿；此后 GUI 修复（见下）尚未重跑测试**。
+- 数据库迁移链 0001+0002+0003（0003 为 facets/FTS 索引优化，随包分发）；Release 构建 0 警告；**2026-10-14 全量跑过自动化测试（166 Core + 38 Integration = 204 项，见 Regression_Report.md）全绿；此后 GUI 修复（见下）尚未重跑测试**。
 - 安装器（2026-10-15 新增，Stage 8）：per-user 自包含 MSI `installer/WEN-Sound-Library-1.0.0.msi`，`build_msi.sh/.cmd` 一键可复现构建；wxs 生成确定性（diff 为空）、490 文件清单与 publish 源逐一一致、无 .pdb、ICE38/ICE57 显式满足。详见 `docs/stage-reports/Stage8_Installer_Report.md`。
 
 ## GUI 启动修复（2026-10-15，已进入 MSI 与便携版，运行期未复验）
