@@ -1,0 +1,12 @@
+﻿script_start d4-verify-v5
+assemblies_ready
+app_launched pid=20452
+app_hwnd=7211388
+combobox_count=1
+combobox_rect=9,87 145x23 enabled=True
+closed_capture_saved=True region=5,81 153 x 320
+setfocus_ok=True
+full_capture_err=找不到类型 [System.Windows.Forms.Screen]。
+open_capture_saved=True
+app_closed exit=0
+script_end

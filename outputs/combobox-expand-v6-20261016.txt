@@ -1,0 +1,11 @@
+﻿script_start combobox-expand-v6
+assemblies_ready
+app_launched pid=23752
+is_iconic_before=False
+rect_before=108,108
+is_iconic_after=False rect_after=-690,27
+combobox_rect=9,87 145x23
+expand_err=使用“2”个参数调用“Invoke”时发生异常:“系统错误。”
+capture_saved=True region=5,81 153 x 320
+app_closed exit=0
+script_end

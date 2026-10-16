@@ -1,0 +1,10 @@
+﻿script_start popup-state-test
+assemblies_ready
+app_launched pid=2012
+combobox_rect=9,87 145x23
+state_before=Collapsed
+click_client=836,39
+state_after_click=Collapsed
+state_after_second_click=Collapsed
+app_closed exit=0
+script_end

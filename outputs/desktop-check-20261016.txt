@@ -1,0 +1,8 @@
+﻿captured at 19:32:40
+proc pid=18020 name=FlClash title='FlClash'
+proc pid=10840 name=glacc title='glacc'
+proc pid=10640 name=metro title='Metro Redux'
+proc pid=20720 name=steamwebhelper title='Steam'
+proc pid=16500 name=TextInputHost title='Windows 输入体验'
+proc pid=17880 name=WorkBuddyAI title='WorkBuddy AI'
+script_end

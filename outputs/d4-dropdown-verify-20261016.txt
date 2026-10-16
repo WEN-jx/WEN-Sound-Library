@@ -1,0 +1,11 @@
+﻿script_start d4-verify
+assemblies_ready
+app_launched pid=21440
+app_hwnd=2689060
+combobox_count=1
+combobox_rect=915,276 145x23
+closed_capture_saved=True region=903,268 169 x 348
+click_at=1052,288
+open_capture_saved=True
+app_closed exit=0
+script_end

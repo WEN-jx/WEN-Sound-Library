@@ -1,0 +1,9 @@
+﻿launch_exe=E:\WorkBuddy Ai\2026-10-13-14-53-41\outputs\WEN-Sound-Library-v1-win-x64\WENSoundLibrary.App.exe
+process_exited=False
+main_window_handle=918486
+main_window_title=WEN Sound Library
+window_title_after_render=WEN Sound Library
+window_rect=1320x804
+printwindow_ok=True
+png_saved=True
+app_closed_after_test=True

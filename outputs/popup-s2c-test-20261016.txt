@@ -1,0 +1,9 @@
+﻿script_start popup-s2c-test
+assemblies_ready
+app_launched pid=7432
+combobox_rect=9,87 145x23
+state_before=Collapsed
+screen_to_client=True client=828,39 (screen=146,98.5)
+state_after_click=Collapsed
+app_closed exit=0
+script_end

@@ -1,0 +1,8 @@
+﻿script_start
+assemblies_loaded
+pinvoke_loaded
+launched pid=17248
+window_handle=262622 title=WEN Sound Library
+foreground_set
+combobox_count=1
+expand_err=使用“0”个参数调用“Expand”时发生异常:“系统错误。”

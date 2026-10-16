@@ -1,0 +1,10 @@
+﻿script_start wpf-probe
+wpf_assemblies=True
+xaml_parsed=True
+pinvoke=True
+hwnd=3803574
+rect=124,887 size=516 x 165
+screen_capture_saved=True size=11502
+print_capture_saved=True size=460
+center_pixel=30,30,30
+script_end

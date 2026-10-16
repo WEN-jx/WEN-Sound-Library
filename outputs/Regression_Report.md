@@ -4,6 +4,19 @@
 > 2026-10-15 的 GUI 启动修复（不变全球化移除、主窗口响亮失败、LibraryNavView 根元素、OneWay 绑定）
 > 与 MSI 打包**尚未重跑测试套件**（随测试阶段执行）。引用本文结论时请以此为上下文。
 
+## 复跑结果（2026-10-16，含 GUI 修复与 MSI 打包后的当前代码）
+
+| 验证项 | 命令/样本 | 结果 |
+|---|---|---|
+| 全解决方案 Release 构建 | `dotnet build WEN-Sound-Library.slnx -c Release` | 0 错误，0 警告 |
+| Core 单元测试 | `dotnet test tests/WENSoundLibrary.Core.Tests -c Release` | **168 通过 / 0 失败**（10-14 轮为 166） |
+| Integration 测试 | `dotnet test tests/WENSoundLibrary.Integration.Tests -c Release` | **39 通过 / 0 失败**（10-14 轮为 38） |
+| 性能复测（合成） | PerfTests 100k / 300k | 全场景过验收线；facets 36/116 ms、宽前缀 25/78 ms，见 `Performance_Report.md` |
+
+测试总数 168+39=207 全绿。安装/卸载/升级演练、GUI 实跑见 `docs/stage-reports/Stage8_Installer_Report.md` 第 4 节（随测试阶段补充实测结果）。
+
+---
+
 2026-10-14（V1 封板轮）｜ **代码与合成素材自动化验收通过，真实工作流验收进行中。**
 
 | 验证项 | 命令/样本 | 结果 |

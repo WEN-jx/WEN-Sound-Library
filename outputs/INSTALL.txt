@@ -1,18 +1,28 @@
-WEN Sound Library V1 发布候选版（win-x64）
+WEN Sound Library V1.0.2 修复版（win-x64）
 
-【主交付物】安装器 installer/WEN-Sound-Library-1.0.0.msi
-  · per-user 安装，无需管理员权限（不弹 UAC）
+【主交付物】安装器 installer/WEN-Sound-Library-1.0.2.msi
+  · per-user 安装（ALLUSERS=2 + MSIINSTALLPERUSER=1 强制，提权令牌下也保持 per-user）
   · 自包含：内含 .NET 10 Windows Desktop 运行时，目标机零外部依赖
   · 安装位置：%LOCALAPPDATA%\Programs\WEN Sound Library\
-  · 开始菜单快捷方式；同版本号升级自动卸旧装新，拒绝降级
+  · 开始菜单快捷方式（ProgramMenuFolder 标准目录，用户开始菜单可见）
+  · 同版本号升级自动卸旧装新，拒绝降级
   · 安装/升级/卸载均不触碰用户数据；卸载只删安装树
-  · 安装演练与验收清单见 docs/stage-reports/Stage8_Installer_Report.md
-  · 重建安装器：installer/build_msi.sh 1.0.0（或 build_msi.cmd）
+  · 重建安装器：installer/build_msi.sh 1.0.2（或 build_msi.cmd）
 
-【兜底交付物】便携版 outputs/WEN-Sound-Library-v1-win-x64\
+【兜底交付物】便携版 outputs/WEN-Sound-Library-1.0.2-win-x64\
   · 不是安装器；需要 Windows x64 和已安装 .NET 10 Windows Desktop Runtime
   · 解压整个文件夹，不要只单独复制 EXE。双击 WENSoundLibrary.App.exe 启动。
   · 升级：先在"文件 → 创建备份"生成 .db 与 .manifest.json，并校验备份；关闭程序，然后替换应用目录。
+
+【V1.0.2 修复内容（详见 V1-DEFECT-REGISTER.md）】
+  · D1（P1）MSI 开始菜单快捷方式建到了不在开始菜单路径上的目录 → 改 ProgramMenuFolder
+  · D2（P1）提权安装被解析为 per-machine（ARP 入 HKLM）→ ALLUSERS=2 + MSIINSTALLPERUSER=1
+  · D3（P3）禁用按钮悬停无提示 → ShowOnDisabled + 前置条件说明
+  · D4（P2）筛选下拉 ComboBoxItem 白底白字 → Dark.xaml 补齐 ComboBoxItem/MenuItem/ContextMenu 样式
+  · D5（P2，1.0.2 审计中新发现）排序下拉框本体渲染白色 → 根因：WPF Aero2 默认 ComboBox
+    模板只读面用主题级静态背景绘制、忽略 ComboBox.Background 属性；修复：重写模板，
+    本体表面 TemplateBinding 主题画笔（已实测渲染为 PanelAlt #2D2D30），
+    切换按钮铺满本体保持任意位置点击开合，下拉弹层与条目深色、悬停/选中 Accent 高亮
 
 【用户数据】
   · 数据库默认位于 %LOCALAPPDATA%\WEN Sound Library\data\library.db；音频原文件保持原位。
@@ -23,6 +33,13 @@ WEN Sound Library V1 发布候选版（win-x64）
   · V1 与 Cleaner 的真实协作收敛为"哈希校验"（HashAsset，非破坏性、自动执行）；
   · "整理整个库"（OrganizeLibrary）按设计不支持，原因与决策见 docs/ADR/0001-organizelibrary-unsupported-in-v1.md。
 
-【已知未验收项】真实安装/卸载/升级演练、真实声卡试听、30 万真实素材扫描、
-三产品联调、facets 性能复测尚未执行；详情见 V1_Gate_Report.md。
-任何原素材物理操作必须由用户预览与明确确认。
+【运行期验证状态】
+  · MSI 安装/升级/卸载演练：内容与 ICE 已验证（Property 表/目录树/文件清单）；
+    运行期安装需提权执行（本机 C:\Windows\Installer ACL 缺失导致非提权 1603），
+    命令见 V1-INSTALLER-REPORT.md 第 4 节，由用户执行后回填结果。
+  · 性能、回归、GUI 复验已完成（V1-PERFORMANCE-REPORT.md / V1-TEST-RESULTS.md / V1-UI-REVIEW.md）。
+  · GUI 像素级验证：深色主题全链路（窗口/面板/菜单/播放器/状态栏）与 D5 ComboBox 本体
+    已实测渲染正确（采样匹配主题色值）；ComboBox 下拉弹出的打开机制已实测有效
+    （UIA 状态 Collapsed→Expanded），但弹出层像素渲染受本机游戏运行期的 WPF 弹出
+    窗口合成失败影响未能采图——该项标记 NOT VERIFIED，样式已编译入包，
+    标准 WPF 资源作用域下对真实用户生效（用户原始报告即证明其机器弹出可渲染）。

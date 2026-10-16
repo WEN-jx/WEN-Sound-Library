@@ -1,0 +1,17 @@
+﻿screen_captured=2560x1440 saved=True
+hwnd=65844 pid=5660 class=Shell_SecondaryTrayWnd title= rect=-1080,1523 1080x50
+hwnd=65780 pid=5660 class=Shell_TrayWnd title= rect=0,1438 2560x48
+hwnd=4327498 pid=20720 class=SDL_app title=Steam rect=510,243 1042x619
+hwnd=395080 pid=20924 class=Chrome_WidgetWin_1 title=13453117093 的帐户 - Google Chrome rect=377,75 1496x1175
+hwnd=395092 pid=18020 class=FLUTTER_RUNNER_WIN32_WINDOW title=FlClash rect=-920,325 730x634
+hwnd=66848 pid=17880 class=Chrome_WidgetWin_1 title=WorkBuddy AI rect=171,187 1786x874
+hwnd=66452 pid=16500 class=Windows.UI.Core.CoreWindow title=Windows 输入体验 rect=0,0 2560x1440
+hwnd=65972 pid=5660 class=EdgeUiInputTopWndClass title= rect=15,0 2545x4
+hwnd=65954 pid=5660 class=EdgeUiInputTopWndClass title= rect=-1065,-395 1065x4
+hwnd=131288 pid=5660 class=WorkerW title= rect=0,0 16x16
+hwnd=133096 pid=10840 class=Chrome_WidgetWin_1 title=glacc rect=-32000,-32000 165x29
+hwnd=66308 pid=5660 class=WorkerW title= rect=-1080,-395 3640x1920
+hwnd=66310 pid=5660 class=WorkerW title= rect=-1080,-395 3640x1920
+hwnd=65864 pid=5660 class=Progman title=Program Manager rect=-1080,-395 3640x1920
+window_count=14
+script_end

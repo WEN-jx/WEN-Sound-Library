@@ -1,0 +1,12 @@
+﻿script_start combobox-diag
+assemblies_ready
+app_launched pid=22452
+combobox_count=1
+combobox_rect=-31309,-31972 145x23
+supported_patterns=SelectionPatternIdentifiers.Pattern|ExpandCollapsePatternIdentifiers.Pattern|SynchronizedInputPatternIdentifiers.Pattern|ItemContainerPatternIdentifiers.Pattern
+child_count=0
+expandcollapse_state_before=Collapsed
+expand_err=使用“0”个参数调用“Expand”时发生异常:“系统错误。”
+capture_saved=True region=-31313,-31978 153 x 320
+app_closed exit=0
+script_end

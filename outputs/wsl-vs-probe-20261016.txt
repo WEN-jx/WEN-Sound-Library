@@ -1,0 +1,11 @@
+﻿script_start wsl-vs-probe
+wpf_assemblies=True
+pinvoke=True
+app_launched pid=6368
+app_hwnd=0
+app_hwnd_not_found
+app_closed exit=0
+probe_hwnd=592034
+probe_rect=124,887
+probe_capture_saved=True
+script_end

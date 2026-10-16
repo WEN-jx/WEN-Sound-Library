@@ -1,0 +1,18 @@
+﻿script_start 1.0.0 installed control
+assemblies_loaded
+pinvoke_loaded
+launched pid=9416
+window_handle=919364 title=WEN Sound Library
+elapsed_ms=4130
+main_window_size=1320x804
+printwindow_ok=True
+screenshot_saved=True
+uia_root_name=WEN Sound Library
+buttons_total=12 enabled=9 disabled=3
+  DISABLED: 移除
+  DISABLED: 重新扫描
+  DISABLED: 收藏切换
+combobox_total=1
+checkbox_total=13
+app_closed=True exit=0
+script_end

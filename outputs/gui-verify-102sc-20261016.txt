@@ -1,0 +1,9 @@
+﻿script_start screen-capture mode
+assemblies_ready
+launched pid=22260
+window_handle=133334 title=WEN Sound Library
+window_rect=(351,351) size=1320x804
+screen_capture_saved=True
+buttons_total=12 enabled=9 disabled=3 names=移除|重新扫描|收藏切换
+app_closed=True exit=0
+script_end

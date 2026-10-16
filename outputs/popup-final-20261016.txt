@@ -1,0 +1,14 @@
+﻿script_start popup-final
+assemblies_ready
+app_launched pid=21920
+combobox_rect=9,87 145x23
+state_before=Collapsed
+click_client=828,39
+state_after_postmessage=Collapsed
+setforeground=False
+real_click_screen=146,98
+state_after_realclick=Expanded
+final_state=Expanded
+capture_saved=True region=5,81 153 x 320
+app_closed exit=0
+script_end

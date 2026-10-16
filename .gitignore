@@ -38,3 +38,6 @@ publish-sc/
 artifacts/
 *.tmp
 scratch/
+
+# 1.0.2 portable (regenerable via dotnet publish; consistent with MSI/old portable)
+outputs/WEN-Sound-Library-1.0.2-win-x64/

@@ -1,0 +1,22 @@
+﻿script_start exe=C:\Users\W E N\AppData\Local\Programs\WEN Sound Library\WENSoundLibrary.App.exe
+uia_loaded=True
+drawing_loaded=True
+pinvoke_loaded=False err=无法使用指定的命名参数解析参数集。
+app_dir=C:\Users\W E N\AppData\Local\Programs\WEN Sound Library
+launched pid=6744
+window_handle=460512
+window_title=WEN Sound Library
+elapsed_ms=4128
+main_screenshot_err=找不到类型 [WSL.W32RECT]: 请确认加载了包含该类型的程序集。
+uia_root_name=WEN Sound Library
+=== CONTROL_INVENTORY ===
+buttons_total=12 enabled=9 disabled=3
+  DISABLED: 移除 []
+  DISABLED: 重新扫描 []
+  DISABLED: 收藏切换 []
+combobox_total=1
+combobox_to_expand=[] id=
+expand_err=使用“0”个参数调用“Expand”时发生异常:“系统错误。”
+screen_capture_saved=True
+app_closed=True exit_code=0
+script_end

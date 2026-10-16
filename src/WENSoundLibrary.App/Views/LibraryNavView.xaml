@@ -8,9 +8,14 @@
             <DockPanel>
                 <TextBlock Text="音效库" Style="{StaticResource SectionTitle}" DockPanel.Dock="Left" VerticalAlignment="Center" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Content="添加" Padding="6,1" Command="{Binding AddLibraryCommand}" ToolTip="添加音效库根目录" />
-                    <Button Content="移除" Padding="6,1" Command="{Binding RemoveLibraryCommand}" ToolTip="移除（仅断开关联，不删文件）" />
-                    <Button Content="重新扫描" Padding="6,1" Command="{Binding RescanCommand}" ToolTip="重新扫描选中音效库" />
+                    <!-- ShowOnDisabled：WPF 默认禁用控件不弹 ToolTip，用户悬停灰色按钮无任何
+                         解释即报"按钮无法点击"（D3 根因）。开启后提示语含前置条件说明。 -->
+                    <Button Content="添加" Padding="6,1" Command="{Binding AddLibraryCommand}"
+                            ToolTip="添加音效库根目录" ToolTipService.ShowOnDisabled="True" />
+                    <Button Content="移除" Padding="6,1" Command="{Binding RemoveLibraryCommand}"
+                            ToolTip="移除（仅断开关联，不删文件；需先选中一个音效库）" ToolTipService.ShowOnDisabled="True" />
+                    <Button Content="重新扫描" Padding="6,1" Command="{Binding RescanCommand}"
+                            ToolTip="重新扫描选中的音效库（需先选中一个音效库）" ToolTipService.ShowOnDisabled="True" />
                 </StackPanel>
             </DockPanel>
         </Border>

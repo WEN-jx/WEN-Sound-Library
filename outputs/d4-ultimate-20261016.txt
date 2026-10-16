@@ -1,0 +1,34 @@
+﻿script_start d4-ultimate
+assemblies_ready
+app_launched pid=23316
+combobox_rect=9,87 145x23
+windows_before=10
+  before: hwnd=592414 class=HwndWrapper[WENSoundLibrary.App;;d10e9c4b-7665-4590-a92e-068363a42eee] title='' rect=0,0 1x1 visible=False
+  before: hwnd=2951016 class=CiceroUIWndFrame title='CiceroUIWndFrame' rect=200,200 200x200 visible=False
+  before: hwnd=1575410 class=HwndWrapper[WENSoundLibrary.App;;9f390e41-0c14-4c3d-ae55-cf2943ab706b] title='' rect=0,0 140x40 visible=False
+  before: hwnd=11405672 class=CiceroUIWndFrame title='CiceroUIWndFrame' rect=1882,477 0x0 visible=False
+  before: hwnd=330560 class=HwndWrapper[WENSoundLibrary.App;;80426f4b-3952-4869-a873-c8b9794b91fb] title='WEN Sound Library' rect=-690,27 1320x804 visible=True
+  before: hwnd=395784 class=HwndWrapper[WENSoundLibrary.App;;a425d023-1ebd-49b8-a4d1-9b9514acd5f1] title='SystemResourceNotifyWindow' rect=0,0 0x0 visible=False
+  before: hwnd=1837242 class=HwndWrapper[WENSoundLibrary.App;;12e6a392-0c97-4452-9f22-776219951aa8] title='MediaContextNotificationWindow' rect=0,0 0x0 visible=False
+  before: hwnd=7931728 class=HwndWrapper[WENSoundLibrary.App;;7d7dbfaa-e11a-497d-9ce0-b4e937d5f3ce] title='' rect=0,0 140x40 visible=False
+  before: hwnd=4196514 class=MSCTFIME UI title='MSCTFIME UI' rect=0,0 0x0 visible=False
+  before: hwnd=264858 class=IME title='Default IME' rect=0,0 0x0 visible=False
+real_click=146,98
+state_after_click=Expanded
+windows_after=10
+  after: hwnd=133800 class=HwndWrapper[WENSoundLibrary.App;;5d0ce1d1-ffba-475b-8f7c-f9cef9ecfe29] title='' rect=0,0 1x1 visible=False
+  after: hwnd=2951016 class=CiceroUIWndFrame title='CiceroUIWndFrame' rect=200,200 200x200 visible=False
+  after: hwnd=330560 class=HwndWrapper[WENSoundLibrary.App;;80426f4b-3952-4869-a873-c8b9794b91fb] title='WEN Sound Library' rect=-690,27 1320x804 visible=True
+  after: hwnd=1575410 class=HwndWrapper[WENSoundLibrary.App;;9f390e41-0c14-4c3d-ae55-cf2943ab706b] title='' rect=0,0 140x40 visible=False
+  after: hwnd=11405672 class=CiceroUIWndFrame title='CiceroUIWndFrame' rect=1882,477 0x0 visible=False
+  after: hwnd=395784 class=HwndWrapper[WENSoundLibrary.App;;a425d023-1ebd-49b8-a4d1-9b9514acd5f1] title='SystemResourceNotifyWindow' rect=0,0 0x0 visible=False
+  after: hwnd=1837242 class=HwndWrapper[WENSoundLibrary.App;;12e6a392-0c97-4452-9f22-776219951aa8] title='MediaContextNotificationWindow' rect=0,0 0x0 visible=False
+  after: hwnd=7931728 class=HwndWrapper[WENSoundLibrary.App;;7d7dbfaa-e11a-497d-9ce0-b4e937d5f3ce] title='' rect=0,0 140x40 visible=False
+  after: hwnd=4196514 class=MSCTFIME UI title='MSCTFIME UI' rect=0,0 0x0 visible=False
+  after: hwnd=264858 class=IME title='Default IME' rect=0,0 0x0 visible=False
+new_windows=1
+capturing_new_window idx=0 rect=0,0 1 x 1
+  saved=E:\WorkBuddy Ai\2026-10-13-14-53-41\outputs\d4-ultimate-popup0-20261016.png
+full_capture_saved=True
+app_closed exit=0
+script_end

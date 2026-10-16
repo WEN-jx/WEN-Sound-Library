@@ -1,0 +1,12 @@
+﻿script_start wsl-vs-probe2
+wpf_assemblies=True
+pinvoke=True
+app_launched pid=224
+app_hwnd=9374056 title=WEN Sound Library
+app_rect=162,162 size=1320 x 804
+app_capture_saved=True
+app_closed exit=0
+probe_hwnd=2885662
+probe_rect=124,887
+probe_capture_saved=True
+script_end

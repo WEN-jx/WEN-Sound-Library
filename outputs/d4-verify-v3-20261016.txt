@@ -1,0 +1,10 @@
+﻿script_start d4-verify-v3
+assemblies_ready
+app_launched pid=22440
+app_hwnd=722968
+app_rect_before=243,243 1320x804
+app_rect_after=27,27 1320x804
+combobox_count=1
+combobox_rect=726,87 145x23
+click_at=863,98 point_in_app_process=False
+ABORT click point not in app process (occluded)

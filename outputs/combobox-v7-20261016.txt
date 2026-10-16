@@ -1,0 +1,12 @@
+﻿script_start combobox-v7
+assemblies_ready
+app_launched pid=22572
+combobox_rect=9,87 145x23
+window_rect=-690,27 1320x804
+toggle_screen=146,98 client=836,40
+post_lbuttondown=True
+post_lbuttonup=True
+full_capture_saved=True
+capture_saved=True region=5,81 153 x 320
+app_closed exit=0
+script_end

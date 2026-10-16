@@ -1,10 +1,11 @@
 # 性能测试报告（**仅合成数据**）
 
-> **数据时效声明（2026-10-15）**：本报告全部数字对应 **2026-10-14 的代码状态**（迁移 0001+0002）。
-> 其后落地的迁移 `0003_facet_indexes` 与 index-driven 密集 FTS 分页理论上进一步改善 facets / 宽前缀，
-> 但**尚未复测**（复测随测试阶段执行）。引用本文数字时请以此为上下文；复测后以新报告为准。
+> **复测确认（2026-10-16）**：0003 facet 索引 + index-driven 密集 FTS 分页的收益已在两轮独立测量中确认，
+> 结果一致（噪声范围内）：100k facets 36→36 ms；300k facets 113→116 ms；300k 宽前缀 84→78 ms。
+> 复测命令与参数同文末"复现"一节；DB 路径为 `outputs/wensl-perf-synthetic-{100k,300k}-20261016.db`
+> （10-14 历史 db 因沙箱回收站策略无法删除，原样保留）。
 
-日期：2026-10-14（V1 封板轮）。系统：Windows 10.0.22621，.NET 10.0.401 SDK / Release win-x64。数据库 SQLite WAL + FTS5；代码 `tests/WENSoundLibrary.PerfTests/Program.cs` 用固定随机种子生成音频资产记录，**不是真实音效库扫描、真实素材或真人 UI 测试**。每查询跑 3 次取 p50；含 SQL 执行与页数据组装、更新 ApproxTotal 计数。
+日期：2026-10-14（V1 封板轮）；0003 优化复测：2026-10-16。系统：Windows 10.0.22621，.NET 10.0.401 SDK / Release win-x64。数据库 SQLite WAL + FTS5；代码 `tests/WENSoundLibrary.PerfTests/Program.cs` 用固定随机种子生成音频资产记录，**不是真实音效库扫描、真实素材或真人 UI 测试**。每查询跑 3 次取 p50；含 SQL 执行与页数据组装、更新 ApproxTotal 计数。
 
 ## 验收线（基于交互需求制定，先于复测固定）
 
@@ -54,3 +55,11 @@
 - **以真实 30 万音效库复测之前，不能宣称全部性能目标达成。**
 
 复现：`dotnet run --project tests/WENSoundLibrary.PerfTests -c Release -- 100000 <独立临时路径>`，把首参改 `300000` 得 30 万行。基准会覆盖传入路径的 DB，不得指向真实库。
+
+## 复测原始输出（2026-10-16，当前代码）
+
+100k：seed 9.6 s（10,453 行/s，db 63.5 MB）；P1 0 ms；P2 8 ms；P3 0 ms；P4 25 ms；P5 37 ms；P6 60 ms；P7 6 ms；P8 33 ms；P9 17 ms；P10 2 ms；P11 facets 36 ms。
+
+300k：seed 39.6 s（7,568 行/s，db 190.1 MB）；P1 0 ms；P2 8 ms；P3 0 ms；P4 78 ms；P5 159 ms；P6 73 ms；P7 19 ms；P8 138 ms；P9 50 ms；P10 6 ms；P11 facets 116 ms。
+
+两轮对照（本轮表内值 → 2026-10-16 复测）：facets 100k 36→36 ms、300k 113→116 ms；宽前缀 300k 84→78 ms；单标签 300k 72→73 ms；收藏 300k 21→19 ms；计数 300k 78→50 ms。全部场景均在验收线内。

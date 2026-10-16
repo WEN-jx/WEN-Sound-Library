@@ -1,0 +1,9 @@
+﻿script_start popup-keyboard-test
+assemblies_ready
+app_launched pid=24272
+state_before=Collapsed
+setfocus=True
+state_after_altdown=Collapsed
+state_after_down=Collapsed
+app_closed exit=0
+script_end

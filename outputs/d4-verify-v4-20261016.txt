@@ -1,0 +1,11 @@
+﻿script_start d4-verify-v4
+assemblies_ready
+app_launched pid=21868
+app_hwnd=2164802
+combobox_count=1
+combobox_rect=9,87 145x23
+click_at=146,98 point_info=hwnd=65868 pid=5660 match=False class=SysListView32 title=FolderView
+closed_capture_saved=True region=5,81 153 x 320
+open_capture_saved=True
+app_closed exit=0
+script_end

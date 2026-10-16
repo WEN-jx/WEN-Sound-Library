@@ -1,0 +1,10 @@
+﻿script_start d5-verify
+assemblies_ready
+app_launched pid=12840
+combobox_rect=9,87 145x23 enabled=True
+capture_saved=True region=5,81 153 x 320
+state_before=Collapsed
+state_after_click=Expanded
+open_capture_saved=True
+app_closed exit=0
+script_end
