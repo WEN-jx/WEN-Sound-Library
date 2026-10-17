@@ -19,7 +19,8 @@ namespace WENSoundLibrary.App;
 
 /// <summary>
 /// 服务装配（Infrastructure/AppHost.cs）：
-/// DB 路径（%LOCALAPPDATA%\WEN Sound Library\data\library.db，目录自动建）、
+/// DB 路径（默认 %LOCALAPPDATA%\WEN Sound Library\data\library.db，目录自动建；
+/// 构造函数可选 dataRootOverride 用于独立测试部署，不传时与默认行为一致）、
 /// 打开+迁移、全部服务实例、启动 OutboxWorker/Platform（尽力而为，失败不阻止启动）。
 /// </summary>
 public sealed class AppHost : IDisposable
@@ -29,10 +30,16 @@ public sealed class AppHost : IDisposable
     private readonly CancellationTokenSource _lifetimeCts = new();
     private readonly FileLog _log;
 
-    public AppHost()
+    public AppHost(string? dataRootOverride = null)
     {
+        // 数据根目录：默认 %LOCALAPPDATA%\WEN Sound Library（正式路径）；
+        // dataRootOverride 仅用于独立测试部署（如桌面测试版经 --data-root= 传入），
+        // 不传时行为与历史版本完全一致。
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        RootDirectory = Path.Combine(localAppData, RootFolderName);
+        var root = string.IsNullOrWhiteSpace(dataRootOverride)
+            ? Path.Combine(localAppData, RootFolderName)
+            : Path.GetFullPath(dataRootOverride);
+        RootDirectory = root;
         DataDirectory = Path.Combine(RootDirectory, "data");
         LogsDirectory = Path.Combine(RootDirectory, "logs");
         DatabasePath = Path.Combine(DataDirectory, "library.db");

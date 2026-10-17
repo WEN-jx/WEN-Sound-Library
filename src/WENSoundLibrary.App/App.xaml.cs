@@ -8,6 +8,7 @@ namespace WENSoundLibrary.App;
 /// <summary>
 /// 应用入口：无 StartupUri；OnStartup 构建 AppHost（DI 装配）并显示主窗口。
 /// 支持 --smoke：只完成初始化（建库/迁移/服务装配/Platform 尽力启动）后打印 SMOKE OK 并退出（码 0）。
+/// 支持 --data-root=<目录>：将数据/日志根目录重定向到指定目录（独立测试部署用，不传时为默认路径）。
 /// 铁律：Platform 不可用不得阻止启动（AppHost 内已尽力而为）。
 /// 注意：初始化在后台线程执行，避免与 UI Dispatcher 形成“同步阻塞等异步”死锁；
 /// 完成后经 Dispatcher 回贴 UI 线程创建窗口。
@@ -30,14 +31,24 @@ public partial class App : System.Windows.Application
 
         var smoke = e.Args.Any(a => string.Equals(a, "--smoke", StringComparison.OrdinalIgnoreCase));
 
+        // 独立测试部署：--data-root=<目录> 将数据/日志根目录重定向到指定目录
+        // （默认不传时为 %LOCALAPPDATA%\WEN Sound Library，行为与历史版本一致）。
+        var dataRoot = e.Args
+            .FirstOrDefault(a => a.StartsWith("--data-root=", StringComparison.OrdinalIgnoreCase))
+            is string dataRootArg ? dataRootArg["--data-root=".Length..].Trim() : null;
+
         _ = Task.Run(async () =>
         {
             AppHost? host = null;
             try
             {
-                host = new AppHost();
+                host = new AppHost(dataRoot);
                 // 只做初始化与迁移：不建窗口、不进入消息循环，headless 安全。
                 await host.InitializeAsync();
+                if (dataRoot is not null)
+                {
+                    host.Log.Info($"使用独立数据目录：{host.RootDirectory}");
+                }
             }
             catch (Exception ex)
             {
