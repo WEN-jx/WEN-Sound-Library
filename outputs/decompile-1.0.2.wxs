@@ -1,0 +1,649 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Codepage="65001" UpgradeCode="{80E407C2-D0AF-48AE-B0E7-D38E69B819AF}" Manufacturer="WEN" ProductCode="{55D2AC97-40E5-4D04-AA2E-DA39491392E2}" Language="1033" Name="WEN Sound Library" Version="1.0.2" Scope="perUser">
+    <Icon Id="AppIcon" SourceFile="FILE NOT EXPORTED" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ApplicationFolderName" Value="WEN Sound Library" />
+    <Property Id="ALLUSERS" Value="2" />
+    <Property Id="MSIINSTALLPERUSER" Value="1" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="安装完成。用户数据库、索引与收藏保存在 %LOCALAPPDATA%\WEN Sound Library，与本程序目录相互独立，升级或卸载程序不会动它们。" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" ShortName="trt396rg" Name="WEN Sound Library">
+          <Directory Id="Dir_Data" Name="Data">
+            <Directory Id="Dir_Data_Migrations" ShortName="ca3v7axe" Name="Migrations">
+              <Component Id="Comp_Data_Migrations" Guid="{F4D7CBA4-00A1-5F1D-9C7A-12498E2CDF40}" Bitness="always64">
+                <RemoveFile Id="RF_Data_Migrations" ShortName="h9b0n-kp" Name="*.*" On="uninstall" Directory="Dir_Data_Migrations" />
+                <RemoveFolder Id="RD_Data_Migrations" On="uninstall" Directory="Dir_Data_Migrations" />
+                <File Id="F002_0001" ShortName="mv164vd0.sql" Name="0001_initial.sql" Source="SourceDir\File\F002_0001" />
+                <File Id="F002_0002" ShortName="bllcelh0.sql" Name="0002_global_name_index.sql" Source="SourceDir\File\F002_0002" />
+                <File Id="F002_0003" ShortName="-xckdhwt.sql" Name="0003_facet_indexes.sql" Source="SourceDir\File\F002_0003" />
+                <RegistryValue Id="regJ90x3G7m9vh3XseYIiWjUjHljOA" Key="Software\WEN\Sound Library\Components" Name="c002_Data_Migrations" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+              </Component>
+            </Directory>
+            <Component Id="Comp_Data" Guid="{6664BB21-445D-5FB1-90DA-D0920A3C3853}" Bitness="always64">
+              <RemoveFile Id="RF_Data" ShortName="cj7wafjj" Name="*.*" On="uninstall" Directory="Dir_Data" />
+              <RemoveFolder Id="RD_Data" On="uninstall" Directory="Dir_Data" />
+              <RegistryValue Id="regkptnlt2aexFvE1ws0p5mNKwziJc" Key="Software\WEN\Sound Library\Components" Name="dir_Data" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_cs" Name="cs">
+            <Component Id="Comp_cs" Guid="{CCA8A964-0F8B-5C4A-BD82-CFDCCC26ED50}" Bitness="always64">
+              <RemoveFile Id="RF_cs" ShortName="0yvcvncl" Name="*.*" On="uninstall" Directory="Dir_cs" />
+              <RemoveFolder Id="RD_cs" On="uninstall" Directory="Dir_cs" />
+              <File Id="F003_0001" ShortName="1bfyu7ip.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F003_0001" />
+              <File Id="F003_0002" ShortName="t2cksthn.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F003_0002" />
+              <File Id="F003_0003" ShortName="4t3p0koz.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F003_0003" />
+              <File Id="F003_0004" ShortName="nbxnnjne.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F003_0004" />
+              <File Id="F003_0005" ShortName="zt4jutqr.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F003_0005" />
+              <File Id="F003_0006" ShortName="z2iih3vk.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F003_0006" />
+              <File Id="F003_0007" ShortName="rvyaolpl.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F003_0007" />
+              <File Id="F003_0008" ShortName="f5lxpywv.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F003_0008" />
+              <File Id="F003_0009" ShortName="0xvabpvd.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F003_0009" />
+              <File Id="F003_0010" ShortName="axnququ8.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F003_0010" />
+              <File Id="F003_0011" ShortName="rxbyaqom.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F003_0011" />
+              <File Id="F003_0012" ShortName="h7fjstvw.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F003_0012" />
+              <File Id="F003_0013" ShortName="juvhejhj.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F003_0013" />
+              <File Id="F003_0014" ShortName="yeq6iqyx.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F003_0014" />
+              <File Id="F003_0015" ShortName="qdmibauj.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F003_0015" />
+              <File Id="F003_0016" ShortName="53zmmh6o.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F003_0016" />
+              <File Id="F003_0017" ShortName="tejfwgef.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F003_0017" />
+              <RegistryValue Id="regs9i_iLLZGYzk.npU_c_usvcnbGk" Key="Software\WEN\Sound Library\Components" Name="c003_cs" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_de" Name="de">
+            <Component Id="Comp_de" Guid="{E059A13E-43E3-5665-AB2A-58083244EBE7}" Bitness="always64">
+              <RemoveFile Id="RF_de" ShortName="ma15yfey" Name="*.*" On="uninstall" Directory="Dir_de" />
+              <RemoveFolder Id="RD_de" On="uninstall" Directory="Dir_de" />
+              <File Id="F004_0001" ShortName="zu2hfvti.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F004_0001" />
+              <File Id="F004_0002" ShortName="q1me-6od.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F004_0002" />
+              <File Id="F004_0003" ShortName="zopyzcwn.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F004_0003" />
+              <File Id="F004_0004" ShortName="8n2pq4sl.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F004_0004" />
+              <File Id="F004_0005" ShortName="oqqrhi6q.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F004_0005" />
+              <File Id="F004_0006" ShortName="zibk5txq.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F004_0006" />
+              <File Id="F004_0007" ShortName="joienuh1.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F004_0007" />
+              <File Id="F004_0008" ShortName="oosjiga5.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F004_0008" />
+              <File Id="F004_0009" ShortName="5ibp7s2h.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F004_0009" />
+              <File Id="F004_0010" ShortName="wtql3kln.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F004_0010" />
+              <File Id="F004_0011" ShortName="irwsii5t.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F004_0011" />
+              <File Id="F004_0012" ShortName="ozfuhqky.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F004_0012" />
+              <File Id="F004_0013" ShortName="xlbeekpt.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F004_0013" />
+              <File Id="F004_0014" ShortName="z1v8uquk.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F004_0014" />
+              <File Id="F004_0015" ShortName="xkjsbkch.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F004_0015" />
+              <File Id="F004_0016" ShortName="m8qtwek1.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F004_0016" />
+              <File Id="F004_0017" ShortName="dutzd37v.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F004_0017" />
+              <RegistryValue Id="regjZO78qeUAUpxqxLlKqqi6FxiXi0" Key="Software\WEN\Sound Library\Components" Name="c004_de" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_es" Name="es">
+            <Component Id="Comp_es" Guid="{57EDA845-6198-55BC-AEC9-457FBB8D1843}" Bitness="always64">
+              <RemoveFile Id="RF_es" ShortName="8yczwqbu" Name="*.*" On="uninstall" Directory="Dir_es" />
+              <RemoveFolder Id="RD_es" On="uninstall" Directory="Dir_es" />
+              <File Id="F005_0001" ShortName="rs2v5bq4.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F005_0001" />
+              <File Id="F005_0002" ShortName="narx5xfz.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F005_0002" />
+              <File Id="F005_0003" ShortName="vcbpb7ul.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F005_0003" />
+              <File Id="F005_0004" ShortName="e68rzokj.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F005_0004" />
+              <File Id="F005_0005" ShortName="yuk0-ohg.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F005_0005" />
+              <File Id="F005_0006" ShortName="m2frviks.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F005_0006" />
+              <File Id="F005_0007" ShortName="vnimbgpx.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F005_0007" />
+              <File Id="F005_0008" ShortName="x2rm1lzc.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F005_0008" />
+              <File Id="F005_0009" ShortName="kavxfr0z.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F005_0009" />
+              <File Id="F005_0010" ShortName="ac8tvfpm.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F005_0010" />
+              <File Id="F005_0011" ShortName="kg3zmuj-.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F005_0011" />
+              <File Id="F005_0012" ShortName="1z3gngqr.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F005_0012" />
+              <File Id="F005_0013" ShortName="mkeug859.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F005_0013" />
+              <File Id="F005_0014" ShortName="z1xkel0m.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F005_0014" />
+              <File Id="F005_0015" ShortName="sqpmxavn.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F005_0015" />
+              <File Id="F005_0016" ShortName="wuexx1rf.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F005_0016" />
+              <File Id="F005_0017" ShortName="476vrd_a.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F005_0017" />
+              <RegistryValue Id="regaAcKGH33mPWNKFkPsdpOGNSc3YI" Key="Software\WEN\Sound Library\Components" Name="c005_es" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_fr" Name="fr">
+            <Component Id="Comp_fr" Guid="{B40DEAA2-13F4-549D-AF8F-CC9019872226}" Bitness="always64">
+              <RemoveFile Id="RF_fr" ShortName="o5damxds" Name="*.*" On="uninstall" Directory="Dir_fr" />
+              <RemoveFolder Id="RD_fr" On="uninstall" Directory="Dir_fr" />
+              <File Id="F006_0001" ShortName="kvcrmo1t.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F006_0001" />
+              <File Id="F006_0002" ShortName="05n90guj.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F006_0002" />
+              <File Id="F006_0003" ShortName="yv_m4_dh.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F006_0003" />
+              <File Id="F006_0004" ShortName="d3xdyxmy.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F006_0004" />
+              <File Id="F006_0005" ShortName="itl-eyvn.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F006_0005" />
+              <File Id="F006_0006" ShortName="v7gbrdaj.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F006_0006" />
+              <File Id="F006_0007" ShortName="jdqio324.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F006_0007" />
+              <File Id="F006_0008" ShortName="zlsm0s-j.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F006_0008" />
+              <File Id="F006_0009" ShortName="tkdsjxum.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F006_0009" />
+              <File Id="F006_0010" ShortName="rbcyakud.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F006_0010" />
+              <File Id="F006_0011" ShortName="7hcjvtsn.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F006_0011" />
+              <File Id="F006_0012" ShortName="gqafr8ty.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F006_0012" />
+              <File Id="F006_0013" ShortName="ot41r7j3.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F006_0013" />
+              <File Id="F006_0014" ShortName="at8dysfe.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F006_0014" />
+              <File Id="F006_0015" ShortName="xry3jnay.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F006_0015" />
+              <File Id="F006_0016" ShortName="htinawnx.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F006_0016" />
+              <File Id="F006_0017" ShortName="amxsd7c8.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F006_0017" />
+              <RegistryValue Id="regBO8edg9Q.G2B8mN2sgXrvwq9QMk" Key="Software\WEN\Sound Library\Components" Name="c006_fr" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_it" Name="it">
+            <Component Id="Comp_it" Guid="{C41628B5-87FB-5650-9542-BD21F6E3921F}" Bitness="always64">
+              <RemoveFile Id="RF_it" ShortName="uo0jkyml" Name="*.*" On="uninstall" Directory="Dir_it" />
+              <RemoveFolder Id="RD_it" On="uninstall" Directory="Dir_it" />
+              <File Id="F007_0001" ShortName="vr8dhy22.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F007_0001" />
+              <File Id="F007_0002" ShortName="uy6ji4nx.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F007_0002" />
+              <File Id="F007_0003" ShortName="u0blb967.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F007_0003" />
+              <File Id="F007_0004" ShortName="x2aakmou.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F007_0004" />
+              <File Id="F007_0005" ShortName="1dq_tgvc.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F007_0005" />
+              <File Id="F007_0006" ShortName="6_qyhuvl.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F007_0006" />
+              <File Id="F007_0007" ShortName="vh58j29f.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F007_0007" />
+              <File Id="F007_0008" ShortName="pnv9vkmm.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F007_0008" />
+              <File Id="F007_0009" ShortName="u-wm3vv0.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F007_0009" />
+              <File Id="F007_0010" ShortName="hnsn8uaz.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F007_0010" />
+              <File Id="F007_0011" ShortName="ewp97w29.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F007_0011" />
+              <File Id="F007_0012" ShortName="s7dgvrnu.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F007_0012" />
+              <File Id="F007_0013" ShortName="edmwhsqe.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F007_0013" />
+              <File Id="F007_0014" ShortName="7nrfzz24.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F007_0014" />
+              <File Id="F007_0015" ShortName="gl3tw6o5.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F007_0015" />
+              <File Id="F007_0016" ShortName="dkxmaexq.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F007_0016" />
+              <File Id="F007_0017" ShortName="5xhcdtf2.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F007_0017" />
+              <RegistryValue Id="reg6zDZ0ErmntzuwruBDNKC7bfgGX4" Key="Software\WEN\Sound Library\Components" Name="c007_it" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_ja" Name="ja">
+            <Component Id="Comp_ja" Guid="{42A2A993-37D9-5561-AF78-31F310873E10}" Bitness="always64">
+              <RemoveFile Id="RF_ja" ShortName="bm4e2glw" Name="*.*" On="uninstall" Directory="Dir_ja" />
+              <RemoveFolder Id="RD_ja" On="uninstall" Directory="Dir_ja" />
+              <File Id="F008_0001" ShortName="c50nzsc5.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F008_0001" />
+              <File Id="F008_0002" ShortName="dboggybw.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F008_0002" />
+              <File Id="F008_0003" ShortName="vcgjmuz3.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F008_0003" />
+              <File Id="F008_0004" ShortName="dontxbvq.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F008_0004" />
+              <File Id="F008_0005" ShortName="-akptt2o.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F008_0005" />
+              <File Id="F008_0006" ShortName="dnpoemvm.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F008_0006" />
+              <File Id="F008_0007" ShortName="suffs-uv.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F008_0007" />
+              <File Id="F008_0008" ShortName="tonpk2kp.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F008_0008" />
+              <File Id="F008_0009" ShortName="oipj3aym.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F008_0009" />
+              <File Id="F008_0010" ShortName="ya0odstb.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F008_0010" />
+              <File Id="F008_0011" ShortName="zzvdvtb7.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F008_0011" />
+              <File Id="F008_0012" ShortName="s7wucxuz.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F008_0012" />
+              <File Id="F008_0013" ShortName="w7nfmvtx.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F008_0013" />
+              <File Id="F008_0014" ShortName="whbk-fpb.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F008_0014" />
+              <File Id="F008_0015" ShortName="j-sbkb2o.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F008_0015" />
+              <File Id="F008_0016" ShortName="mowqozfv.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F008_0016" />
+              <File Id="F008_0017" ShortName="qvlvbd5h.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F008_0017" />
+              <RegistryValue Id="reg7CdYESycxAVAV3bkiNfQj4aFWEE" Key="Software\WEN\Sound Library\Components" Name="c008_ja" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_ko" Name="ko">
+            <Component Id="Comp_ko" Guid="{F84649F7-54D7-5A2E-8DE3-8DEAABAAAC00}" Bitness="always64">
+              <RemoveFile Id="RF_ko" ShortName="zde9rive" Name="*.*" On="uninstall" Directory="Dir_ko" />
+              <RemoveFolder Id="RD_ko" On="uninstall" Directory="Dir_ko" />
+              <File Id="F009_0001" ShortName="nud_nyyv.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F009_0001" />
+              <File Id="F009_0002" ShortName="x6ljpyub.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F009_0002" />
+              <File Id="F009_0003" ShortName="lbjg9xgv.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F009_0003" />
+              <File Id="F009_0004" ShortName="ehayjihv.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F009_0004" />
+              <File Id="F009_0005" ShortName="gprnff-6.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F009_0005" />
+              <File Id="F009_0006" ShortName="gbwt2ihb.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F009_0006" />
+              <File Id="F009_0007" ShortName="oafkconm.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F009_0007" />
+              <File Id="F009_0008" ShortName="tiucsudu.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F009_0008" />
+              <File Id="F009_0009" ShortName="3xmpbiea.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F009_0009" />
+              <File Id="F009_0010" ShortName="eqhkzdo7.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F009_0010" />
+              <File Id="F009_0011" ShortName="hjlosg54.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F009_0011" />
+              <File Id="F009_0012" ShortName="r4esjcng.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F009_0012" />
+              <File Id="F009_0013" ShortName="wmchjkae.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F009_0013" />
+              <File Id="F009_0014" ShortName="kdzpjfcm.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F009_0014" />
+              <File Id="F009_0015" ShortName="ypvs62ht.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F009_0015" />
+              <File Id="F009_0016" ShortName="bnbujvza.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F009_0016" />
+              <File Id="F009_0017" ShortName="lup7jgdu.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F009_0017" />
+              <RegistryValue Id="regXdtg.c5ddRmZxh0M26UwNNLC68g" Key="Software\WEN\Sound Library\Components" Name="c009_ko" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_pl" Name="pl">
+            <Component Id="Comp_pl" Guid="{F0AD0806-8FC2-5772-8B4B-7DD3C1146963}" Bitness="always64">
+              <RemoveFile Id="RF_pl" ShortName="jbeezm6n" Name="*.*" On="uninstall" Directory="Dir_pl" />
+              <RemoveFolder Id="RD_pl" On="uninstall" Directory="Dir_pl" />
+              <File Id="F010_0001" ShortName="eop8x6cs.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F010_0001" />
+              <File Id="F010_0002" ShortName="quj_q11m.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F010_0002" />
+              <File Id="F010_0003" ShortName="foo8mxdg.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F010_0003" />
+              <File Id="F010_0004" ShortName="dy1ylpsa.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F010_0004" />
+              <File Id="F010_0005" ShortName="u_pbihex.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F010_0005" />
+              <File Id="F010_0006" ShortName="lnf8_e3q.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F010_0006" />
+              <File Id="F010_0007" ShortName="f2dtusaz.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F010_0007" />
+              <File Id="F010_0008" ShortName="sdnhrjeb.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F010_0008" />
+              <File Id="F010_0009" ShortName="nfdzzq8o.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F010_0009" />
+              <File Id="F010_0010" ShortName="ngfsrne_.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F010_0010" />
+              <File Id="F010_0011" ShortName="ghy-n0oz.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F010_0011" />
+              <File Id="F010_0012" ShortName="hs8zsxas.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F010_0012" />
+              <File Id="F010_0013" ShortName="slixozr7.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F010_0013" />
+              <File Id="F010_0014" ShortName="b6kscjx6.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F010_0014" />
+              <File Id="F010_0015" ShortName="9t36eyos.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F010_0015" />
+              <File Id="F010_0016" ShortName="kcwujdnl.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F010_0016" />
+              <File Id="F010_0017" ShortName="n53o9a59.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F010_0017" />
+              <RegistryValue Id="regaBd8dIVKrRiYju5oYLScr9mB6WA" Key="Software\WEN\Sound Library\Components" Name="c010_pl" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_pt_BR" Name="pt-BR">
+            <Component Id="Comp_pt_BR" Guid="{E477B513-8407-5C0D-BA42-1E8202F18473}" Bitness="always64">
+              <RemoveFile Id="RF_pt_BR" ShortName="cnvp9ici" Name="*.*" On="uninstall" Directory="Dir_pt_BR" />
+              <RemoveFolder Id="RD_pt_BR" On="uninstall" Directory="Dir_pt_BR" />
+              <File Id="F011_0001" ShortName="fhyrjazb.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F011_0001" />
+              <File Id="F011_0002" ShortName="fera9pik.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F011_0002" />
+              <File Id="F011_0003" ShortName="6gxs0kas.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F011_0003" />
+              <File Id="F011_0004" ShortName="gzjv1too.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F011_0004" />
+              <File Id="F011_0005" ShortName="_dfwycdh.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F011_0005" />
+              <File Id="F011_0006" ShortName="muxfcnvv.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F011_0006" />
+              <File Id="F011_0007" ShortName="eaxuecyy.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F011_0007" />
+              <File Id="F011_0008" ShortName="l0v1up-r.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F011_0008" />
+              <File Id="F011_0009" ShortName="ubjergnq.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F011_0009" />
+              <File Id="F011_0010" ShortName="qk4x4fek.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F011_0010" />
+              <File Id="F011_0011" ShortName="-zvc0e1o.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F011_0011" />
+              <File Id="F011_0012" ShortName="0b7bwsc7.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F011_0012" />
+              <File Id="F011_0013" ShortName="xw2wpgfw.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F011_0013" />
+              <File Id="F011_0014" ShortName="i_s4lqdz.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F011_0014" />
+              <File Id="F011_0015" ShortName="o8jnb5sj.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F011_0015" />
+              <File Id="F011_0016" ShortName="hg7_e9us.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F011_0016" />
+              <File Id="F011_0017" ShortName="0oxc8yzl.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F011_0017" />
+              <RegistryValue Id="regDqcFu2Bol08l617Dhe5GfhQ34o0" Key="Software\WEN\Sound Library\Components" Name="c011_pt_BR" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_ru" Name="ru">
+            <Component Id="Comp_ru" Guid="{913E1119-FDE5-5684-A830-0B4955C647BD}" Bitness="always64">
+              <RemoveFile Id="RF_ru" ShortName="d6cufush" Name="*.*" On="uninstall" Directory="Dir_ru" />
+              <RemoveFolder Id="RD_ru" On="uninstall" Directory="Dir_ru" />
+              <File Id="F012_0001" ShortName="hkw_etpe.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F012_0001" />
+              <File Id="F012_0002" ShortName="pykurf8b.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F012_0002" />
+              <File Id="F012_0003" ShortName="riyybcih.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F012_0003" />
+              <File Id="F012_0004" ShortName="vi_lkzr_.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F012_0004" />
+              <File Id="F012_0005" ShortName="ptflmgpk.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F012_0005" />
+              <File Id="F012_0006" ShortName="uj1f1raf.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F012_0006" />
+              <File Id="F012_0007" ShortName="wnstxjd1.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F012_0007" />
+              <File Id="F012_0008" ShortName="pwtrkbwk.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F012_0008" />
+              <File Id="F012_0009" ShortName="prpxltje.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F012_0009" />
+              <File Id="F012_0010" ShortName="5rtqez5r.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F012_0010" />
+              <File Id="F012_0011" ShortName="rllgr4sx.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F012_0011" />
+              <File Id="F012_0012" ShortName="snxhfb2a.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F012_0012" />
+              <File Id="F012_0013" ShortName="aabwv2is.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F012_0013" />
+              <File Id="F012_0014" ShortName="xd5ff7rm.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F012_0014" />
+              <File Id="F012_0015" ShortName="ll0kfvlk.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F012_0015" />
+              <File Id="F012_0016" ShortName="tsjler68.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F012_0016" />
+              <File Id="F012_0017" ShortName="bjbnvv81.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F012_0017" />
+              <RegistryValue Id="reg_tKZusUFA4KTE7dStccgWrdXy4w" Key="Software\WEN\Sound Library\Components" Name="c012_ru" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_tr" Name="tr">
+            <Component Id="Comp_tr" Guid="{BDF0C8B9-ABB3-5141-B160-6E1AA94479CE}" Bitness="always64">
+              <RemoveFile Id="RF_tr" ShortName="9__octlt" Name="*.*" On="uninstall" Directory="Dir_tr" />
+              <RemoveFolder Id="RD_tr" On="uninstall" Directory="Dir_tr" />
+              <File Id="F013_0001" ShortName="j7tsyoau.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F013_0001" />
+              <File Id="F013_0002" ShortName="-zs_2cgx.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F013_0002" />
+              <File Id="F013_0003" ShortName="x_tumugk.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F013_0003" />
+              <File Id="F013_0004" ShortName="ohlrtx8x.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F013_0004" />
+              <File Id="F013_0005" ShortName="hlfuab7i.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F013_0005" />
+              <File Id="F013_0006" ShortName="t4qsirtr.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F013_0006" />
+              <File Id="F013_0007" ShortName="bbhdu-ib.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F013_0007" />
+              <File Id="F013_0008" ShortName="pnmozllg.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F013_0008" />
+              <File Id="F013_0009" ShortName="iywrwh5g.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F013_0009" />
+              <File Id="F013_0010" ShortName="oump7czd.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F013_0010" />
+              <File Id="F013_0011" ShortName="kx4qlios.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F013_0011" />
+              <File Id="F013_0012" ShortName="hcan9kzn.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F013_0012" />
+              <File Id="F013_0013" ShortName="1uu_gvxr.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F013_0013" />
+              <File Id="F013_0014" ShortName="n-od2rb8.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F013_0014" />
+              <File Id="F013_0015" ShortName="9iaj9taz.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F013_0015" />
+              <File Id="F013_0016" ShortName="c1asnpvr.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F013_0016" />
+              <File Id="F013_0017" ShortName="uzwnlfek.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F013_0017" />
+              <RegistryValue Id="regPJoxpV9KUFfD0sNh1Vsi_VMYSCg" Key="Software\WEN\Sound Library\Components" Name="c013_tr" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_zh_Hans" Name="zh-Hans">
+            <Component Id="Comp_zh_Hans" Guid="{15C768BF-D600-5A96-8E44-1382D91BCBC6}" Bitness="always64">
+              <RemoveFile Id="RF_zh_Hans" ShortName="qrjsovpp" Name="*.*" On="uninstall" Directory="Dir_zh_Hans" />
+              <RemoveFolder Id="RD_zh_Hans" On="uninstall" Directory="Dir_zh_Hans" />
+              <File Id="F014_0001" ShortName="olpbkcwx.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F014_0001" />
+              <File Id="F014_0002" ShortName="qhoxpm7g.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F014_0002" />
+              <File Id="F014_0003" ShortName="1qwz1jxb.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F014_0003" />
+              <File Id="F014_0004" ShortName="2bvnmof2.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F014_0004" />
+              <File Id="F014_0005" ShortName="rv7jechf.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F014_0005" />
+              <File Id="F014_0006" ShortName="6p_jbox3.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F014_0006" />
+              <File Id="F014_0007" ShortName="ih5t3xyr.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F014_0007" />
+              <File Id="F014_0008" ShortName="zxstcyzj.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F014_0008" />
+              <File Id="F014_0009" ShortName="101a77ff.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F014_0009" />
+              <File Id="F014_0010" ShortName="vmjhc4nv.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F014_0010" />
+              <File Id="F014_0011" ShortName="fvk-n0x-.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F014_0011" />
+              <File Id="F014_0012" ShortName="9qgwsggk.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F014_0012" />
+              <File Id="F014_0013" ShortName="oyxfymmn.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F014_0013" />
+              <File Id="F014_0014" ShortName="2c29si75.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F014_0014" />
+              <File Id="F014_0015" ShortName="2xdknd-d.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F014_0015" />
+              <File Id="F014_0016" ShortName="pfgqpdks.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F014_0016" />
+              <File Id="F014_0017" ShortName="haos-4vw.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F014_0017" />
+              <RegistryValue Id="reg_CtyMvZNrEH3v5e295ZvrmhP.as" Key="Software\WEN\Sound Library\Components" Name="c014_zh_Hans" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Dir_zh_Hant" Name="zh-Hant">
+            <Component Id="Comp_zh_Hant" Guid="{7F2DAE59-7ECF-5976-B8AB-65E072079A36}" Bitness="always64">
+              <RemoveFile Id="RF_zh_Hant" ShortName="bipyc8sn" Name="*.*" On="uninstall" Directory="Dir_zh_Hant" />
+              <RemoveFolder Id="RD_zh_Hant" On="uninstall" Directory="Dir_zh_Hant" />
+              <File Id="F015_0001" ShortName="ocfl2nsg.dll" Name="Microsoft.VisualBasic.Forms.resources.dll" Source="SourceDir\File\F015_0001" />
+              <File Id="F015_0002" ShortName="tbxiefbk.dll" Name="PresentationCore.resources.dll" Source="SourceDir\File\F015_0002" />
+              <File Id="F015_0003" ShortName="o9yw91s9.dll" Name="PresentationFramework.resources.dll" Source="SourceDir\File\F015_0003" />
+              <File Id="F015_0004" ShortName="z2-khdyc.dll" Name="PresentationUI.resources.dll" Source="SourceDir\File\F015_0004" />
+              <File Id="F015_0005" ShortName="x04kvstm.dll" Name="ReachFramework.resources.dll" Source="SourceDir\File\F015_0005" />
+              <File Id="F015_0006" ShortName="vj3-r9e5.dll" Name="System.Windows.Controls.Ribbon.resources.dll" Source="SourceDir\File\F015_0006" />
+              <File Id="F015_0007" ShortName="jesxwng-.dll" Name="System.Windows.Forms.Design.resources.dll" Source="SourceDir\File\F015_0007" />
+              <File Id="F015_0008" ShortName="xlngkawk.dll" Name="System.Windows.Forms.Primitives.resources.dll" Source="SourceDir\File\F015_0008" />
+              <File Id="F015_0009" ShortName="p6z1eqdv.dll" Name="System.Windows.Forms.resources.dll" Source="SourceDir\File\F015_0009" />
+              <File Id="F015_0010" ShortName="2sv8guiz.dll" Name="System.Windows.Input.Manipulations.resources.dll" Source="SourceDir\File\F015_0010" />
+              <File Id="F015_0011" ShortName="b2ya6khd.dll" Name="System.Xaml.resources.dll" Source="SourceDir\File\F015_0011" />
+              <File Id="F015_0012" ShortName="euwnxlqx.dll" Name="UIAutomationClient.resources.dll" Source="SourceDir\File\F015_0012" />
+              <File Id="F015_0013" ShortName="sfo7eoix.dll" Name="UIAutomationClientSideProviders.resources.dll" Source="SourceDir\File\F015_0013" />
+              <File Id="F015_0014" ShortName="jkhr2vtm.dll" Name="UIAutomationProvider.resources.dll" Source="SourceDir\File\F015_0014" />
+              <File Id="F015_0015" ShortName="sic905o9.dll" Name="UIAutomationTypes.resources.dll" Source="SourceDir\File\F015_0015" />
+              <File Id="F015_0016" ShortName="r630v5hm.dll" Name="WindowsBase.resources.dll" Source="SourceDir\File\F015_0016" />
+              <File Id="F015_0017" ShortName="_mbxw7yl.dll" Name="WindowsFormsIntegration.resources.dll" Source="SourceDir\File\F015_0017" />
+              <RegistryValue Id="regbtkYC_ND_TIPTfwKqezV3NEDT8w" Key="Software\WEN\Sound Library\Components" Name="c015_zh_Hant" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Component Id="Comp_Root" Guid="{7473FF48-3721-53A5-8EC0-BD5485CBB5AE}" Bitness="always64">
+            <RemoveFile Id="RF_Root" ShortName="3gqltr7l" Name="*.*" On="uninstall" Directory="INSTALLFOLDER" />
+            <RemoveFolder Id="RD_Root" On="uninstall" Directory="INSTALLFOLDER" />
+            <File Id="F001_0001" ShortName="aapydcy-.dll" Name="Accessibility.dll" Source="SourceDir\File\F001_0001" />
+            <File Id="F001_0002" ShortName="fpd00u_v.dll" Name="D3DCompiler_47_cor3.dll" Source="SourceDir\File\F001_0002" />
+            <File Id="F001_0003" ShortName="7ornq4rs.dll" Name="DirectWriteForwarder.dll" Source="SourceDir\File\F001_0003" />
+            <File Id="F001_0004" ShortName="9ui0tiom.dll" Name="Microsoft.CSharp.dll" Source="SourceDir\File\F001_0004" />
+            <File Id="F001_0005" ShortName="xdlyv4x4.dll" Name="Microsoft.Data.Sqlite.dll" Source="SourceDir\File\F001_0005" />
+            <File Id="F001_0006" ShortName="9qrqe_fm.dll" Name="Microsoft.DiaSymReader.Native.amd64.dll" Source="SourceDir\File\F001_0006" />
+            <File Id="F001_0007" ShortName="xxns833e.dll" Name="Microsoft.VisualBasic.Core.dll" Source="SourceDir\File\F001_0007" />
+            <File Id="F001_0008" ShortName="fq8ovf-w.dll" Name="Microsoft.VisualBasic.Forms.dll" Source="SourceDir\File\F001_0008" />
+            <File Id="F001_0009" ShortName="qjw4n_ia.dll" Name="Microsoft.VisualBasic.dll" Source="SourceDir\File\F001_0009" />
+            <File Id="F001_0010" ShortName="vvuod_c5.dll" Name="Microsoft.Win32.Primitives.dll" Source="SourceDir\File\F001_0010" />
+            <File Id="F001_0011" ShortName="p1jcjef3.dll" Name="Microsoft.Win32.Registry.AccessControl.dll" Source="SourceDir\File\F001_0011" />
+            <File Id="F001_0012" ShortName="p9gnpsdq.dll" Name="Microsoft.Win32.Registry.dll" Source="SourceDir\File\F001_0012" />
+            <File Id="F001_0013" ShortName="6elu6cf5.dll" Name="Microsoft.Win32.SystemEvents.dll" Source="SourceDir\File\F001_0013" />
+            <File Id="F001_0014" ShortName="daypnhti.dll" Name="NAudio.Asio.dll" Source="SourceDir\File\F001_0014" />
+            <File Id="F001_0015" ShortName="npahggwn.dll" Name="NAudio.Core.dll" Source="SourceDir\File\F001_0015" />
+            <File Id="F001_0016" ShortName="0ihwygha.dll" Name="NAudio.Midi.dll" Source="SourceDir\File\F001_0016" />
+            <File Id="F001_0017" ShortName="ljguh6wy.dll" Name="NAudio.Wasapi.dll" Source="SourceDir\File\F001_0017" />
+            <File Id="F001_0018" ShortName="fwkmujay.dll" Name="NAudio.WinForms.dll" Source="SourceDir\File\F001_0018" />
+            <File Id="F001_0019" ShortName="i5fdgo4g.dll" Name="NAudio.WinMM.dll" Source="SourceDir\File\F001_0019" />
+            <File Id="F001_0020" Name="NAudio.dll" Source="SourceDir\File\F001_0020" />
+            <File Id="F001_0021" ShortName="_r5ifh4l.dll" Name="PenImc_cor3.dll" Source="SourceDir\File\F001_0021" />
+            <File Id="F001_0022" ShortName="b3pbgitl.dll" Name="PresentationCore.dll" Source="SourceDir\File\F001_0022" />
+            <File Id="F001_0023" ShortName="pzwxvfjp.dll" Name="PresentationFramework-SystemCore.dll" Source="SourceDir\File\F001_0023" />
+            <File Id="F001_0024" ShortName="8oiflvmu.dll" Name="PresentationFramework-SystemData.dll" Source="SourceDir\File\F001_0024" />
+            <File Id="F001_0025" ShortName="ntetob-w.dll" Name="PresentationFramework-SystemDrawing.dll" Source="SourceDir\File\F001_0025" />
+            <File Id="F001_0026" ShortName="9kefsjvl.dll" Name="PresentationFramework-SystemXml.dll" Source="SourceDir\File\F001_0026" />
+            <File Id="F001_0027" ShortName="mayxccja.dll" Name="PresentationFramework-SystemXmlLinq.dll" Source="SourceDir\File\F001_0027" />
+            <File Id="F001_0028" ShortName="src--xaj.dll" Name="PresentationFramework.Aero.dll" Source="SourceDir\File\F001_0028" />
+            <File Id="F001_0029" ShortName="bemwqvrp.dll" Name="PresentationFramework.Aero2.dll" Source="SourceDir\File\F001_0029" />
+            <File Id="F001_0030" ShortName="i01cxqg0.dll" Name="PresentationFramework.AeroLite.dll" Source="SourceDir\File\F001_0030" />
+            <File Id="F001_0031" ShortName="1kz93esb.dll" Name="PresentationFramework.Classic.dll" Source="SourceDir\File\F001_0031" />
+            <File Id="F001_0032" ShortName="ag3blvk0.dll" Name="PresentationFramework.Fluent.dll" Source="SourceDir\File\F001_0032" />
+            <File Id="F001_0033" ShortName="d7uzdioo.dll" Name="PresentationFramework.Luna.dll" Source="SourceDir\File\F001_0033" />
+            <File Id="F001_0034" ShortName="devheznq.dll" Name="PresentationFramework.Royale.dll" Source="SourceDir\File\F001_0034" />
+            <File Id="F001_0035" ShortName="sxaqwqe2.dll" Name="PresentationFramework.dll" Source="SourceDir\File\F001_0035" />
+            <File Id="F001_0036" ShortName="fxt2rn5j.dll" Name="PresentationNative_cor3.dll" Source="SourceDir\File\F001_0036" />
+            <File Id="F001_0037" ShortName="dukx9j_b.dll" Name="PresentationUI.dll" Source="SourceDir\File\F001_0037" />
+            <File Id="F001_0038" ShortName="5a5ataev.dll" Name="ReachFramework.dll" Source="SourceDir\File\F001_0038" />
+            <File Id="F001_0039" ShortName="lraq6abr.dll" Name="SQLitePCLRaw.batteries_v2.dll" Source="SourceDir\File\F001_0039" />
+            <File Id="F001_0040" ShortName="f7imhtcr.dll" Name="SQLitePCLRaw.core.dll" Source="SourceDir\File\F001_0040" />
+            <File Id="F001_0041" ShortName="cntxtkm8.dll" Name="SQLitePCLRaw.provider.e_sqlite3.dll" Source="SourceDir\File\F001_0041" />
+            <File Id="F001_0042" ShortName="q3dz2lq1.dll" Name="System.AppContext.dll" Source="SourceDir\File\F001_0042" />
+            <File Id="F001_0043" ShortName="bbnzcy2c.dll" Name="System.Buffers.dll" Source="SourceDir\File\F001_0043" />
+            <File Id="F001_0044" ShortName="l4cefdwj.dll" Name="System.CodeDom.dll" Source="SourceDir\File\F001_0044" />
+            <File Id="F001_0045" ShortName="y7w2qmo1.dll" Name="System.Collections.Concurrent.dll" Source="SourceDir\File\F001_0045" />
+            <File Id="F001_0046" ShortName="pxabt8qe.dll" Name="System.Collections.Immutable.dll" Source="SourceDir\File\F001_0046" />
+            <File Id="F001_0047" ShortName="-qheiw8z.dll" Name="System.Collections.NonGeneric.dll" Source="SourceDir\File\F001_0047" />
+            <File Id="F001_0048" ShortName="4bwn8vdi.dll" Name="System.Collections.Specialized.dll" Source="SourceDir\File\F001_0048" />
+            <File Id="F001_0049" ShortName="olepphcq.dll" Name="System.Collections.dll" Source="SourceDir\File\F001_0049" />
+            <File Id="F001_0050" ShortName="ffkvb6ou.dll" Name="System.ComponentModel.Annotations.dll" Source="SourceDir\File\F001_0050" />
+            <File Id="F001_0051" ShortName="l8m_8awv.dll" Name="System.ComponentModel.DataAnnotations.dll" Source="SourceDir\File\F001_0051" />
+            <File Id="F001_0052" ShortName="sx6im6av.dll" Name="System.ComponentModel.EventBasedAsync.dll" Source="SourceDir\File\F001_0052" />
+            <File Id="F001_0053" ShortName="ucate2pn.dll" Name="System.ComponentModel.Primitives.dll" Source="SourceDir\File\F001_0053" />
+            <File Id="F001_0054" ShortName="fx5sq5tw.dll" Name="System.ComponentModel.TypeConverter.dll" Source="SourceDir\File\F001_0054" />
+            <File Id="F001_0055" ShortName="bwnhcbad.dll" Name="System.ComponentModel.dll" Source="SourceDir\File\F001_0055" />
+            <File Id="F001_0056" ShortName="7yrbu2mp.dll" Name="System.Configuration.ConfigurationManager.dll" Source="SourceDir\File\F001_0056" />
+            <File Id="F001_0057" ShortName="s9vsrntx.dll" Name="System.Configuration.dll" Source="SourceDir\File\F001_0057" />
+            <File Id="F001_0058" ShortName="ee9zvq9h.dll" Name="System.Console.dll" Source="SourceDir\File\F001_0058" />
+            <File Id="F001_0059" ShortName="hanrg4bs.dll" Name="System.Core.dll" Source="SourceDir\File\F001_0059" />
+            <File Id="F001_0060" ShortName="uywzsufn.dll" Name="System.Data.Common.dll" Source="SourceDir\File\F001_0060" />
+            <File Id="F001_0061" ShortName="sw-h2ydy.dll" Name="System.Data.DataSetExtensions.dll" Source="SourceDir\File\F001_0061" />
+            <File Id="F001_0062" ShortName="3owkzcpd.dll" Name="System.Data.dll" Source="SourceDir\File\F001_0062" />
+            <File Id="F001_0063" ShortName="u4kuzqhv.dll" Name="System.Design.dll" Source="SourceDir\File\F001_0063" />
+            <File Id="F001_0064" ShortName="rduxuuf2.dll" Name="System.Diagnostics.Contracts.dll" Source="SourceDir\File\F001_0064" />
+            <File Id="F001_0065" ShortName="vovtzlpo.dll" Name="System.Diagnostics.Debug.dll" Source="SourceDir\File\F001_0065" />
+            <File Id="F001_0066" ShortName="g66nmekr.dll" Name="System.Diagnostics.DiagnosticSource.dll" Source="SourceDir\File\F001_0066" />
+            <File Id="F001_0067" ShortName="svnk4lrs.dll" Name="System.Diagnostics.EventLog.Messages.dll" Source="SourceDir\File\F001_0067" />
+            <File Id="F001_0068" ShortName="rmh1pwvg.dll" Name="System.Diagnostics.EventLog.dll" Source="SourceDir\File\F001_0068" />
+            <File Id="F001_0069" ShortName="osgzdhpj.dll" Name="System.Diagnostics.FileVersionInfo.dll" Source="SourceDir\File\F001_0069" />
+            <File Id="F001_0070" ShortName="qfao3wrg.dll" Name="System.Diagnostics.PerformanceCounter.dll" Source="SourceDir\File\F001_0070" />
+            <File Id="F001_0071" ShortName="77sw92r7.dll" Name="System.Diagnostics.Process.dll" Source="SourceDir\File\F001_0071" />
+            <File Id="F001_0072" ShortName="bknlbmpk.dll" Name="System.Diagnostics.StackTrace.dll" Source="SourceDir\File\F001_0072" />
+            <File Id="F001_0073" ShortName="cx0wjxeu.dll" Name="System.Diagnostics.TextWriterTraceListener.dll" Source="SourceDir\File\F001_0073" />
+            <File Id="F001_0074" ShortName="txxi03n6.dll" Name="System.Diagnostics.Tools.dll" Source="SourceDir\File\F001_0074" />
+            <File Id="F001_0075" ShortName="mvrnfyt-.dll" Name="System.Diagnostics.TraceSource.dll" Source="SourceDir\File\F001_0075" />
+            <File Id="F001_0076" ShortName="5kjs-z-p.dll" Name="System.Diagnostics.Tracing.dll" Source="SourceDir\File\F001_0076" />
+            <File Id="F001_0077" ShortName="lz1c7per.dll" Name="System.DirectoryServices.dll" Source="SourceDir\File\F001_0077" />
+            <File Id="F001_0078" ShortName="ict-25o8.dll" Name="System.Drawing.Common.dll" Source="SourceDir\File\F001_0078" />
+            <File Id="F001_0079" ShortName="uccco7lv.dll" Name="System.Drawing.Design.dll" Source="SourceDir\File\F001_0079" />
+            <File Id="F001_0080" ShortName="umd0x-kb.dll" Name="System.Drawing.Primitives.dll" Source="SourceDir\File\F001_0080" />
+            <File Id="F001_0081" ShortName="wfziblrc.dll" Name="System.Drawing.dll" Source="SourceDir\File\F001_0081" />
+            <File Id="F001_0082" ShortName="aotuwp-v.dll" Name="System.Dynamic.Runtime.dll" Source="SourceDir\File\F001_0082" />
+            <File Id="F001_0083" ShortName="qfvrb093.dll" Name="System.Formats.Asn1.dll" Source="SourceDir\File\F001_0083" />
+            <File Id="F001_0084" ShortName="hvhy9ua8.dll" Name="System.Formats.Nrbf.dll" Source="SourceDir\File\F001_0084" />
+            <File Id="F001_0085" ShortName="7cts4jl5.dll" Name="System.Formats.Tar.dll" Source="SourceDir\File\F001_0085" />
+            <File Id="F001_0086" ShortName="5gemmmu-.dll" Name="System.Globalization.Calendars.dll" Source="SourceDir\File\F001_0086" />
+            <File Id="F001_0087" ShortName="jf_reyqw.dll" Name="System.Globalization.Extensions.dll" Source="SourceDir\File\F001_0087" />
+            <File Id="F001_0088" ShortName="ignbd-e8.dll" Name="System.Globalization.dll" Source="SourceDir\File\F001_0088" />
+            <File Id="F001_0089" ShortName="erxgshje.dll" Name="System.IO.Compression.Brotli.dll" Source="SourceDir\File\F001_0089" />
+            <File Id="F001_0090" ShortName="yhe8sx89.dll" Name="System.IO.Compression.FileSystem.dll" Source="SourceDir\File\F001_0090" />
+            <File Id="F001_0091" ShortName="ovfkdldv.dll" Name="System.IO.Compression.Native.dll" Source="SourceDir\File\F001_0091" />
+            <File Id="F001_0092" ShortName="hrn0g88c.dll" Name="System.IO.Compression.ZipFile.dll" Source="SourceDir\File\F001_0092" />
+            <File Id="F001_0093" ShortName="m3f9_c72.dll" Name="System.IO.Compression.dll" Source="SourceDir\File\F001_0093" />
+            <File Id="F001_0094" ShortName="xu2utbur.dll" Name="System.IO.FileSystem.AccessControl.dll" Source="SourceDir\File\F001_0094" />
+            <File Id="F001_0095" ShortName="2ohrpsgf.dll" Name="System.IO.FileSystem.DriveInfo.dll" Source="SourceDir\File\F001_0095" />
+            <File Id="F001_0096" ShortName="-x3fzu_u.dll" Name="System.IO.FileSystem.Primitives.dll" Source="SourceDir\File\F001_0096" />
+            <File Id="F001_0097" ShortName="l98f3k_v.dll" Name="System.IO.FileSystem.Watcher.dll" Source="SourceDir\File\F001_0097" />
+            <File Id="F001_0098" ShortName="tzk7qjng.dll" Name="System.IO.FileSystem.dll" Source="SourceDir\File\F001_0098" />
+            <File Id="F001_0099" ShortName="xxrl7tne.dll" Name="System.IO.IsolatedStorage.dll" Source="SourceDir\File\F001_0099" />
+            <File Id="F001_0100" ShortName="n_0xqfcq.dll" Name="System.IO.MemoryMappedFiles.dll" Source="SourceDir\File\F001_0100" />
+            <File Id="F001_0101" ShortName="0paqfgwp.dll" Name="System.IO.Packaging.dll" Source="SourceDir\File\F001_0101" />
+            <File Id="F001_0102" ShortName="0upad8le.dll" Name="System.IO.Pipelines.dll" Source="SourceDir\File\F001_0102" />
+            <File Id="F001_0103" ShortName="bp2x2t7w.dll" Name="System.IO.Pipes.AccessControl.dll" Source="SourceDir\File\F001_0103" />
+            <File Id="F001_0104" ShortName="crd3izba.dll" Name="System.IO.Pipes.dll" Source="SourceDir\File\F001_0104" />
+            <File Id="F001_0105" ShortName="5ygulxi1.dll" Name="System.IO.UnmanagedMemoryStream.dll" Source="SourceDir\File\F001_0105" />
+            <File Id="F001_0106" ShortName="_ak3amfe.dll" Name="System.IO.dll" Source="SourceDir\File\F001_0106" />
+            <File Id="F001_0107" ShortName="v3xejj6q.dll" Name="System.Linq.AsyncEnumerable.dll" Source="SourceDir\File\F001_0107" />
+            <File Id="F001_0108" ShortName="elnp5bqs.dll" Name="System.Linq.Expressions.dll" Source="SourceDir\File\F001_0108" />
+            <File Id="F001_0109" ShortName="oziimmnd.dll" Name="System.Linq.Parallel.dll" Source="SourceDir\File\F001_0109" />
+            <File Id="F001_0110" ShortName="85iiug3m.dll" Name="System.Linq.Queryable.dll" Source="SourceDir\File\F001_0110" />
+            <File Id="F001_0111" ShortName="p3cltfls.dll" Name="System.Linq.dll" Source="SourceDir\File\F001_0111" />
+            <File Id="F001_0112" ShortName="wkmoleb3.dll" Name="System.Memory.dll" Source="SourceDir\File\F001_0112" />
+            <File Id="F001_0113" ShortName="nh0h2kz5.dll" Name="System.Net.Http.Json.dll" Source="SourceDir\File\F001_0113" />
+            <File Id="F001_0114" ShortName="bvwwjslf.dll" Name="System.Net.Http.dll" Source="SourceDir\File\F001_0114" />
+            <File Id="F001_0115" ShortName="zodkyx2x.dll" Name="System.Net.HttpListener.dll" Source="SourceDir\File\F001_0115" />
+            <File Id="F001_0116" ShortName="1yhjhzqs.dll" Name="System.Net.Mail.dll" Source="SourceDir\File\F001_0116" />
+            <File Id="F001_0117" ShortName="j_u-x_ew.dll" Name="System.Net.NameResolution.dll" Source="SourceDir\File\F001_0117" />
+            <File Id="F001_0118" ShortName="kvjvwiaf.dll" Name="System.Net.NetworkInformation.dll" Source="SourceDir\File\F001_0118" />
+            <File Id="F001_0119" ShortName="hs39zk1g.dll" Name="System.Net.Ping.dll" Source="SourceDir\File\F001_0119" />
+            <File Id="F001_0120" ShortName="rxwobf1e.dll" Name="System.Net.Primitives.dll" Source="SourceDir\File\F001_0120" />
+            <File Id="F001_0121" ShortName="iai96x2a.dll" Name="System.Net.Quic.dll" Source="SourceDir\File\F001_0121" />
+            <File Id="F001_0122" ShortName="3xhrl8na.dll" Name="System.Net.Requests.dll" Source="SourceDir\File\F001_0122" />
+            <File Id="F001_0123" ShortName="n_gtwu39.dll" Name="System.Net.Security.dll" Source="SourceDir\File\F001_0123" />
+            <File Id="F001_0124" ShortName="rka0ewj9.dll" Name="System.Net.ServerSentEvents.dll" Source="SourceDir\File\F001_0124" />
+            <File Id="F001_0125" ShortName="mj5n4m_b.dll" Name="System.Net.ServicePoint.dll" Source="SourceDir\File\F001_0125" />
+            <File Id="F001_0126" ShortName="bn5pc3od.dll" Name="System.Net.Sockets.dll" Source="SourceDir\File\F001_0126" />
+            <File Id="F001_0127" ShortName="nm8fq4dh.dll" Name="System.Net.WebClient.dll" Source="SourceDir\File\F001_0127" />
+            <File Id="F001_0128" ShortName="cuz_wvyl.dll" Name="System.Net.WebHeaderCollection.dll" Source="SourceDir\File\F001_0128" />
+            <File Id="F001_0129" ShortName="wi0l9s5l.dll" Name="System.Net.WebProxy.dll" Source="SourceDir\File\F001_0129" />
+            <File Id="F001_0130" ShortName="ajr3ivra.dll" Name="System.Net.WebSockets.Client.dll" Source="SourceDir\File\F001_0130" />
+            <File Id="F001_0131" ShortName="r12iwjvt.dll" Name="System.Net.WebSockets.dll" Source="SourceDir\File\F001_0131" />
+            <File Id="F001_0132" ShortName="ehondicw.dll" Name="System.Net.dll" Source="SourceDir\File\F001_0132" />
+            <File Id="F001_0133" ShortName="acahynjb.dll" Name="System.Numerics.Vectors.dll" Source="SourceDir\File\F001_0133" />
+            <File Id="F001_0134" ShortName="fscaajjl.dll" Name="System.Numerics.dll" Source="SourceDir\File\F001_0134" />
+            <File Id="F001_0135" ShortName="vphqwzps.dll" Name="System.ObjectModel.dll" Source="SourceDir\File\F001_0135" />
+            <File Id="F001_0136" ShortName="c_w1dym7.dll" Name="System.Printing.dll" Source="SourceDir\File\F001_0136" />
+            <File Id="F001_0137" ShortName="pujy_vsa.dll" Name="System.Private.CoreLib.dll" Source="SourceDir\File\F001_0137" />
+            <File Id="F001_0138" ShortName="fxwrilzn.dll" Name="System.Private.DataContractSerialization.dll" Source="SourceDir\File\F001_0138" />
+            <File Id="F001_0139" ShortName="t4iasbxk.dll" Name="System.Private.Uri.dll" Source="SourceDir\File\F001_0139" />
+            <File Id="F001_0140" ShortName="1faixbrn.dll" Name="System.Private.Windows.Core.dll" Source="SourceDir\File\F001_0140" />
+            <File Id="F001_0141" ShortName="h0tw8kbp.dll" Name="System.Private.Windows.GdiPlus.dll" Source="SourceDir\File\F001_0141" />
+            <File Id="F001_0142" ShortName="nh4smjxm.dll" Name="System.Private.Xml.Linq.dll" Source="SourceDir\File\F001_0142" />
+            <File Id="F001_0143" ShortName="s8vurjgv.dll" Name="System.Private.Xml.dll" Source="SourceDir\File\F001_0143" />
+            <File Id="F001_0144" ShortName="qhxr4jzu.dll" Name="System.Reflection.DispatchProxy.dll" Source="SourceDir\File\F001_0144" />
+            <File Id="F001_0145" ShortName="zdthxv44.dll" Name="System.Reflection.Emit.ILGeneration.dll" Source="SourceDir\File\F001_0145" />
+            <File Id="F001_0146" ShortName="ne977w-s.dll" Name="System.Reflection.Emit.Lightweight.dll" Source="SourceDir\File\F001_0146" />
+            <File Id="F001_0147" ShortName="mihjsuec.dll" Name="System.Reflection.Emit.dll" Source="SourceDir\File\F001_0147" />
+            <File Id="F001_0148" ShortName="fuh_lgbf.dll" Name="System.Reflection.Extensions.dll" Source="SourceDir\File\F001_0148" />
+            <File Id="F001_0149" ShortName="jglvip3e.dll" Name="System.Reflection.Metadata.dll" Source="SourceDir\File\F001_0149" />
+            <File Id="F001_0150" ShortName="uu_ejzos.dll" Name="System.Reflection.Primitives.dll" Source="SourceDir\File\F001_0150" />
+            <File Id="F001_0151" ShortName="-eo1hsc6.dll" Name="System.Reflection.TypeExtensions.dll" Source="SourceDir\File\F001_0151" />
+            <File Id="F001_0152" ShortName="zvzztowx.dll" Name="System.Reflection.dll" Source="SourceDir\File\F001_0152" />
+            <File Id="F001_0153" ShortName="8_g5m-no.dll" Name="System.Resources.Extensions.dll" Source="SourceDir\File\F001_0153" />
+            <File Id="F001_0154" ShortName="jbxy_fkx.dll" Name="System.Resources.Reader.dll" Source="SourceDir\File\F001_0154" />
+            <File Id="F001_0155" ShortName="qsg_oslz.dll" Name="System.Resources.ResourceManager.dll" Source="SourceDir\File\F001_0155" />
+            <File Id="F001_0156" ShortName="wkhrqr8m.dll" Name="System.Resources.Writer.dll" Source="SourceDir\File\F001_0156" />
+            <File Id="F001_0157" ShortName="ml-wc2ig.dll" Name="System.Runtime.CompilerServices.Unsafe.dll" Source="SourceDir\File\F001_0157" />
+            <File Id="F001_0158" ShortName="4lyd3hej.dll" Name="System.Runtime.CompilerServices.VisualC.dll" Source="SourceDir\File\F001_0158" />
+            <File Id="F001_0159" ShortName="glvyineq.dll" Name="System.Runtime.Extensions.dll" Source="SourceDir\File\F001_0159" />
+            <File Id="F001_0160" ShortName="tiyfndlj.dll" Name="System.Runtime.Handles.dll" Source="SourceDir\File\F001_0160" />
+            <File Id="F001_0161" ShortName="kkovahiy.dll" Name="System.Runtime.InteropServices.JavaScript.dll" Source="SourceDir\File\F001_0161" />
+            <File Id="F001_0162" ShortName="soph6hnt.dll" Name="System.Runtime.InteropServices.RuntimeInformation.dll" Source="SourceDir\File\F001_0162" />
+            <File Id="F001_0163" ShortName="-f5h1eaa.dll" Name="System.Runtime.InteropServices.dll" Source="SourceDir\File\F001_0163" />
+            <File Id="F001_0164" ShortName="b5wgbs8n.dll" Name="System.Runtime.Intrinsics.dll" Source="SourceDir\File\F001_0164" />
+            <File Id="F001_0165" ShortName="hcorgvhj.dll" Name="System.Runtime.Loader.dll" Source="SourceDir\File\F001_0165" />
+            <File Id="F001_0166" ShortName="yzm_3q4h.dll" Name="System.Runtime.Numerics.dll" Source="SourceDir\File\F001_0166" />
+            <File Id="F001_0167" ShortName="kbdqbd4-.dll" Name="System.Runtime.Serialization.Formatters.dll" Source="SourceDir\File\F001_0167" />
+            <File Id="F001_0168" ShortName="zaqllfkh.dll" Name="System.Runtime.Serialization.Json.dll" Source="SourceDir\File\F001_0168" />
+            <File Id="F001_0169" ShortName="alnbo2nb.dll" Name="System.Runtime.Serialization.Primitives.dll" Source="SourceDir\File\F001_0169" />
+            <File Id="F001_0170" ShortName="9twc4tqp.dll" Name="System.Runtime.Serialization.Xml.dll" Source="SourceDir\File\F001_0170" />
+            <File Id="F001_0171" ShortName="iwjkhbat.dll" Name="System.Runtime.Serialization.dll" Source="SourceDir\File\F001_0171" />
+            <File Id="F001_0172" ShortName="rvzu73gt.dll" Name="System.Runtime.dll" Source="SourceDir\File\F001_0172" />
+            <File Id="F001_0173" ShortName="g-yph92p.dll" Name="System.Security.AccessControl.dll" Source="SourceDir\File\F001_0173" />
+            <File Id="F001_0174" ShortName="ddpyxzwr.dll" Name="System.Security.Claims.dll" Source="SourceDir\File\F001_0174" />
+            <File Id="F001_0175" ShortName="8dv_daao.dll" Name="System.Security.Cryptography.Algorithms.dll" Source="SourceDir\File\F001_0175" />
+            <File Id="F001_0176" ShortName="etwl7fhx.dll" Name="System.Security.Cryptography.Cng.dll" Source="SourceDir\File\F001_0176" />
+            <File Id="F001_0177" ShortName="0-wcbudv.dll" Name="System.Security.Cryptography.Csp.dll" Source="SourceDir\File\F001_0177" />
+            <File Id="F001_0178" ShortName="og5aillf.dll" Name="System.Security.Cryptography.Encoding.dll" Source="SourceDir\File\F001_0178" />
+            <File Id="F001_0179" ShortName="5wpkq3ib.dll" Name="System.Security.Cryptography.OpenSsl.dll" Source="SourceDir\File\F001_0179" />
+            <File Id="F001_0180" ShortName="pgvh_fzt.dll" Name="System.Security.Cryptography.Pkcs.dll" Source="SourceDir\File\F001_0180" />
+            <File Id="F001_0181" ShortName="wgqcw7fn.dll" Name="System.Security.Cryptography.Primitives.dll" Source="SourceDir\File\F001_0181" />
+            <File Id="F001_0182" ShortName="3jtjz1xk.dll" Name="System.Security.Cryptography.ProtectedData.dll" Source="SourceDir\File\F001_0182" />
+            <File Id="F001_0183" ShortName="7ungagnq.dll" Name="System.Security.Cryptography.X509Certificates.dll" Source="SourceDir\File\F001_0183" />
+            <File Id="F001_0184" ShortName="oydrly0e.dll" Name="System.Security.Cryptography.Xml.dll" Source="SourceDir\File\F001_0184" />
+            <File Id="F001_0185" ShortName="9mwmekeo.dll" Name="System.Security.Cryptography.dll" Source="SourceDir\File\F001_0185" />
+            <File Id="F001_0186" ShortName="9azop4hx.dll" Name="System.Security.Permissions.dll" Source="SourceDir\File\F001_0186" />
+            <File Id="F001_0187" ShortName="foghxrho.dll" Name="System.Security.Principal.Windows.dll" Source="SourceDir\File\F001_0187" />
+            <File Id="F001_0188" ShortName="dugtnr6p.dll" Name="System.Security.Principal.dll" Source="SourceDir\File\F001_0188" />
+            <File Id="F001_0189" ShortName="wk28uf7i.dll" Name="System.Security.SecureString.dll" Source="SourceDir\File\F001_0189" />
+            <File Id="F001_0190" ShortName="pgaqx1dj.dll" Name="System.Security.dll" Source="SourceDir\File\F001_0190" />
+            <File Id="F001_0191" ShortName="1bjfar-j.dll" Name="System.ServiceModel.Web.dll" Source="SourceDir\File\F001_0191" />
+            <File Id="F001_0192" ShortName="hqa2-q-x.dll" Name="System.ServiceProcess.dll" Source="SourceDir\File\F001_0192" />
+            <File Id="F001_0193" ShortName="7zmkujrj.dll" Name="System.Text.Encoding.CodePages.dll" Source="SourceDir\File\F001_0193" />
+            <File Id="F001_0194" ShortName="iou0wsqa.dll" Name="System.Text.Encoding.Extensions.dll" Source="SourceDir\File\F001_0194" />
+            <File Id="F001_0195" ShortName="0ey7zmbe.dll" Name="System.Text.Encoding.dll" Source="SourceDir\File\F001_0195" />
+            <File Id="F001_0196" ShortName="aban-ni6.dll" Name="System.Text.Encodings.Web.dll" Source="SourceDir\File\F001_0196" />
+            <File Id="F001_0197" ShortName="1bdeo6f2.dll" Name="System.Text.Json.dll" Source="SourceDir\File\F001_0197" />
+            <File Id="F001_0198" ShortName="knoyzqid.dll" Name="System.Text.RegularExpressions.dll" Source="SourceDir\File\F001_0198" />
+            <File Id="F001_0199" ShortName="kghj3wig.dll" Name="System.Threading.AccessControl.dll" Source="SourceDir\File\F001_0199" />
+            <File Id="F001_0200" ShortName="-b4ikgmo.dll" Name="System.Threading.Channels.dll" Source="SourceDir\File\F001_0200" />
+            <File Id="F001_0201" ShortName="t3uag5pe.dll" Name="System.Threading.Overlapped.dll" Source="SourceDir\File\F001_0201" />
+            <File Id="F001_0202" ShortName="cnfobmyk.dll" Name="System.Threading.Tasks.Dataflow.dll" Source="SourceDir\File\F001_0202" />
+            <File Id="F001_0203" ShortName="xak7cnk9.dll" Name="System.Threading.Tasks.Extensions.dll" Source="SourceDir\File\F001_0203" />
+            <File Id="F001_0204" ShortName="zm5vtpn2.dll" Name="System.Threading.Tasks.Parallel.dll" Source="SourceDir\File\F001_0204" />
+            <File Id="F001_0205" ShortName="6ky4588c.dll" Name="System.Threading.Tasks.dll" Source="SourceDir\File\F001_0205" />
+            <File Id="F001_0206" ShortName="3qomq1fw.dll" Name="System.Threading.Thread.dll" Source="SourceDir\File\F001_0206" />
+            <File Id="F001_0207" ShortName="qmqjafr9.dll" Name="System.Threading.ThreadPool.dll" Source="SourceDir\File\F001_0207" />
+            <File Id="F001_0208" ShortName="cf6sn6lu.dll" Name="System.Threading.Timer.dll" Source="SourceDir\File\F001_0208" />
+            <File Id="F001_0209" ShortName="eyciaqde.dll" Name="System.Threading.dll" Source="SourceDir\File\F001_0209" />
+            <File Id="F001_0210" ShortName="38odes7x.dll" Name="System.Transactions.Local.dll" Source="SourceDir\File\F001_0210" />
+            <File Id="F001_0211" ShortName="cni5al_j.dll" Name="System.Transactions.dll" Source="SourceDir\File\F001_0211" />
+            <File Id="F001_0212" ShortName="rxq2wyd3.dll" Name="System.ValueTuple.dll" Source="SourceDir\File\F001_0212" />
+            <File Id="F001_0213" ShortName="sn1vr7za.dll" Name="System.Web.HttpUtility.dll" Source="SourceDir\File\F001_0213" />
+            <File Id="F001_0214" ShortName="l-6fctdt.dll" Name="System.Web.dll" Source="SourceDir\File\F001_0214" />
+            <File Id="F001_0215" ShortName="wp67je6a.dll" Name="System.Windows.Controls.Ribbon.dll" Source="SourceDir\File\F001_0215" />
+            <File Id="F001_0216" ShortName="jh33dvxs.dll" Name="System.Windows.Extensions.dll" Source="SourceDir\File\F001_0216" />
+            <File Id="F001_0217" ShortName="2iioii9p.dll" Name="System.Windows.Forms.Design.Editors.dll" Source="SourceDir\File\F001_0217" />
+            <File Id="F001_0218" ShortName="-ay46rdc.dll" Name="System.Windows.Forms.Design.dll" Source="SourceDir\File\F001_0218" />
+            <File Id="F001_0219" ShortName="jnwnxxxn.dll" Name="System.Windows.Forms.Primitives.dll" Source="SourceDir\File\F001_0219" />
+            <File Id="F001_0220" ShortName="etjn8vl3.dll" Name="System.Windows.Forms.dll" Source="SourceDir\File\F001_0220" />
+            <File Id="F001_0221" ShortName="untw2jhl.dll" Name="System.Windows.Input.Manipulations.dll" Source="SourceDir\File\F001_0221" />
+            <File Id="F001_0222" ShortName="smubtscs.dll" Name="System.Windows.Presentation.dll" Source="SourceDir\File\F001_0222" />
+            <File Id="F001_0223" ShortName="jbs0sjha.dll" Name="System.Windows.Primitives.dll" Source="SourceDir\File\F001_0223" />
+            <File Id="F001_0224" ShortName="zr0rv0hc.dll" Name="System.Windows.dll" Source="SourceDir\File\F001_0224" />
+            <File Id="F001_0225" ShortName="yefbnrdv.dll" Name="System.Xaml.dll" Source="SourceDir\File\F001_0225" />
+            <File Id="F001_0226" ShortName="4cphq3x2.dll" Name="System.Xml.Linq.dll" Source="SourceDir\File\F001_0226" />
+            <File Id="F001_0227" ShortName="cmfrp5an.dll" Name="System.Xml.ReaderWriter.dll" Source="SourceDir\File\F001_0227" />
+            <File Id="F001_0228" ShortName="b0yynk3c.dll" Name="System.Xml.Serialization.dll" Source="SourceDir\File\F001_0228" />
+            <File Id="F001_0229" ShortName="gjoqsufe.dll" Name="System.Xml.XDocument.dll" Source="SourceDir\File\F001_0229" />
+            <File Id="F001_0230" ShortName="y_xorfzk.dll" Name="System.Xml.XPath.XDocument.dll" Source="SourceDir\File\F001_0230" />
+            <File Id="F001_0231" ShortName="vh3nxvki.dll" Name="System.Xml.XPath.dll" Source="SourceDir\File\F001_0231" />
+            <File Id="F001_0232" ShortName="npox0fe4.dll" Name="System.Xml.XmlDocument.dll" Source="SourceDir\File\F001_0232" />
+            <File Id="F001_0233" ShortName="stzeqwqo.dll" Name="System.Xml.XmlSerializer.dll" Source="SourceDir\File\F001_0233" />
+            <File Id="F001_0234" ShortName="iswthbfv.dll" Name="System.Xml.dll" Source="SourceDir\File\F001_0234" />
+            <File Id="F001_0235" Name="System.dll" Source="SourceDir\File\F001_0235" />
+            <File Id="F001_0236" ShortName="fuqjtb7l.dll" Name="UIAutomationClient.dll" Source="SourceDir\File\F001_0236" />
+            <File Id="F001_0237" ShortName="gfodfrof.dll" Name="UIAutomationClientSideProviders.dll" Source="SourceDir\File\F001_0237" />
+            <File Id="F001_0238" ShortName="xlc9_g55.dll" Name="UIAutomationProvider.dll" Source="SourceDir\File\F001_0238" />
+            <File Id="F001_0239" ShortName="s8ban6p5.dll" Name="UIAutomationTypes.dll" Source="SourceDir\File\F001_0239" />
+            <File Id="F001_0240" ShortName="gfcgheqh.dll" Name="WEN.Audio.Contracts.dll" Source="SourceDir\File\F001_0240" />
+            <File Id="F001_0241" ShortName="ymgx13ey.dll" Name="WEN.Audio.SDK.dll" Source="SourceDir\File\F001_0241" />
+            <File Id="F001_0242" ShortName="dmk1tzal.jso" Name="WENSoundLibrary.App.deps.json" Source="SourceDir\File\F001_0242" />
+            <File Id="F001_0243" ShortName="ymifra5p.dll" Name="WENSoundLibrary.App.dll" Source="SourceDir\File\F001_0243" />
+            <File Id="F001_0244" ShortName="um23xoxl.exe" Name="WENSoundLibrary.App.exe" Source="SourceDir\File\F001_0244" />
+            <File Id="F001_0245" ShortName="tu82-rlg.jso" Name="WENSoundLibrary.App.runtimeconfig.json" Source="SourceDir\File\F001_0245" />
+            <File Id="F001_0246" ShortName="rx2lqy8q.dll" Name="WENSoundLibrary.Core.dll" Source="SourceDir\File\F001_0246" />
+            <File Id="F001_0247" ShortName="ma5bkw6z.dll" Name="WindowsBase.dll" Source="SourceDir\File\F001_0247" />
+            <File Id="F001_0248" ShortName="8hfiyapz.dll" Name="WindowsFormsIntegration.dll" Source="SourceDir\File\F001_0248" />
+            <File Id="F001_0249" Name="clretwrc.dll" Source="SourceDir\File\F001_0249" />
+            <File Id="F001_0250" Name="clrgc.dll" Source="SourceDir\File\F001_0250" />
+            <File Id="F001_0251" Name="clrgcexp.dll" Source="SourceDir\File\F001_0251" />
+            <File Id="F001_0252" Name="clrjit.dll" Source="SourceDir\File\F001_0252" />
+            <File Id="F001_0253" Name="coreclr.dll" Source="SourceDir\File\F001_0253" />
+            <File Id="F001_0254" ShortName="nypq5b2n.exe" Name="createdump.exe" Source="SourceDir\File\F001_0254" />
+            <File Id="F001_0255" ShortName="axzvyrhx.dll" Name="e_sqlite3.dll" Source="SourceDir\File\F001_0255" />
+            <File Id="F001_0256" Name="hostfxr.dll" Source="SourceDir\File\F001_0256" />
+            <File Id="F001_0257" ShortName="7isu13u2.dll" Name="hostpolicy.dll" Source="SourceDir\File\F001_0257" />
+            <File Id="F001_0258" ShortName="m2nata7e.dll" Name="mscordaccore.dll" Source="SourceDir\File\F001_0258" />
+            <File Id="F001_0259" ShortName="ue-jgp9o.dll" Name="mscordaccore_amd64_amd64_10.0.1226.42308.dll" Source="SourceDir\File\F001_0259" />
+            <File Id="F001_0260" Name="mscordbi.dll" Source="SourceDir\File\F001_0260" />
+            <File Id="F001_0261" Name="mscorlib.dll" Source="SourceDir\File\F001_0261" />
+            <File Id="F001_0262" Name="mscorrc.dll" Source="SourceDir\File\F001_0262" />
+            <File Id="F001_0263" Name="msquic.dll" Source="SourceDir\File\F001_0263" />
+            <File Id="F001_0264" ShortName="damrvjuu.dll" Name="netstandard.dll" Source="SourceDir\File\F001_0264" />
+            <File Id="F001_0265" ShortName="em6guymr.dll" Name="vcruntime140_cor3.dll" Source="SourceDir\File\F001_0265" />
+            <File Id="F001_0266" ShortName="bw4klv6j.dll" Name="wpfgfx_cor3.dll" Source="SourceDir\File\F001_0266" />
+            <RegistryValue Id="regk1xHGk1Jvih1VCGzzEPWC6lY54g" Key="Software\WEN\Sound Library\Components" Name="c001_Root" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="StartMenuDir" ShortName="5olytwc7" Name="WEN Sound Library">
+        <Component Id="StartMenuShortcutComponent" Guid="{EF6C223A-7228-515B-92F7-3FB23CF1B344}" Bitness="always64">
+          <RemoveFile Id="StartMenuShortcutRemove" ShortName="ozv-nlbh.lnk" Name="WEN Sound Library.lnk" On="uninstall" Directory="StartMenuDir" />
+          <RemoveFolder Id="StartMenuDirRemove" On="uninstall" Directory="StartMenuDir" />
+          <Shortcut Id="StartMenuShortcut" Directory="StartMenuDir" Icon="AppIcon" WorkingDirectory="INSTALLFOLDER" ShortName="wklc6fdp" Name="WEN Sound Library" Target="[INSTALLFOLDER]WENSoundLibrary.App.exe" />
+          <RegistryValue Id="regD_PAza1ghGmCkzU3W3Zx7yOYCG4" Key="Software\WEN\Sound Library" Name="installed" Root="HKCU" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="MainFeature" Title="WEN Sound Library" Description="WEN Sound Library V1.0.2 主程序与卸载入口。" Level="1">
+      <ComponentRef Id="Comp_Data" />
+      <ComponentRef Id="Comp_Data_Migrations" />
+      <ComponentRef Id="Comp_Root" />
+      <ComponentRef Id="Comp_cs" />
+      <ComponentRef Id="Comp_de" />
+      <ComponentRef Id="Comp_es" />
+      <ComponentRef Id="Comp_fr" />
+      <ComponentRef Id="Comp_it" />
+      <ComponentRef Id="Comp_ja" />
+      <ComponentRef Id="Comp_ko" />
+      <ComponentRef Id="Comp_pl" />
+      <ComponentRef Id="Comp_pt_BR" />
+      <ComponentRef Id="Comp_ru" />
+      <ComponentRef Id="Comp_tr" />
+      <ComponentRef Id="Comp_zh_Hans" />
+      <ComponentRef Id="Comp_zh_Hant" />
+      <ComponentRef Id="StartMenuShortcutComponent" />
+    </Feature>
+    <Media Id="1" EmbedCab="yes" Cabinet="cab1.cab" />
+    <SummaryInformation Description="WEN Sound Library V1.0.2 (per-user,)" />
+    <MajorUpgrade DowngradeErrorMessage="已安装更新版本的 WEN Sound Library。请先卸载新版本，或直接使用它。" />
+  </Package>
+</Wix>

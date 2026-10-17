@@ -177,9 +177,15 @@ public partial class MainWindow
 
     private void OnMenuAbout(object sender, RoutedEventArgs e)
     {
+        // 版本号取程序集版本（由 build_msi.sh -p:Version 注入，D6 修复：此前硬编码 1.0.0，
+        // 升级后 About 仍显示 1.0.0，用户会误判升级失败）。
+        var asmVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        var versionText = asmVersion is null
+            ? "未知版本"
+            : $"{asmVersion.Major}.{asmVersion.Minor}.{asmVersion.Build}";
         System.Windows.MessageBox.Show(
             this,
-            "WEN Sound Library 1.0.0\n专业音效库桌面管理（扫描 / 试听 / 检索 / 标签 / 描述 / 整理）。\n" +
+            $"WEN Sound Library {versionText}\n专业音效库桌面管理（扫描 / 试听 / 检索 / 标签 / 描述 / 整理）。\n" +
             $"数据库：{_host.DatabasePath}",
             "关于",
             MessageBoxButton.OK,

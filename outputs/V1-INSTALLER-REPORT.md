@@ -6,9 +6,10 @@
 
 | 交付物 | 路径 | 规格 |
 |---|---|---|
-| **主交付：安装器** | `installer/WEN-Sound-Library-1.0.2.msi` | 59,712,014 字节（57 MB）；490 文件/17 组件；自包含 .NET 10 Windows Desktop 运行时 |
-| 兜底：便携版 | `outputs/WEN-Sound-Library-1.0.2-win-x64\` | 22 文件；框架依赖（需 .NET 10 Windows Desktop Runtime） |
-| 安装说明 | `outputs/INSTALL.txt` | 已更新（D1-D5 修复清单 + 运行期验证状态） |
+| **主交付：安装器** | `installer/WEN-Sound-Library-1.0.2.msi` | 59,712,014 字节（57 MB）；490 文件/17 组件；自包含 .NET 10 Windows Desktop 运行时；2026-10-16 20:53 重建（含 D6 版本修复） |
+| 兜底：便携版 | `publish-sc/`（490 文件，自包含） | 与 MSI 内嵌文件逐字节一致（App.dll 187,392 / App.exe 162,304，版本 1.0.2.0） |
+| 安装说明 | `outputs/INSTALL.txt` | 已更新（D1-D6 修复清单 + 升级安全判定 + 运行期验证状态） |
+| 升级安全核验 | `outputs/V1-UPGRADE-SAFETY-REPORT.md` | 判定 SAFE TO UPGRADE；用户演练命令与验证清单 |
 
 重建命令（确定性）：`installer/build_msi.sh 1.0.2`
 （publish → generate_product_wxs.py → wix build；wxs 为确定性输出：组件 GUID=UUID5、文件排序稳定）
@@ -26,50 +27,53 @@ Product.wxs 头注释完整记录 D1/D2 的根因与方案取舍（含被废弃�
 
 ## 3. D2 方案说明（MS 官方 Single Package Authoring）
 
-- `Scope="perUser"` 单独使用只设 `InstallPrivileges=limited`，**不写 ALLUSERS**——提权令牌下
-  Windows Installer 仍按 per-machine 解释（1.0.0 实证：ARP 入 HKLM）；
+- `Scope="perUser"` 单独使用只设 `InstallPrivileges=limited`，**不写 ALLUSERS**——
+  安装上下文依赖调用路径（提权/非提权），存在不确定性（**2026-10-17 修订**：
+  初版"提权即解析为 per-machine"的结论已被升级安全核验推翻——1.0.0 经 API 三重
+  实证为 per-user unmanaged 安装，HKLM ARP 条目系提权执行 per-user 安装时
+  Windows Installer 的登记行为，详见 `V1-UPGRADE-SAFETY-REPORT.md` 第 1 节）；
 - 构建后补丁全部失败（实证废弃）：`Value=""` → WIX0006；`Value="{}"` → 写入字面量"{}"；
   `Secure="yes"` 无 Value → 静默跳过；Python msilib/COM/P/Invoke 空值路径 → MSI 引擎拒绝（rc=1627）；
 - **采用方案**：`ALLUSERS=2` + `MSIINSTALLPERUSER=1`（MSI 5.0+，Win10/11 内置）——
-  两值均非空可原生写入，安装器按 MSIINSTALLPERUSER 解析为 per-user 默认安装上下文。
+  两值均非空可原生写入，任何调用路径下安装器均按 MSIINSTALLPERUSER 解析为 per-user；
+  MS 文档：安装后所有更新/修复/卸载沿用同一安装上下文。
 
-## 4. 运行期验证（待用户执行）——提权安装命令
+## 4. 运行期验证——升级安全判定与用户执行命令
 
-> **授权书约束**：严禁在用户机器上擅自重新安装/升级/卸载或覆盖现有 1.0.0；
-> 以下命令由用户自行执行。**本机实测：非提权安装返回 1603**
-> （`C:\Windows\Installer\inprogressinstallinfo.ipi` 写入被拒，错误 2503/0x80030005——
-> 疑为前次失败事务占用 Installer 缓存；Product.wxs 已重生成重建，待提权复验）。
+> **2026-10-17 升级安全核验结论：SAFE TO UPGRADE**（证据链见
+> `outputs/V1-UPGRADE-SAFETY-REPORT.md`：同 UpgradeCode、同 per-user 上下文、
+> `MsiEnumRelatedProductsW` 实测可发现 1.0.0、Upgrade 检测范围覆盖 1.0.0、
+> 用户数据目录硬隔离且 md5 基线零变动）。
+>
+> 沙箱限制：沙箱内 MSI 安装必失败（Installer 缓存/注册写入被阻断，4 次实证），
+> 真实升级演练由用户执行；命令如下。
 
-**A. 提权安装（验证 D2：per-user 保持 + D1：开始菜单快捷方式）**
+**A. 1.0.0 → 1.0.2 升级**（以管理员身份打开 PowerShell；可能弹 UAC——
+原 1.0.0 为提权安装，其卸载需同等权限，属正常行为）
 
 ```powershell
-# 以管理员身份打开 PowerShell，执行：
-msiexec /i "E:\WorkBuddy Ai\2026-10-13-14-53-41\installer\WEN-Sound-Library-1.0.2.msi" /l*v "$env:TEMP\wsl-102-install.log"
+msiexec /i "E:\WorkBuddy Ai\2026-10-13-14-53-41\installer\WEN-Sound-Library-1.0.2.msi" /l*v "$env:TEMP\wsl-upgrade-102.log"
 ```
 
-预期结果（请回填）：
-1. 安装完成，无 1603；
-2. **ARP 条目在 HKCU**（验证 D2）：注册表
-   `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\` 下存在本产品
-   （ProductCode 见 MSI Property 表；HKLM 下**不应**存在）；
-3. **开始菜单快捷方式在用户目录**（验证 D1）：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\WEN Sound Library\` 下有快捷方式；
-4. 安装树：`%LOCALAPPDATA%\Programs\WEN Sound Library\` 完整。
+预期：自动卸 1.0.0 装 1.0.2；日志尾部 "Installation operation completed successfully"。
 
-**B. 安装后冒烟**
+**B. 验证清单**（升级完成后逐项核对，全部打勾即演练通过）
+
+1. "应用和功能"中 DisplayVersion = 1.0.2；
+2. 开始菜单 → 程序 → WEN Sound Library 快捷方式存在且可启动；
+3. 应用"帮助 → 关于"显示 **1.0.2**（D6 修复验证）；
+4. 用户数据完好：
+   `(Get-FileHash "$env:LOCALAPPDATA\WEN Sound Library\data\library.db").Hash`
+   仍为 `7497CA56EDD90115101E65EA796EA5C0`；
+5. 安装树位于 `%LOCALAPPDATA%\Programs\WEN Sound Library\`（per-user 路径）。
+
+**C. 安装后冒烟**
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\WEN Sound Library\WENSoundLibrary.App.exe" --smoke
 ```
 
 预期：输出 `SMOKE OK`，退出码 0。
-
-**C. 覆盖升级（先装 1.0.2，再用同包升级一次，验证自动卸旧装新）**
-
-```powershell
-msiexec /i "E:\WorkBuddy Ai\2026-10-13-14-53-41\installer\WEN-Sound-Library-1.0.2.msi" /l*v "$env:TEMP\wsl-102-upgrade.log"
-```
-
-预期：自动卸旧装新；`%LOCALAPPDATA%\WEN Sound Library\` 用户数据完好（升级前后比对 library.db 指纹）。
 
 **D. 卸载演练（最后执行）**
 
@@ -80,14 +84,22 @@ msiexec /x "E:\WorkBuddy Ai\2026-10-13-14-53-41\installer\WEN-Sound-Library-1.0.
 预期：安装树清理干净；用户数据目录原样保留；开始菜单快捷方式移除；
 无残留服务/启动项。
 
+**回退预案**：万一升级异常，`installer/WEN-Sound-Library-1.0.0.msi` 原包保留，
+直接重装恢复 1.0.0；用户数据目录独立，不受任何安装/卸载影响。
+
 ## 5. 与 1.0.0 的关系
 
-- UpgradeCode 固定：1.0.0 → 1.0.2 为同产品升级（自动卸旧装新，拒绝降级）；
-- 1.0.2 修复内容（D1-D5）详见 `outputs/V1-DEFECT-REGISTER.md` 与 `outputs/INSTALL.txt`；
-- 已安装 1.0.0 的用户升级前建议先在应用内"文件 → 创建备份"。
+- UpgradeCode 固定：1.0.0 → 1.0.2 为同产品同上下文升级（自动卸旧装新，拒绝降级）；
+- **1.0.2 保持 per-user 强制方案是正确的**——1.0.0 实际为 per-user 安装
+  （API 实证），同上下文升级无需迁移；ALLUSERS=2+MSIINSTALLPERUSER=1 保证
+  任何调用路径下上下文确定；
+- 1.0.2 修复内容（D1-D6）详见 `outputs/V1-DEFECT-REGISTER.md` 与 `outputs/INSTALL.txt`；
+- 已安装 1.0.0 的用户升级前建议先在应用内"文件 → 创建备份"（数据目录本就独立，
+  此为纵深保险）。
 
 ## 6. 已知限制
 
-- 本机非提权安装 1603（Installer 缓存写入被拒）——需提权执行，见第 4 节；
+- 沙箱内 MSI 安装/升级必失败（Installer 缓存与注册写入被环境阻断，4 次实证）——
+  运行期演练须在沙箱外由用户执行，命令见第 4 节；
 - ICE64（共享目录不挂 RemoveFile）为有意取舍：避免误删用户共享目录，安全优先；
-- 便携版为框架依赖版（需 .NET 10 Windows Desktop Runtime）；安装器为自包含（零外部依赖）。
+- 便携版与安装器同为自包含构建（publish-sc/），MSI 内嵌文件与便携版逐字节一致。

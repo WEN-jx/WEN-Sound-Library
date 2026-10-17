@@ -1,0 +1,17 @@
+=== MSI 1.0.2 : File ===
+  | F001_0242 | Comp_Root | dmk1tzal.jso|WENSoundLibrary.App.deps.json | 46616 |  |  | 512 | 242
+  | F001_0243 | Comp_Root | ymifra5p.dll|WENSoundLibrary.App.dll | 187392 | 1.0.2.0 | 0 | 512 | 243
+  | F001_0244 | Comp_Root | um23xoxl.exe|WENSoundLibrary.App.exe | 162304 | 1.0.2.0 | 0 | 512 | 244
+  | F001_0245 | Comp_Root | tu82-rlg.jso|WENSoundLibrary.App.runtimeconfig.json | 529 |  |  | 512 | 245
+  (490 rows total, 4 shown)
+
+=== MSI 1.0.0 : File ===
+  | F001_0242 | Comp_Root | dmk1tzal.jso|WENSoundLibrary.App.deps.json | 46616 |  |  | 512 | 242
+  | F001_0243 | Comp_Root | ymifra5p.dll|WENSoundLibrary.App.dll | 184832 | 1.0.0.0 | 0 | 512 | 243
+  | F001_0244 | Comp_Root | um23xoxl.exe|WENSoundLibrary.App.exe | 162304 | 1.0.0.0 | 0 | 512 | 244
+  | F001_0245 | Comp_Root | tu82-rlg.jso|WENSoundLibrary.App.runtimeconfig.json | 529 |  |  | 512 | 245
+  (490 rows total, 4 shown)
+
+portable: WENSoundLibrary.App.dll  size=187392
+portable: WENSoundLibrary.App.exe  size=162304
+portable: WENSoundLibrary.Core.dll  size=614912

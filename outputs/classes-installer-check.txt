@@ -1,0 +1,11 @@
+=== HKLM\SOFTWARE\Classes\Installer\Products\3F4E84A62E258514DB1EAAF4596B6267 (per-machine product registration) ===
+  absent
+
+=== HKCU\SOFTWARE\Classes\Installer\Products\3F4E84A62E258514DB1EAAF4596B6267 (per-user product registration) ===
+  absent
+
+=== HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\* ===
+  (absent)
+
+=== reference: VC++ 2022 X64 Min mangled 0FC2A1394042AE54285F437553EAA609 in HKLM Classes ===
+  EXISTS (per-machine reference product registered in HKLM Classes)

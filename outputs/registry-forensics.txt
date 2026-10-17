@@ -1,0 +1,20 @@
+﻿=== 1.0.0 ARP (HKLM) ===
+DisplayName = WEN Sound Library
+DisplayVersion = 1.0.0
+Publisher = WEN
+InstallLocation = 
+UninstallString = MsiExec.exe /I{6A48E4F3-52E2-4158-BDE1-AA4F95B62676}
+InstallSource = E:\WorkBuddy Ai\2026-10-13-14-53-41\installer\
+WindowsInstaller = 1
+EstimatedSize = 179737
+DisplayIcon = 
+=== per-user ARP (HKCU) WEN check ===
+WENAudioBus | WEN Audio Bus | 1.0.0
+=== Classes\Installer\Products WEN match ===
+=== UserData S-1-5-18 Products WEN match ===
+=== Start Menu locations ===
+all-users exists: False
+all-users dir: False
+user exists: False
+user dir: False
+1.0.0 install dir exists: False

@@ -23,6 +23,9 @@ MSI="${SCRIPT_DIR}/WEN-Sound-Library-${VERSION}.msi"
 cd "${REPO_ROOT}"
 
 echo "==> [1/3] dotnet publish (Release, win-x64, self-contained) -> publish-sc/"
+# -p:Version 把发布版本号传给构建（Directory.Build.props 中 AssemblyVersion/FileVersion
+# 由 $(Version) 派生），保证 MSI 内嵌程序集版本与 MSI ProductVersion 一致
+# （D6 修复：此前 AssemblyVersion 硬编码 1.0.0.0，1.0.1/1.0.2 包内程序集仍显示 1.0.0）。
 dotnet publish src/WENSoundLibrary.App \
   -c Release \
   -r win-x64 \
@@ -30,6 +33,7 @@ dotnet publish src/WENSoundLibrary.App \
   -p:PublishSingleFile=false \
   -p:DebugType=none \
   -p:DebugSymbols=false \
+  -p:Version="${VERSION}" \
   -o publish-sc
 
 echo "==> [2/3] generate installer/Product.wxs (version ${VERSION})"

@@ -1,0 +1,20 @@
+﻿mangled key: 3F4E84A62E258514DB1EAAF4596B6267
+HKLM Classes\Installer\Products\3F4E84A62E258514DB1EAAF4596B6267 : False
+HKLM UserData S-1-5-18 Products\3F4E84A62E258514DB1EAAF4596B6267 : False
+HKLM UserData S-1-5-21-2639584568-3529496401-3291523829-1034 Products\3F4E84A62E258514DB1EAAF4596B6267 : True
+HKCU Classes\Installer\Products\3F4E84A62E258514DB1EAAF4596B6267 : False
+HKCU UserData S-1-5-21-2639584568-3529496401-3291523829-1034 Products\3F4E84A62E258514DB1EAAF4596B6267 : False
+=== D1-bug shortcut location (AppData Roaming Microsoft\Windows\WEN Sound Library) ===
+C:\Users\W E N\AppData\Roaming\Microsoft\Windows\WEN Sound Library\WEN Sound Library.lnk (2419 bytes)
+=== Start Menu Programs WEN check (both) ===
+user: WEN Audio Bus.lnk
+=== install dir size ===
+files=490 bytes=183242314
+=== HKCU Uninstall WEN entries (full list) ===
+01d4acb0-867c-5bbe-9589-216e6e9d5452 | Kimi | 3.2.8 | WI= | "E:\KIMI\Uninstall Kimi.exe" /currentuser
+121a0be4-63bd-531e-acf8-fc3924c7e984 | Antigravity 2.23.0 | 2.23.0 | WI= | "C:\Users\W E N\AppData\Local\Programs\antigravity\Uninstall Antigravity.exe" /currentuser
+1bf39983-50d0-5fe0-9ef4-cece76f67c5e | DeepSeek Harness 0.2.0-rc.2 | 0.2.0-rc.2 | WI= | "E:\Deepseek\Uninstall DeepSeek Harness.exe" /currentuser
+Doubao | 豆包 | 2.30.4 | WI= | "F:\Doubao\uninstall.exe"
+Feishu | 飞书 | 8.0.3 | WI= | "E:\Feishu\uninstall.exe"
+JianyingPro | 剪映专业版 | 11.4.2.14459 | WI= | "E:\JIANYing Pro\JianyingPro\uninst.exe"
+WENAudioBus | WEN Audio Bus | 1.0.0 | WI= | powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\W E N\AppData\Local\WEN Audio Bus\Uninstall.ps1"

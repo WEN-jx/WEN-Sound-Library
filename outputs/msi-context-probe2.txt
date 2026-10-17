@@ -1,0 +1,31 @@
+=== registration location: S-1-5-18 vs userSid (HKLM UserData) ===
+WSL 1.0.0 {6A48E4F3...}:
+  HKLM\UserData\S-1-5-18 : absent
+  HKLM\UserData\userSid  : EXISTS
+  HKCU\UserData\userSid  : absent
+WD_BLACK AN1500 (user MSI install):
+  HKLM\UserData\S-1-5-18 : absent
+  HKLM\UserData\userSid  : absent
+  HKCU\UserData\userSid  : absent
+Steinberg SKI (user driver install):
+  HKLM\UserData\S-1-5-18 : absent
+  HKLM\UserData\userSid  : absent
+  HKCU\UserData\userSid  : absent
+VC++ 2022 X64 Min (VS/Package Cache):
+  HKLM\UserData\S-1-5-18 : EXISTS
+  HKLM\UserData\userSid  : absent
+  HKCU\UserData\userSid  : absent
+
+=== MsiGetProductInfoEx fixed probe (WSL product {6A48E4F3-...}) ===
+  MACHINE(4) PackageName: rc=1605 value=<none>
+  MACHINE(4) AssignmentType: rc=1605 value=<none>
+  MACHINE(4) InstanceType: rc=1605 value=<none>
+  MACHINE(4) Version: rc=1605 value=<none>
+  MACHINE(4) ProductName: rc=1605 value=<none>
+  MACHINE(4) LocalPackage: rc=1605 value=<none>
+  USER(3) PackageName: rc=87 value=<none>
+  USER(3) AssignmentType: rc=87 value=<none>
+  USER(3) InstanceType: rc=87 value=<none>
+  USER(3) Version: rc=87 value=<none>
+  USER(3) ProductName: rc=87 value=<none>
+  USER(3) LocalPackage: rc=87 value=<none>

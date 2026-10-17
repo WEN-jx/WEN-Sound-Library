@@ -1,0 +1,6 @@
+=== MsiEnumRelatedProductsW(UpgradeCode={80E407C2-D0AF-48AE-B0E7-D38E69B819AF}) — current process context (user) ===
+  [0] {6A48E4F3-52E2-4158-BDE1-AA4F95B62676}
+
+RESULT: 1 related product(s) found
+VERDICT: 1.0.0 ProductCode {6A48E4F3-52E2-4158-BDE1-AA4F95B62676} IS enumerable in current user context
+=> per-user 1.0.2 MajorUpgrade/FindRelatedProducts WILL detect and upgrade 1.0.0

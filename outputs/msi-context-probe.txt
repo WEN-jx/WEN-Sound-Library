@@ -1,0 +1,77 @@
+=== 1. UserData registration structure ===
+WSL 1.0.0 mangled key: 3F4E84A62E258514DB1EAAF4596B6267
+  HKLM UserData S-1-5-18: absent
+  HKLM UserData userSid: EXISTS
+  HKCU UserData userSid: absent
+VC++ 2022 (per-machine ref) mangled: 0FC2A1394042AE54285F437553EAA609
+  HKLM UserData S-1-5-18: EXISTS
+  HKLM UserData userSid: absent
+
+WSL 1.0.0 registration tree under HKLM\UserData\userSid\Products\mangled:
+  Features
+  InstallProperties
+  Patches
+  Usage
+InstallProperties values:
+  LocalPackage = C:\Windows\Installer\128c54c.msi
+  AuthorizedCDFPrefix = 
+  Comments = 
+  Contact = 
+  DisplayVersion = 1.0.0
+  HelpLink = 
+  HelpTelephone = 
+  InstallDate = 20261016
+  InstallLocation = 
+  InstallSource = E:\WorkBuddy Ai\2026-10-13-14-53-41\installer\
+  ModifyPath = MsiExec.exe /I{6A48E4F3-52E2-4158-BDE1-AA4F95B62676}
+  Publisher = WEN
+  Readme = 
+  Size = 
+  EstimatedSize = 179737
+  UninstallString = MsiExec.exe /I{6A48E4F3-52E2-4158-BDE1-AA4F95B62676}
+  URLInfoAbout = 
+  URLUpdateInfo = 
+  VersionMajor = 1
+  VersionMinor = 0
+  WindowsInstaller = 1
+  Version = 16777216
+  Language = 1033
+  DisplayName = WEN Sound Library
+
+VC++ 2022 registration tree under HKLM\UserData\S-1-5-18\Products\mangled:
+  Features
+  InstallProperties
+  Patches
+  Usage
+VC++ InstallProperties values:
+  LocalPackage = C:\Windows\Installer\15703e.msi
+  AuthorizedCDFPrefix = 
+  Comments = 
+  Contact = 
+  DisplayVersion = 14.51.36247
+  HelpLink = 
+  HelpTelephone = 
+  InstallDate = 20260711
+  InstallLocation = 
+  InstallSource = C:\ProgramData\Package Cache\{931A2CF0-2404-45EA-82F5-345735AE6A90}v14.51.36247\packages\vcRuntimeMinimum_amd64\
+  ModifyPath = MsiExec.exe /I{931A2CF0-2404-45EA-82F5-345735AE6A90}
+  Publisher = Microsoft Corporation
+  Readme = 
+  Size = 
+  EstimatedSize = 2600
+  SystemComponent = 1
+  UninstallString = MsiExec.exe /I{931A2CF0-2404-45EA-82F5-345735AE6A90}
+  URLInfoAbout = 
+  URLUpdateInfo = 
+  VersionMajor = 14
+  VersionMinor = 51
+  WindowsInstaller = 1
+  Version = 238259607
+  Language = 1033
+  DisplayName = Microsoft Visual C++ 2022 X64 Minimum Runtime - 14.51.36247
+
+=== 2. MSI API cross-context probe (read-only) ===
+MsiEnumRelatedProductsEx: NOT AVAILABLE in msi.dll
+--- MsiGetProductInfoEx WSL product per context ---
+  MACHINE: rc=1605 value=<n/a>
+  USER: rc=87 value=<n/a>

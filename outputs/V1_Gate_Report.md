@@ -1,32 +1,42 @@
 # WEN Sound Library 独立 V1 封板评估
 
-**结论（2026-10-16 更新）：自动化与静态验证全部通过，仍不封板——
-运行期安装/升级/卸载演练（授权书约束：由用户执行）与真实素材/声卡验证未闭环。
-D1-D5 缺陷已修复并验证，1.0.2 交付物（MSI + 便携版 + 8 份 V1 报告）已就绪。**
+**结论（2026-10-17 更新）：自动化与静态验证全部通过，1.0.0→1.0.2 升级安全性经三级证据链
+判定 SAFE TO UPGRADE，仍不封板——运行期安装/升级/卸载演练（沙箱内无法执行 MSI 安装，
+授权书约束：由用户执行）与真实素材/声卡验证未闭环。
+D1-D6 缺陷已修复并验证，1.0.2 交付物（MSI + 便携版 + 9 份 V1 报告）已就绪。**
 
-## 已完成（2026-10-16，V1 质量专项授权施工）
+## 已完成（2026-10-16 V1 质量专项 + 2026-10-17 升级安全核验）
 
-- **缺陷修复 D1-D5**（见 `outputs/V1-DEFECT-REGISTER.md`）：
-  D1 开始菜单快捷方式目录（ProgramMenuFolder）、D2 per-user 强制
-  （ALLUSERS=2 + MSIINSTALLPERUSER=1，MS 官方 Single Package Authoring）、
+- **缺陷修复 D1-D6**（见 `outputs/V1-DEFECT-REGISTER.md`）：
+  D1 开始菜单快捷方式目录（ProgramMenuFolder）、D2 安装上下文确定
+  （ALLUSERS=2 + MSIINSTALLPERUSER=1，MS 官方 Single Package Authoring；
+  1.0.0 经 API 实证为 per-user 安装，同上下文升级无需迁移）、
   D3 禁用按钮悬停提示（ShowOnDisabled）、D4 下拉白底白字（ComboBoxItem/MenuItem/ContextMenu 深色样式）、
-  D5 ComboBox 本体白色（重写模板，像素级实测 45,45,48 通过）。
-- **全量回归**：168 Core + 39 Integration = **207 项测试全绿**（含 D5 修改后复跑）；
-  Release 构建 0 警告 0 错误。
+  D5 ComboBox 本体白色（重写模板，像素级实测 45,45,48 通过）、
+  D6 程序集版本/About 硬编码 1.0.0（版本号构建脚本传入 + 运行时读取，File 表实证 1.0.2.0）。
+- **升级安全核验（新增，2026-10-17）**：同 UpgradeCode；`MsiEnumRelatedProductsW`
+  在当前用户上下文实测枚举出 1.0.0；Upgrade 检测范围 [0.0.0, 1.0.2) 覆盖 1.0.0；
+  用户数据目录硬隔离且 library.db md5 基线零变动；判定 **SAFE TO UPGRADE**
+  （证据链与用户演练命令见 `outputs/V1-UPGRADE-SAFETY-REPORT.md`）。
+- **全量回归**：168 Core + 39 Integration = **207 项测试全绿**（D6 修复后最终代码复跑，
+  2026-10-17）；Release 构建 0 警告 0 错误。
 - **GUI 像素级复验**：深色主题全链路（窗口 30,30,30 / 面板 37,37,38 / ComboBox 本体 45,45,48 精确匹配）；
   ComboBox 弹出打开机制实测有效（Collapsed→Expanded）；**弹出层条目像素采图受本机游戏运行期
   WPF 弹出窗合成失败影响标记 NOT VERIFIED**（样式已入包，标准资源作用域下必然生效）。
 - **性能复测**：100k/300k 两轮独立测量，11 场景全部过验收线（facets 36/116 ms）。
-- **数据安全**：用户库 md5 7497ca56… 全程不变；测试数据全部临时目录隔离。
-- **1.0.2 交付物**：MSI 59,712,014 字节（490 文件/17 组件，ICE 仅余已知可接受项）、
-  便携版 22 文件、8 份 V1 报告（AUDIT/TEST-PLAN/TEST-RESULTS/DEFECT-REGISTER/UI-REVIEW/
-  DATA-SAFETY-REPORT/INSTALLER-REPORT/PERFORMANCE-REPORT）。
+- **数据安全**：用户库 md5 7497ca56… 全程不变；测试数据全部临时目录隔离；
+  升级核验全程只读，未触碰用户真实 1.0.0。
+- **1.0.2 交付物**：MSI 59,712,014 字节（490 文件/17 组件，ICE 仅余已知可接受项，
+  2026-10-16 20:53 重建含 D6）、便携版 publish-sc/（与 MSI 内嵌逐字节一致）、
+  9 份 V1 报告（AUDIT/TEST-PLAN/TEST-RESULTS/DEFECT-REGISTER/UI-REVIEW/
+  DATA-SAFETY-REPORT/INSTALLER-REPORT/PERFORMANCE-REPORT/UPGRADE-SAFETY-REPORT）。
 
 ## 仍需闭环（阻断封板）
 
-1. **INS-05/06 运行期安装/升级/卸载演练**（授权书约束：由用户执行；
-   本机非提权 1603——`C:\Windows\Installer\inprogressinstallinfo.ipi` 写入被拒，需提权）。
-   命令与预期回填清单见 `outputs/V1-INSTALLER-REPORT.md` 第 4 节。
+1. **INS-05/06 运行期安装/升级/卸载演练**（沙箱内 MSI 安装必失败：Installer 缓存与
+   注册写入被环境阻断，4 次实证；授权书约束：由用户在沙箱外执行）。
+   1.0.0→1.0.2 升级命令与 5 项验证清单见 `outputs/V1-UPGRADE-SAFETY-REPORT.md` 第 6 节
+   （含 UAC 提示说明与回退预案）。
 2. **真实素材库/声卡/SSD 吞吐/断电恢复/多用户**：未验证（授权书范围外的 Gate 既有阻断项）。
 3. Platform/Cleaner/Audio Bus 真实三方联调未做（ADR-0001 已将 OrganizeLibrary 关闭为设计不支持）。
 

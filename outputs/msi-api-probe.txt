@@ -1,0 +1,73 @@
+=== MsiEnumRelatedProducts* (trying available variants) ===
+  MsiEnumRelatedProducts: not found
+  MsiEnumRelatedProductsW: EXPORTED
+  MsiEnumRelatedProductsEx: not found
+  MsiEnumRelatedProductsExW: not found
+
+=== MsiGetProductInfoEx(1.0.0) by context ===
+  MACHINE(4) PackageName: rc=1605 <none>
+  MACHINE(4) ProductName: rc=1605 <none>
+  MACHINE(4) VersionString: rc=1605 <none>
+  MACHINE(4) LocalPackage: rc=1605 <none>
+  MACHINE(4) AssignmentType: rc=1605 <none>
+  MACHINE(4) InstanceType: rc=1605 <none>
+  MACHINE(4) ProductID: rc=1605 <none>
+  USERMANAGED(1)+sid PackageName: rc=1605 <none>
+  USERMANAGED(1)+sid ProductName: rc=1605 <none>
+  USERMANAGED(1)+sid VersionString: rc=1605 <none>
+  USERMANAGED(1)+sid LocalPackage: rc=1605 <none>
+  USERMANAGED(1)+sid AssignmentType: rc=1605 <none>
+  USERMANAGED(1)+sid InstanceType: rc=1605 <none>
+  USERMANAGED(1)+sid ProductID: rc=1605 <none>
+  USERUNMANAGED(2)+sid PackageName: rc=0 WEN-Sound-Library-1.0.0.msi
+  USERUNMANAGED(2)+sid ProductName: rc=0 WEN Sound Library
+  USERUNMANAGED(2)+sid VersionString: rc=0 1.0.0
+  USERUNMANAGED(2)+sid LocalPackage: rc=0 C:\Windows\Installer\128c54c.msi
+  USERUNMANAGED(2)+sid AssignmentType: rc=0 0
+  USERUNMANAGED(2)+sid InstanceType: rc=0 0
+  USERUNMANAGED(2)+sid ProductID: rc=0 
+  ANYUSER(3)+sid PackageName: rc=87 <none>
+  ANYUSER(3)+sid ProductName: rc=87 <none>
+  ANYUSER(3)+sid VersionString: rc=87 <none>
+  ANYUSER(3)+sid LocalPackage: rc=87 <none>
+  ANYUSER(3)+sid AssignmentType: rc=87 <none>
+  ANYUSER(3)+sid InstanceType: rc=87 <none>
+  ANYUSER(3)+sid ProductID: rc=87 <none>
+
+=== MSI 1.0.0 : Upgrade ===
+  | {80E407C2-D0AF-48AE-B0E7-D38E69B819AF} |  | 1.0.0 | 1033 | 1 |  | WIX_UPGRADE_DETECTED
+  | {80E407C2-D0AF-48AE-B0E7-D38E69B819AF} | 1.0.0 |  | 1033 | 2 |  | WIX_DOWNGRADE_DETECTED
+  (2 rows)
+
+=== MSI 1.0.0 : Property ===
+  | UpgradeCode | {80E407C2-D0AF-48AE-B0E7-D38E69B819AF}
+  | ARPPRODUCTICON | AppIcon
+  | ApplicationFolderName | WEN Sound Library
+  | WIXUI_EXITDIALOGOPTIONALTEXT | 安装完成。用户数据库、索引与收藏保存在 %LOCALAPPDATA%\WEN Sound Library，与本程序目录相互独立，升级或卸载程序不会动它们。
+  | Manufacturer | WEN
+  | ProductCode | {6A48E4F3-52E2-4158-BDE1-AA4F95B62676}
+  | ProductLanguage | 1033
+  | ProductName | WEN Sound Library
+  | ProductVersion | 1.0.0
+  | SecureCustomProperties | WIX_DOWNGRADE_DETECTED;WIX_UPGRADE_DETECTED
+  (10 rows)
+
+=== MSI 1.0.2 : Upgrade ===
+  | {80E407C2-D0AF-48AE-B0E7-D38E69B819AF} |  | 1.0.2 | 1033 | 1 |  | WIX_UPGRADE_DETECTED
+  | {80E407C2-D0AF-48AE-B0E7-D38E69B819AF} | 1.0.2 |  | 1033 | 2 |  | WIX_DOWNGRADE_DETECTED
+  (2 rows)
+
+=== MSI 1.0.2 : Property ===
+  | UpgradeCode | {80E407C2-D0AF-48AE-B0E7-D38E69B819AF}
+  | ARPPRODUCTICON | AppIcon
+  | ApplicationFolderName | WEN Sound Library
+  | ALLUSERS | 2
+  | MSIINSTALLPERUSER | 1
+  | WIXUI_EXITDIALOGOPTIONALTEXT | 安装完成。用户数据库、索引与收藏保存在 %LOCALAPPDATA%\WEN Sound Library，与本程序目录相互独立，升级或卸载程序不会动它们。
+  | Manufacturer | WEN
+  | ProductCode | {55D2AC97-40E5-4D04-AA2E-DA39491392E2}
+  | ProductLanguage | 1033
+  | ProductName | WEN Sound Library
+  | ProductVersion | 1.0.2
+  | SecureCustomProperties | WIX_DOWNGRADE_DETECTED;WIX_UPGRADE_DETECTED
+  (12 rows)
