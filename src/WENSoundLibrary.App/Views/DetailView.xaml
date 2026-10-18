@@ -15,14 +15,26 @@
                 <TextBlock Text="详情" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="待确认" Style="{StaticResource BadgeBad}" Margin="10,0,0,0"
                            Visibility="{Binding PendingVerification, Converter={StaticResource BoolVisible}}" />
-                <Button Content="收藏切换" HorizontalAlignment="Right" Padding="8,1"
-                        Command="{Binding ToggleFavoriteCommand}"
-                        ToolTip="收藏切换（需先选中一个文件）" ToolTipService.ShowOnDisabled="True" />
-                <CheckBox IsChecked="{Binding Favorite, Mode=TwoWay}" Content="★" Foreground="{StaticResource Warn}"
-                          HorizontalAlignment="Right" Margin="8,2" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="★ 收藏切换" Padding="8,1" Margin="0,0,6,0"
+                            Command="{Binding ToggleFavoriteCommand}"
+                            ToolTip="收藏切换（需先选中一个文件）" ToolTipService.ShowOnDisabled="True" />
+                    <!-- §7：面板收起/展开 -->
+                    <Button Content="» 收起" Padding="6,1" Command="{Binding ToggleCollapseCommand}"
+                            ToolTip="收起详情面板" />
+                </StackPanel>
             </DockPanel>
         </Border>
-        <TabControl Background="Transparent" BorderThickness="0" Padding="4">
+
+        <!-- 未选中素材：引导状态（§11） -->
+        <StackPanel Visibility="{Binding HasFile, Converter={StaticResource BoolVisible}, ConverterParameter=invert}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="240" Margin="12">
+            <TextBlock Text="未选中素材" Style="{StaticResource DimText}" HorizontalAlignment="Center" />
+            <TextBlock Text="在中间列表单击选择素材，这里会显示完整技术信息与元数据编辑。" Style="{StaticResource DimText}"
+                       TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
+        </StackPanel>
+
+        <TabControl Background="Transparent" BorderThickness="0" Padding="4" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <!-- 信息 -->
             <TabItem Header="信息">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -43,31 +55,36 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="时长" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DurationText}" Margin="8,0" />
-                            <TextBlock Grid.Row="0" Grid.Column="2" Text="体积" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding SizeText}" Margin="8,0" />
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="格式" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Format}" Margin="8,0" />
-                            <TextBlock Grid.Row="1" Grid.Column="2" Text="采样率" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding SampleRateText}" Margin="8,0" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="声道" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ChannelsText}" Margin="8,0" />
-                            <TextBlock Grid.Row="2" Grid.Column="2" Text="位深" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding BitDepthText}" Margin="8,0" />
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="码率" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding BitrateText}" Margin="8,0" />
-                            <TextBlock Grid.Row="3" Grid.Column="2" Text="编码" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="3" Grid.Column="3" Text="{Binding Codec}" Margin="8,0" />
-                            <TextBlock Grid.Row="4" Grid.Column="0" Text="哈希" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding HashState}" Margin="8,0" />
-                            <TextBlock Grid.Row="4" Grid.Column="2" Text="平台同步" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding SyncState}" Margin="8,0" />
-                            <TextBlock Grid.Row="5" Grid.Column="0" Text="文件状态" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding FileState}" Margin="8,0" />
-                            <TextBlock Grid.Row="5" Grid.Column="2" Text="探测错误" Style="{StaticResource DimText}" />
-                            <TextBlock Grid.Row="5" Grid.Column="3" Text="{Binding ProbeError}" Margin="8,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="所属库" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding LibraryName}" Margin="8,0" />
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="分类" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding CategoryName}" Margin="8,0" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="时长" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DurationText}" Margin="8,0" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="体积" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding SizeText}" Margin="8,0" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="格式" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Format}" Margin="8,0" />
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="采样率" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding SampleRateText}" Margin="8,0" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="位深" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding BitDepthText}" Margin="8,0" />
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="声道" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="3" Grid.Column="3" Text="{Binding ChannelsText}" Margin="8,0" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="码率" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding BitrateText}" Margin="8,0" />
+                            <TextBlock Grid.Row="4" Grid.Column="2" Text="编码" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding Codec}" Margin="8,0" />
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="哈希" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding HashState}" Margin="8,0" />
+                            <TextBlock Grid.Row="5" Grid.Column="2" Text="平台同步" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="5" Grid.Column="3" Text="{Binding SyncState}" Margin="8,0" />
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="文件状态" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding FileState}" Margin="8,0" />
+                            <TextBlock Grid.Row="6" Grid.Column="2" Text="探测错误" Style="{StaticResource DimText}" />
+                            <TextBlock Grid.Row="6" Grid.Column="3" Text="{Binding ProbeError}" Margin="8,0" TextTrimming="CharacterEllipsis" />
                         </Grid>
                         <Separator Margin="0,8" />
                         <TextBlock Text="身份（四者严格区分，不得互相顶替）" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />

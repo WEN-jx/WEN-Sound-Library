@@ -35,6 +35,10 @@ public sealed class PlayerViewModel : ObservableObject
         StopCommand = new RelayCommand(Stop);
         PreviousCommand = new RelayCommand(Previous);
         NextCommand = new RelayCommand(Next);
+        SetInPointCommand = new RelayCommand(SetInPoint);
+        SetOutPointCommand = new RelayCommand(SetOutPoint);
+        ClearSegmentCommand = new RelayCommand(ClearSegment);
+        ToggleSegmentLoopCommand = new RelayCommand(ToggleSegmentLoop);
     }
 
     public IPlaybackEngine Engine { get; }
@@ -117,11 +121,76 @@ public sealed class PlayerViewModel : ObservableObject
     public RelayCommand StopCommand { get; }
     public RelayCommand PreviousCommand { get; }
     public RelayCommand NextCommand { get; }
+    public RelayCommand SetInPointCommand { get; }
+    public RelayCommand SetOutPointCommand { get; }
+    public RelayCommand ClearSegmentCommand { get; }
+    public RelayCommand ToggleSegmentLoopCommand { get; }
+
+    // ---- 区间预听（§8：入点/出点/循环）----
+    private double? _inPoint;
+    private double? _outPoint;
+    private bool _segmentLoop;
+
+    /// <summary>入点（秒；null=未设）。</summary>
+    public double? InPoint
+    {
+        get => _inPoint;
+        private set
+        {
+            if (SetProperty(ref _inPoint, value))
+            {
+                OnPropertyChanged(nameof(HasSegment));
+                OnPropertyChanged(nameof(SegmentText));
+            }
+        }
+    }
+
+    /// <summary>出点（秒；null=未设）。</summary>
+    public double? OutPoint
+    {
+        get => _outPoint;
+        private set
+        {
+            if (SetProperty(ref _outPoint, value))
+            {
+                OnPropertyChanged(nameof(HasSegment));
+                OnPropertyChanged(nameof(SegmentText));
+            }
+        }
+    }
+
+    /// <summary>区间循环开关。</summary>
+    public bool SegmentLoop
+    {
+        get => _segmentLoop;
+        private set
+        {
+            if (SetProperty(ref _segmentLoop, value))
+            {
+                OnPropertyChanged(nameof(SegmentText));
+            }
+        }
+    }
+
+    public bool HasSegment => InPoint.HasValue && OutPoint.HasValue && OutPoint.Value > InPoint.Value;
+
+    public string SegmentText
+    {
+        get
+        {
+            var inText = InPoint.HasValue ? Converters.MsToTimeTextConverter.Format((long)(InPoint.Value * 1000)) : "--:--";
+            var outText = OutPoint.HasValue ? Converters.MsToTimeTextConverter.Format((long)(OutPoint.Value * 1000)) : "--:--";
+            return $"区间 {inText} → {outText}{(SegmentLoop ? "（循环）" : string.Empty)}";
+        }
+    }
 
     /// <summary>加载并自动播放（双击试听 / Enter / 空格初始化）。</summary>
     public async Task AuditionAsync(string path, string fileName, CancellationToken ct = default)
     {
         CurrentFileName = fileName;
+        InPoint = null;
+        OutPoint = null;
+        OnPropertyChanged(nameof(SegmentText));
         try
         {
             await Engine.LoadAsync(path, ct);
@@ -210,6 +279,105 @@ public sealed class PlayerViewModel : ObservableObject
         catch (Exception ex)
         {
             AppReports.Report(ex, "停止失败");
+        }
+    }
+
+    // ---- 区间预听 ----
+
+    private void SetInPoint()
+    {
+        var now = Position;
+        if (OutPoint.HasValue && now >= OutPoint.Value)
+        {
+            InPoint = OutPoint;
+            OutPoint = now;
+        }
+        else
+        {
+            InPoint = now;
+        }
+
+        OnPropertyChanged(nameof(InPoint));
+        OnPropertyChanged(nameof(OutPoint));
+    }
+
+    /// <summary>按指定秒设入点（波形双击）。无有效时长时忽略。</summary>
+    public void SetInAtSeconds(double seconds)
+    {
+        if (Duration <= 0)
+        {
+            return;
+        }
+
+        InPoint = Math.Clamp(seconds, 0, Duration);
+        OnPropertyChanged(nameof(InPoint));
+        OnPropertyChanged(nameof(OutPoint));
+    }
+
+    /// <summary>按指定秒设出点（波形 Shift+双击）。无有效时长时忽略。</summary>
+    public void SetOutAtSeconds(double seconds)
+    {
+        if (Duration <= 0)
+        {
+            return;
+        }
+
+        OutPoint = Math.Clamp(seconds, 0, Duration);
+        OnPropertyChanged(nameof(InPoint));
+        OnPropertyChanged(nameof(OutPoint));
+    }
+
+    private void SetOutPoint()
+    {
+        var now = Position;
+        if (InPoint.HasValue && now <= InPoint.Value)
+        {
+            OutPoint = InPoint;
+            InPoint = now;
+        }
+        else
+        {
+            OutPoint = now;
+        }
+
+        OnPropertyChanged(nameof(InPoint));
+        OnPropertyChanged(nameof(OutPoint));
+    }
+
+    private void ClearSegment()
+    {
+        InPoint = null;
+        OutPoint = null;
+        OnPropertyChanged(nameof(InPoint));
+        OnPropertyChanged(nameof(OutPoint));
+    }
+
+    private void ToggleSegmentLoop() => SegmentLoop = !SegmentLoop;
+
+    /// <summary>播放位置越过出点时：循环则跳回入点，否则暂停（区间预听核心）。</summary>
+    private void EnforceSegment(double seconds)
+    {
+        if (!HasSegment || seconds < OutPoint!.Value)
+        {
+            return;
+        }
+
+        try
+        {
+            if (SegmentLoop)
+            {
+                Engine.Position = TimeSpan.FromSeconds(InPoint!.Value);
+            }
+            else
+            {
+                Engine.Pause();
+                Engine.Position = TimeSpan.FromSeconds(InPoint!.Value);
+                StatusMessage?.Invoke(this, $"区间预听完成（{SegmentText}）");
+            }
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "区间预听定位失败");
         }
     }
 
@@ -318,6 +486,7 @@ public sealed class PlayerViewModel : ObservableObject
             OnPropertyChanged(nameof(Position));
             PositionText = Converters.MsToTimeTextConverter.Format((long)position.TotalMilliseconds);
             OnPropertyChanged(nameof(PositionText));
+            EnforceSegment(seconds);
         });
     }
 

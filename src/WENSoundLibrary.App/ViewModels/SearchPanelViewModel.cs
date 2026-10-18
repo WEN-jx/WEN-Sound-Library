@@ -71,6 +71,13 @@ public sealed class SearchPanelViewModel : ObservableObject
             CriteriaChanged?.Invoke(this, EventArgs.Empty);
         };
 
+        ClearSearchCommand = new RelayCommand(() =>
+        {
+            SearchText = string.Empty;
+            _debounce.Stop();
+            CriteriaChanged?.Invoke(this, EventArgs.Empty);
+        });
+
         Formats =
         [
             new CheckOption("WAV", "wav"),
@@ -112,6 +119,8 @@ public sealed class SearchPanelViewModel : ObservableObject
 
     /// <summary>筛选条件变化（含防抖后的搜索词）：通知主 VM 重查。</summary>
     public event EventHandler? CriteriaChanged;
+
+    public RelayCommand ClearSearchCommand { get; }
 
     public string SearchText
     {
@@ -162,6 +171,21 @@ public sealed class SearchPanelViewModel : ObservableObject
                 CriteriaChanged?.Invoke(this, EventArgs.Empty);
             }
         }
+    }
+
+    /// <summary>
+    /// 列头点击排序（§5：支持列表排序）：
+    /// 首次点击=升序，再次=降序，循环。字段与排序标签一一对应，全部走真实查询。
+    /// </summary>
+    public void CycleColumnSort(string field)
+    {
+        var (asc, desc) = field switch
+        {
+            "duration" => ("时长 短→长", "时长 长→短"),
+            "size" => ("体积 小→大", "体积 大→小"),
+            _ => ("文件名 A→Z", "文件名 Z→A"),
+        };
+        SortLabel = SortLabel == asc ? desc : asc;
     }
 
     public long ResultCount

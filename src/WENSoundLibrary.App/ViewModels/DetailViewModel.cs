@@ -32,6 +32,7 @@ public sealed class DetailViewModel : ObservableObject
         AddTagCommand = new RelayCommand(AddTag);
         RemoveTagCommand = new RelayCommand<TagChip>(RemoveTag);
         SaveTextCommand = new RelayCommand(SaveTextFields);
+        ToggleCollapseCommand = new RelayCommand(() => CollapseToggled?.Invoke(this, EventArgs.Empty));
     }
 
     public RelayCommand ToggleFavoriteCommand { get; }
@@ -39,7 +40,25 @@ public sealed class DetailViewModel : ObservableObject
     public RelayCommand<TagChip> RemoveTagCommand { get; }
     public RelayCommand SaveTextCommand { get; }
 
+    /// <summary>请求收起/展开详情面板（§7：面板必须支持收起展开）。</summary>
+    public RelayCommand ToggleCollapseCommand { get; }
+
+    /// <summary>收起状态切换事件（MainViewModel 切换列宽）。</summary>
+    public event EventHandler? CollapseToggled;
+
     public bool HasFile => _audioFileId is not null;
+
+    /// <summary>详情 Tab 选中索引（0=信息 1=标签 2=历史；右键"查看详细信息"定位到 0）。</summary>
+    public int SelectedTabIndex
+    {
+        get => _selectedTabIndex;
+        set => SetProperty(ref _selectedTabIndex, value);
+    }
+
+    private int _selectedTabIndex;
+
+    /// <summary>所属音频库名称（真实查询 libraries 表；未选中或库已移除时显示 --）。</summary>
+    public string LibraryName { get; private set; } = "--";
 
     // ---- 技术信息 ----
     public string FileName { get; private set; } = string.Empty;
@@ -111,6 +130,7 @@ public sealed class DetailViewModel : ObservableObject
             FileName = file.FileName;
             Path = file.Path;
             PhysicalPath = file.Path;
+            LibraryName = await ResolveLibraryNameAsync(file.LibraryId, ct);
             SizeText = Convert(d => new Converters.BytesToTextConverter().Convert(d, typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture) as string ?? string.Empty, file.FileSize);
             DurationText = Converters.MsToTimeTextConverter.Format(file.DurationMs ?? 0);
             Format = file.Extension.TrimStart('.').ToUpperInvariant();
@@ -165,6 +185,21 @@ public sealed class DetailViewModel : ObservableObject
     }
 
     private static string Convert(Func<long, string> func, long value) => func(value);
+
+    /// <summary>按 libraryId 查库名（真实数据；查不到显示 --）。</summary>
+    private async Task<string> ResolveLibraryNameAsync(string libraryId, CancellationToken ct)
+    {
+        try
+        {
+            var libraries = await _host.LibraryService.ListLibrariesAsync(ct);
+            return libraries.FirstOrDefault(l => l.Id == libraryId)?.Name ?? "--";
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "读取所属音效库失败");
+            return "--";
+        }
+    }
 
     private async Task LoadRenameHistoryAsync(string audioFileId, CancellationToken ct)
     {
@@ -260,6 +295,8 @@ public sealed class DetailViewModel : ObservableObject
     private void RaiseAll()
     {
         OnPropertyChanged(nameof(HasFile));
+        OnPropertyChanged(nameof(SelectedTabIndex));
+        OnPropertyChanged(nameof(LibraryName));
         OnPropertyChanged(nameof(FileName));
         OnPropertyChanged(nameof(Path));
         OnPropertyChanged(nameof(SizeText));

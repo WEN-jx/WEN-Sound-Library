@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using WENSoundLibrary.App.ViewModels;
 
 namespace WENSoundLibrary.App.Views;
@@ -55,5 +57,39 @@ public partial class LibraryNavView
         {
             Vm.SelectedNode = node;
         }
+    }
+
+    /// <summary>右键未选中节点时先选中（保证菜单命令作用于正确节点，§4）。</summary>
+    private void OnPreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source)
+        {
+            return;
+        }
+
+        var item = FindAncestor<TreeViewItem>(source);
+        if (item?.DataContext is NavNode node)
+        {
+            item.IsSelected = true;
+            if (Vm is not null && Vm.SelectedNode != node)
+            {
+                Vm.SelectedNode = node;
+            }
+        }
+    }
+
+    private static T? FindAncestor<T>(DependencyObject current) where T : DependencyObject
+    {
+        while (current is not null)
+        {
+            if (current is T match)
+            {
+                return match;
+            }
+
+            current = VisualTreeHelper.GetParent(current);
+        }
+
+        return null;
     }
 }

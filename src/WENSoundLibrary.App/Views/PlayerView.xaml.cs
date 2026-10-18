@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using WENSoundLibrary.App.ViewModels;
 
 namespace WENSoundLibrary.App.Views;
@@ -45,6 +46,29 @@ public partial class PlayerView
     private void OnDragStarted(object sender, DragStartedEventArgs e) => _vm?.BeginDrag();
 
     private void OnDragCompleted(object sender, DragCompletedEventArgs e) => _vm?.EndDrag();
+
+    /// <summary>波形双击设入点；Shift+双击设出点（§8 区间预听；Border 无双击事件，用 ClickCount 判定）。</summary>
+    private void OnWaveformMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount != 2 || _vm is null || _vm.Duration <= 0 || Waveform.ActualWidth <= 0)
+        {
+            return;
+        }
+
+        var pos = e.GetPosition(Waveform);
+        var ratio = Math.Clamp(pos.X / Waveform.ActualWidth, 0d, 1d);
+        var seconds = ratio * _vm.Duration;
+        if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
+        {
+            _vm.SetOutAtSeconds(seconds);
+        }
+        else
+        {
+            _vm.SetInAtSeconds(seconds);
+        }
+
+        e.Handled = true;
+    }
 
     /// <summary>进度线更新（由 MainWindow 的 10Hz 分发触发）。</summary>
     public void RefreshProgress(double progress)

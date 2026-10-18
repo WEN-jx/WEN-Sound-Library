@@ -51,6 +51,15 @@
         <Setter Property="BorderBrush" Value="{StaticResource Border}" />
         <Setter Property="Padding" Value="4,3" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Style.Triggers>
+            <!-- 聚焦强调（§10：输入框统一样式 + 可辨识焦点） -->
+            <Trigger Property="IsFocused" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="Button">
@@ -60,6 +69,30 @@
         <Setter Property="Padding" Value="10,3" />
         <Setter Property="Margin" Value="2" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Border}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{StaticResource Accent}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+                <Setter Property="Opacity" Value="0.7" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 工具栏（§3：统一高度/内边距/去默认渐变） -->
+    <Style TargetType="ToolBarTray">
+        <Setter Property="Background" Value="{StaticResource Panel}" />
+    </Style>
+
+    <Style TargetType="ToolBar">
+        <Setter Property="Background" Value="{StaticResource Panel}" />
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Border}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
 
     <!-- 选择类控件：控件本体有深色样式，但 Item 级/弹出表面若缺样式会回退默认浅色主题，
@@ -173,6 +206,23 @@
         <Setter Property="Foreground" Value="{StaticResource Text}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Style.Triggers>
+            <!-- §10：悬停可辨识、选中行清晰、禁用明显区分 -->
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource PanelAlt}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{StaticResource Accent}" />
+                <Setter Property="Foreground" Value="{StaticResource Bg}" />
+            </Trigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsSelected" Value="True" />
+                    <Condition Property="IsMouseOver" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{StaticResource Accent}" />
+            </MultiTrigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="TreeViewItem">
@@ -185,6 +235,14 @@
         <Setter Property="Foreground" Value="{StaticResource TextDim}" />
         <Setter Property="Padding" Value="6,3" />
         <Setter Property="BorderBrush" Value="{StaticResource Border}" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Style.Triggers>
+            <!-- 可排序列头悬停反馈（点击循环 升/降序） -->
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource PanelAlt}" />
+                <Setter Property="Foreground" Value="{StaticResource Text}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- 菜单：Menu 背景已设，但 MenuItem 子菜单弹出表面与右键 ContextMenu 表面在默认主题下

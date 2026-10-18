@@ -9,8 +9,9 @@ using WENSoundLibrary.App.ViewModels;
 namespace WENSoundLibrary.App.Views;
 
 /// <summary>
-/// 主窗口交互后端：键盘快捷键（Space/Enter/↑↓//F/Ctrl+A/Delete/Ctrl+R/Ctrl+E/Ctrl+T）、
-/// 波形进度刷新、窗口退出钩子。
+/// 主窗口交互后端：键盘快捷键（§8：Space 播放暂停 / Enter 试听 / ↑↓ 上下一首 /
+/// Esc 停止 / Ctrl+F 或 / 聚焦搜索 / F 收藏 / Ctrl+A 全选 / Ctrl+E 批量编辑 /
+/// Ctrl+R 重命名 / Ctrl+T 任务中心）、波形进度刷新、窗口退出钩子。
 /// </summary>
 public partial class MainWindow
 {
@@ -25,6 +26,8 @@ public partial class MainWindow
 
         _vm = new MainViewModel(host);
         DataContext = _vm;
+
+        FileList.SortRequested += (_, field) => _vm.Search.CycleColumnSort(field);
 
         _progressTimer = new System.Windows.Threading.DispatcherTimer
         {
@@ -47,6 +50,13 @@ public partial class MainWindow
             _progressTimer.Stop();
             _vm.Player.Engine.Dispose();
         };
+    }
+
+    /// <summary>聚焦全局搜索框（Ctrl+F / “/”）。</summary>
+    public void FocusGlobalSearch()
+    {
+        GlobalSearchBox.Focus();
+        GlobalSearchBox.SelectAll();
     }
 
     private PlayerView? FindPlayerView()
@@ -84,6 +94,12 @@ public partial class MainWindow
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox)
         {
             // 文本编辑中让位给输入框（除 Esc）
+            if (e.Key != Key.Escape)
+            {
+                return;
+            }
+
+            System.Windows.Input.Keyboard.ClearFocus();
             return;
         }
 
@@ -102,20 +118,35 @@ public partial class MainWindow
                 e.Handled = true;
                 break;
             case Key.Up:
-                MoveSelection(-1);
+                // §8：↑ 上一条（切到上一首并试听）
+                _vm.Player.PreviousCommand.Execute(null);
                 e.Handled = true;
                 break;
             case Key.Down:
-                MoveSelection(1);
+                // §8：↓ 下一条
+                _vm.Player.NextCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                // §8：Esc 停止播放（当前无打开辅助面板时）
+                _vm.Player.StopCommand.Execute(null);
                 e.Handled = true;
                 break;
             case Key.Oem2: // “/”
             case Key.Divide:
-                SearchPanel.FocusSearch();
+                FocusGlobalSearch();
                 e.Handled = true;
                 break;
             case Key.F:
-                if (_vm.List.SelectedItem is { } favoriteRow)
+                // Ctrl+F = 聚焦全局搜索；F = 收藏切换（§8/§3）
+                if (Keyboard.Modifiers == ModifierKeys.Control)
+                {
+                    FocusGlobalSearch();
+                    e.Handled = true;
+                    break;
+                }
+
+                if (Keyboard.Modifiers == ModifierKeys.None && _vm.List.SelectedItem is { } favoriteRow)
                 {
                     _vm.List.ToggleFavoriteCommand.Execute(favoriteRow);
                 }
@@ -126,15 +157,6 @@ public partial class MainWindow
                 if (FileList.VisualChild<System.Windows.Controls.ListView>() is { } list)
                 {
                     list.SelectAll();
-                }
-
-                e.Handled = true;
-                break;
-            case Key.Delete:
-                // 仅从当前视图移除（不删文件；下次条件刷新可能重现）
-                if (_vm.List.SelectedItem is { } removeRow)
-                {
-                    _vm.List.Items.Remove(removeRow);
                 }
 
                 e.Handled = true;
@@ -151,25 +173,6 @@ public partial class MainWindow
                 _vm.TaskCenterCommand.Execute(null);
                 e.Handled = true;
                 break;
-        }
-    }
-
-    private void MoveSelection(int delta)
-    {
-        var items = _vm.List.Items;
-        if (items.Count == 0)
-        {
-            return;
-        }
-
-        var index = _vm.List.SelectedItem is { } current ? items.IndexOf(current) : -1;
-        index = Math.Clamp(index + delta, 0, items.Count - 1);
-        var target = items[index];
-        _vm.List.SelectedItem = target;
-        _vm.List.SyncSelection([target]);
-        if (FileList.VisualChild<System.Windows.Controls.ListView>() is { } list)
-        {
-            list.ScrollIntoView(target);
         }
     }
 

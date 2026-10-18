@@ -2,13 +2,11 @@ using System.Windows.Controls;
 
 namespace WENSoundLibrary.App.Views;
 
-/// <summary>SearchPanelView 交互后端：暴露聚焦入口（“/”快捷键）。</summary>
+/// <summary>SearchPanelView：筛选行（搜索词与排序已移至顶部工具栏，见 MainWindow）。</summary>
 public partial class SearchPanelView
 {
     public SearchPanelView()
     {
         InitializeComponent();
     }
-
-    public void FocusSearch() => SearchBox.Focus();
 }

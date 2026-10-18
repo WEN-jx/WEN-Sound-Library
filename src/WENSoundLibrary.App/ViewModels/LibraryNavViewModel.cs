@@ -6,11 +6,12 @@ namespace WENSoundLibrary.App.ViewModels;
 public enum NavNodeKind
 {
     Special,   // 全部文件 / 收藏
+    Category,  // 分类（UCS 种子分类/用户分类，category_id 真实过滤）
     Library,   // 音效库
     Folder,    // 文件夹树节点
 }
 
-/// <summary>导航树节点（库 / 文件夹 / 虚拟节点）。文件夹子级按需懒加载。</summary>
+/// <summary>导航树节点（库 / 文件夹 / 分类 / 虚拟节点）。文件夹子级按需懒加载。</summary>
 public sealed class NavNode : ObservableObject
 {
     private readonly Func<NavNode, Task>? _expandLoader;
@@ -25,7 +26,10 @@ public sealed class NavNode : ObservableObject
         Func<NavNode, Task>? expandLoader = null,
         string? libraryId = null,
         string? folderPath = null,
-        bool favoriteScope = false)
+        bool favoriteScope = false,
+        string? categoryId = null,
+        bool sectionHeader = false,
+        string? targetPath = null)
     {
         Name = name;
         Kind = kind;
@@ -33,6 +37,9 @@ public sealed class NavNode : ObservableObject
         LibraryId = libraryId;
         FolderPath = folderPath;
         FavoriteScope = favoriteScope;
+        CategoryId = categoryId;
+        SectionHeader = sectionHeader;
+        TargetPath = targetPath;
     }
 
     public string Name { get; }
@@ -40,6 +47,13 @@ public sealed class NavNode : ObservableObject
     public string? LibraryId { get; }
     public string? FolderPath { get; }
     public bool FavoriteScope { get; }
+    public string? CategoryId { get; }
+
+    /// <summary>分组标题行（不可选中，仅视觉分组）。</summary>
+    public bool SectionHeader { get; }
+
+    /// <summary>资源管理器可打开的真实磁盘路径（库节点=根路径，文件夹节点=文件夹路径）。</summary>
+    public string? TargetPath { get; }
 
     public ObservableCollectionX<NavNode> Children { get; } = new();
 
@@ -107,8 +121,9 @@ public sealed class LibraryNavViewModel : ObservableObject
     {
         _host = host;
         AddLibraryCommand = new RelayCommand(OpenAddLibrary);
-        RemoveLibraryCommand = new RelayCommand(ConfirmRemoveSelected, () => _selected?.LibraryId is not null);
-        RescanCommand = new RelayCommand(RescanSelected, () => _selected?.LibraryId is not null);
+        RemoveLibraryCommand = new RelayCommand(ConfirmRemoveSelected, () => _selected?.LibraryId is not null && !_selected.SectionHeader);
+        RescanCommand = new RelayCommand(RescanSelected, () => _selected?.LibraryId is not null && !_selected.SectionHeader);
+        OpenInExplorerCommand = new RelayCommand(OpenInExplorer, () => !string.IsNullOrEmpty(_selected?.TargetPath));
     }
 
     public ObservableCollectionX<NavNode> Nodes { get; } = new();
@@ -126,6 +141,7 @@ public sealed class LibraryNavViewModel : ObservableObject
             SelectionChanged?.Invoke(this, value);
             RemoveLibraryCommand.RaiseCanExecuteChanged();
             RescanCommand.RaiseCanExecuteChanged();
+            OpenInExplorerCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -138,18 +154,45 @@ public sealed class LibraryNavViewModel : ObservableObject
     public RelayCommand RemoveLibraryCommand { get; }
     public RelayCommand RescanCommand { get; }
 
-    /// <summary>构建虚拟节点 + 各库节点（含卷状态与文件数）。</summary>
+    /// <summary>在资源管理器中打开选中节点的真实磁盘路径（库根路径/文件夹路径）。</summary>
+    public RelayCommand OpenInExplorerCommand { get; }
+
+    /// <summary>构建虚拟节点 + 分类节点 + 各库节点（含卷状态与文件数）。</summary>
     public async Task LoadAsync(CancellationToken ct = default)
     {
         Nodes.Clear();
         Nodes.Add(new NavNode("全部文件", NavNodeKind.Special));
         Nodes.Add(new NavNode("收藏", NavNodeKind.Special, favoriteScope: true));
 
+        // 分类分组（真实 categories 表数据；无分类时不显示空分组）
+        try
+        {
+            var categories = await _host.Metadata.ListCategoriesAsync(ct);
+            var visible = categories
+                .Where(c => string.IsNullOrEmpty(c.ParentId))
+                .OrderBy(c => c.SortOrder)
+                .ToList();
+            if (visible.Count > 0)
+            {
+                Nodes.Add(new NavNode("分类", NavNodeKind.Special, sectionHeader: true));
+                foreach (var category in visible)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    Nodes.Add(new NavNode(category.Name, NavNodeKind.Category, categoryId: category.Id));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "读取分类列表失败");
+        }
+
         var libraries = await _host.LibraryService.ListLibrariesAsync(ct);
         foreach (var library in libraries)
         {
             ct.ThrowIfCancellationRequested();
-            var node = new NavNode(library.Name, NavNodeKind.Library, LoadFolderChildrenAsync, library.Id);
+            var node = new NavNode(library.Name, NavNodeKind.Library, LoadFolderChildrenAsync, library.Id,
+                targetPath: library.RootPath);
             await RefreshLibraryNodeAsync(node, library, ct);
             Nodes.Add(node);
         }
@@ -191,7 +234,8 @@ public sealed class LibraryNavViewModel : ObservableObject
                     NavNodeKind.Folder,
                     LoadFolderChildrenAsync,
                     node.LibraryId,
-                    folder.Path)
+                    folder.Path,
+                    targetPath: folder.Path)
                 {
                     StateText = folder.FileCount > 0 ? $"{folder.FileCount}" : string.Empty,
                 });
@@ -232,6 +276,38 @@ public sealed class LibraryNavViewModel : ObservableObject
         RemoveLibraryCommand.RaiseCanExecuteChanged();
         RescanRequested?.Invoke(this, _selected.LibraryId);
     }
+
+    private void OpenInExplorer()
+    {
+        var path = _selected?.TargetPath;
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        try
+        {
+            if (System.IO.Directory.Exists(path))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", path)
+                {
+                    UseShellExecute = true,
+                });
+            }
+            else
+            {
+                OpenInExplorerFailed?.Invoke(this, $"目录不存在：{path}");
+            }
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "打开资源管理器失败");
+            OpenInExplorerFailed?.Invoke(this, $"打开资源管理器失败：{ex.Message}");
+        }
+    }
+
+    /// <summary>打开资源管理器失败（路径不存在/权限）：由 MainViewModel 转状态栏提示。</summary>
+    public event EventHandler<string>? OpenInExplorerFailed;
 
     /// <summary>移除库后刷新（无则不崩）。</summary>
     public async Task RefreshAsync(CancellationToken ct = default) => await LoadAsync(ct);

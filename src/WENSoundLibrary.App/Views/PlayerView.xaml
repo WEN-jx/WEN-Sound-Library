@@ -6,12 +6,16 @@
              Background="{StaticResource Panel}">
     <UserControl.Resources>
         <conv:MsToTimeTextConverter x:Key="Ms" />
+        <conv:BoolToVisibleConverter x:Key="BoolVisible" />
     </UserControl.Resources>
     <DockPanel Margin="8,6">
         <!-- 文件名 + 状态 -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
             <TextBlock Text="{Binding CurrentFileName}" TextTrimming="CharacterEllipsis" MaxWidth="520" />
             <TextBlock Text="{Binding StateText}" Style="{StaticResource DimText}" Margin="12,0,0,0" />
+            <!-- 区间预听状态（§8：区间预听及循环） -->
+            <TextBlock Text="{Binding SegmentText}" Style="{StaticResource DimText}" Margin="12,0,0,0"
+                       Visibility="{Binding HasSegment, Converter={StaticResource BoolVisible}}" />
         </StackPanel>
 
         <!-- 传输控制 + 波形 + 音量 -->
@@ -23,10 +27,10 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="⏮" Command="{Binding PreviousCommand}" Padding="8,2" ToolTip="上一曲" />
+                <Button Content="⏮" Command="{Binding PreviousCommand}" Padding="8,2" ToolTip="上一首（↑）" />
                 <Button Content="⏯" Command="{Binding PlayPauseCommand}" Padding="10,2" ToolTip="播放/暂停（空格）" />
                 <Button Content="⏹" Command="{Binding StopCommand}" Padding="8,2" ToolTip="停止" />
-                <Button Content="⏭" Command="{Binding NextCommand}" Padding="8,2" ToolTip="下一曲" />
+                <Button Content="⏭" Command="{Binding NextCommand}" Padding="8,2" ToolTip="下一首（↓）" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
@@ -39,7 +43,22 @@
                 <Slider Width="80" Minimum="0" Maximum="100" Value="{Binding Volume, Mode=TwoWay}"
                         VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="音量" />
                 <TextBlock Text="{Binding DurationText}" Width="52" Margin="8,0,0,0" />
-                <controls:WaveformControl x:Name="Waveform" Width="220" Height="44" Margin="12,0,0,0" />
+                <!-- 波形：双击设入点，Shift+双击设出点（Border 以 ClickCount 判定双击） -->
+                <Border Width="240" Height="44" Margin="12,0,0,0" Background="Transparent"
+                        MouseLeftButtonDown="OnWaveformMouseLeftButtonDown">
+                    <controls:WaveformControl x:Name="Waveform" />
+                </Border>
+            </StackPanel>
+
+            <!-- 区间预听操作（§8） -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <Button Content="〔 入点" Padding="6,2" Command="{Binding SetInPointCommand}"
+                        ToolTip="以当前播放位置设为入点（波形双击同效）" />
+                <Button Content="出点 〕" Padding="6,2" Command="{Binding SetOutPointCommand}"
+                        ToolTip="以当前播放位置设为出点（波形 Shift+双击同效）" />
+                <Button Content="循环" Padding="6,2" Command="{Binding ToggleSegmentLoopCommand}"
+                        ToolTip="区间循环开关" />
+                <Button Content="清除" Padding="6,2" Command="{Binding ClearSegmentCommand}" ToolTip="清除区间" />
             </StackPanel>
         </Grid>
     </DockPanel>

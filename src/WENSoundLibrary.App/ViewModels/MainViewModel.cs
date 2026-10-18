@@ -33,12 +33,16 @@ public sealed class MainViewModel : ObservableObject
         Nav.RescanRequested += OnRescanRequested;
         Nav.AddLibraryRequested += OnAddLibraryRequested;
         Nav.RemoveLibraryRequested += OnRemoveLibraryRequested;
+        Nav.OpenInExplorerFailed += (_, message) => Status.Show(message);
         Search.CriteriaChanged += async (_, _) => await ReloadListAsync();
         List.ItemActivated += OnItemActivated;
         List.SelectionChanged += OnSelectedChanged;
+        List.ShowDetailRequested += OnShowDetailRequested;
+        List.OpenInExplorerFailed += (_, message) => Status.Show(message);
         Player.StatusMessage += (_, message) => Status.Show(message);
         host.PlatformStateChanged += OnPlatformStateChanged;
         host.PlatformNotice += OnPlatformNotice;
+        Detail.CollapseToggled += (_, _) => ToggleDetailCollapse();
         SearchPanelViewModel.Attach(Search);
 
         AddLibraryCommand = new RelayCommand(OpenAddLibraryDialog);
@@ -49,6 +53,8 @@ public sealed class MainViewModel : ObservableObject
         RestoreBackupCommand = new RelayCommand(RestoreBackupAsync);
         CancelScanCommand = new RelayCommand(CancelScan, () => Status.Scanning);
         SearchFocusCommand = new RelayCommand(() => FocusSearchRequested?.Invoke(this, EventArgs.Empty));
+        ToggleDetailCollapseCommand = new RelayCommand(() => ToggleDetailCollapse());
+        OpenCurrentFolderCommand = new RelayCommand(() => Nav.OpenInExplorerCommand.Execute(null));
     }
 
     public LibraryNavViewModel Nav { get; }
@@ -66,8 +72,40 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand RestoreBackupCommand { get; }
     public RelayCommand CancelScanCommand { get; }
     public RelayCommand SearchFocusCommand { get; }
+    public RelayCommand ToggleDetailCollapseCommand { get; }
+    public RelayCommand OpenCurrentFolderCommand { get; }
 
     public event EventHandler? FocusSearchRequested;
+
+    // ---- 当前范围标题（工具栏"标识 · 页面名"）----
+    private string _scopeTitle = "全部文件";
+
+    /// <summary>当前导航范围名称（全部文件/收藏/分类名/库名/文件夹名）。</summary>
+    public string ScopeTitle
+    {
+        get => _scopeTitle;
+        private set => SetProperty(ref _scopeTitle, value);
+    }
+
+    // ---- 详情面板列宽（§2/§7：支持收起与展开）----
+    private bool _detailCollapsed;
+
+    public bool DetailCollapsed
+    {
+        get => _detailCollapsed;
+        private set
+        {
+            if (SetProperty(ref _detailCollapsed, value))
+            {
+                OnPropertyChanged(nameof(DetailColumnWidth));
+            }
+        }
+    }
+
+    public System.Windows.GridLength DetailColumnWidth =>
+        _detailCollapsed ? new System.Windows.GridLength(0) : new System.Windows.GridLength(320);
+
+    private void ToggleDetailCollapse() => DetailCollapsed = !DetailCollapsed;
 
     public async Task InitializeAsync()
     {
@@ -83,9 +121,10 @@ public sealed class MainViewModel : ObservableObject
         var selected = Nav.SelectedNode;
         IReadOnlyList<string>? libraryIds = null;
         string? folderPrefix = null;
+        string? categoryId = null;
         bool? favorite = null;
 
-        if (selected is not null)
+        if (selected is not null && !selected.SectionHeader)
         {
             switch (selected.Kind)
             {
@@ -99,6 +138,9 @@ public sealed class MainViewModel : ObservableObject
                 case NavNodeKind.Special when selected.FavoriteScope:
                     favorite = true;
                     break;
+                case NavNodeKind.Category:
+                    categoryId = selected.CategoryId;
+                    break;
             }
         }
 
@@ -107,7 +149,7 @@ public sealed class MainViewModel : ObservableObject
             LibraryIds: libraryIds,
             FolderPathPrefix: folderPrefix,
             TagNames: null,
-            CategoryId: null,
+            CategoryId: categoryId,
             Favorite: favorite,
             Formats: criteria.Formats,
             MinDurationMs: criteria.MinMs,
@@ -133,6 +175,21 @@ public sealed class MainViewModel : ObservableObject
         }
 
         await RefreshFacetsAsync(query);
+
+        // §11 空状态：无库引导 / 无结果引导
+        int libraryCount;
+        try
+        {
+            var libraries = await _host.LibraryService.ListLibrariesAsync();
+            libraryCount = libraries.Count;
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "读取音效库列表失败");
+            libraryCount = 0;
+        }
+
+        List.SetEmptyState(libraryCount > 0, queryActive: false);
     }
 
     private async Task RefreshFacetsAsync(AudioSearchQuery query)
@@ -152,7 +209,18 @@ public sealed class MainViewModel : ObservableObject
 
     private void OnNavSelection(object? sender, NavNode node)
     {
+        if (!node.SectionHeader)
+        {
+            ScopeTitle = node.Name;
+        }
+
         _ = ReloadListAsync();
+    }
+
+    private void OnShowDetailRequested(object? sender, AudioRowItem row)
+    {
+        Detail.SelectedTabIndex = 0;
+        _ = Detail.LoadAsync(row.Id);
     }
 
     private void OnItemActivated(object? sender, AudioRowItem row)

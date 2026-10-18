@@ -82,11 +82,19 @@ public sealed class NotEmptyToVisibleConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
-/// <summary>bool → Visible/Collapsed。</summary>
+/// <summary>bool → Visible/Collapsed。参数 "invert" 取反。</summary>
 public sealed class BoolToVisibleConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-        => value is true ? Visibility.Visible : Visibility.Collapsed;
+    {
+        var flag = value is true;
+        if (parameter is string p && string.Equals(p, "invert", StringComparison.OrdinalIgnoreCase))
+        {
+            flag = !flag;
+        }
+
+        return flag ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => value is Visibility v && v == Visibility.Visible;

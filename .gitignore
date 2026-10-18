@@ -41,3 +41,9 @@ scratch/
 
 # 1.0.2 portable (regenerable via dotnet publish; consistent with MSI/old portable)
 outputs/WEN-Sound-Library-1.0.2-win-x64/
+outputs/publish-sc-ui/
+
+# 验收驱动用发布产物与临时文件（可再生产物）
+outputs/publish-sc-manual/
+outputs/_raw.bin
+outputs/_smoke_raw.bin

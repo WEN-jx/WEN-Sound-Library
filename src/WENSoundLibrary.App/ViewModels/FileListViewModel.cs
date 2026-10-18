@@ -21,6 +21,7 @@ public sealed class AudioRowItem : ObservableObject
         ChannelsText = item.Channels is > 0 ? item.Channels.Value.ToString() : "--";
         Favorite = item.Favorite;
         StateBadge = StateBadgeOf(item.State);
+        CategoryText = string.IsNullOrWhiteSpace(item.CategoryName) ? "未分类" : item.CategoryName;
         TagsText = item.Tags.Count > 0 ? string.Join(", ", item.Tags) : string.Empty;
     }
 
@@ -35,6 +36,7 @@ public sealed class AudioRowItem : ObservableObject
     public string Format { get; }
     public string SampleRateText { get; }
     public string ChannelsText { get; }
+    public string CategoryText { get; }
     public string TagsText { get; }
     public string StateBadge { get; }
 
@@ -84,6 +86,8 @@ public sealed class FileListViewModel : ObservableObject
         AuditionCommand = new RelayCommand<AudioRowItem>(Audition);
         ToggleFavoriteCommand = new RelayCommand<AudioRowItem>(row => _ = ToggleFavoriteAsync(row));
         CopyPathCommand = new RelayCommand<AudioRowItem>(CopyPath);
+        OpenInExplorerCommand = new RelayCommand<AudioRowItem>(OpenInExplorer);
+        ShowDetailCommand = new RelayCommand<AudioRowItem>(ShowDetail);
         LoadMoreCommand = new RelayCommand(LoadMoreAsync, () => _nextCursor is not null && !_loading);
     }
 
@@ -112,7 +116,63 @@ public sealed class FileListViewModel : ObservableObject
     public RelayCommand<AudioRowItem> AuditionCommand { get; }
     public RelayCommand<AudioRowItem> ToggleFavoriteCommand { get; }
     public RelayCommand<AudioRowItem> CopyPathCommand { get; }
+    public RelayCommand<AudioRowItem> OpenInExplorerCommand { get; }
+    public RelayCommand<AudioRowItem> ShowDetailCommand { get; }
     public RelayCommand LoadMoreCommand { get; }
+
+    // ---- 空状态（§11：无库 / 无结果 / 加载中必须有明确引导，不留空白列表）----
+    private bool _emptyNoLibrary;
+    private bool _emptyNoResult;
+    private bool _emptyLoading;
+
+    /// <summary>一个音频库都未添加（引导添加库）。</summary>
+    public bool EmptyNoLibrary
+    {
+        get => _emptyNoLibrary;
+        private set => SetProperty(ref _emptyNoLibrary, value);
+    }
+
+    /// <summary>条件有结果但当前查询为空（无结果引导）。</summary>
+    public bool EmptyNoResult
+    {
+        get => _emptyNoResult;
+        private set => SetProperty(ref _emptyNoResult, value);
+    }
+
+    /// <summary>查询进行中（加载中引导）。</summary>
+    public bool EmptyLoading
+    {
+        get => _emptyLoading;
+        private set => SetProperty(ref _emptyLoading, value);
+    }
+
+    /// <summary>查询结束时由 MainViewModel 调用：判定空状态类型。</summary>
+    public void SetEmptyState(bool hasLibraries, bool queryActive)
+    {
+        if (Items.Count > 0 || Loading)
+        {
+            EmptyNoLibrary = false;
+            EmptyNoResult = false;
+            EmptyLoading = false;
+            return;
+        }
+
+        if (!hasLibraries && !queryActive)
+        {
+            EmptyNoLibrary = true;
+            EmptyNoResult = false;
+            EmptyLoading = false;
+        }
+        else
+        {
+            EmptyNoLibrary = false;
+            EmptyNoResult = true;
+            EmptyLoading = false;
+        }
+    }
+
+    /// <summary>请求查看详情（右键"查看详细信息"）：切到详情信息 Tab。</summary>
+    public event EventHandler<AudioRowItem>? ShowDetailRequested;
 
     /// <summary>首页加载（条件变化时调用，旧请求一律取消）。</summary>
     public async Task LoadAsync(AudioSearchQuery query, CancellationToken ct = default)
@@ -127,6 +187,9 @@ public sealed class FileListViewModel : ObservableObject
         SelectedItems.Clear();
         _nextCursor = null;
         _criteria = query;
+        EmptyLoading = true;
+        EmptyNoLibrary = false;
+        EmptyNoResult = false;
 
         try
         {
@@ -155,6 +218,7 @@ public sealed class FileListViewModel : ObservableObject
         finally
         {
             Loading = false;
+            EmptyLoading = false;
             LoadMoreCommand.RaiseCanExecuteChanged();
         }
     }
@@ -252,6 +316,45 @@ public sealed class FileListViewModel : ObservableObject
             AppReports.Report(ex, "复制路径失败");
         }
     }
+
+    private void OpenInExplorer(AudioRowItem? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        var directory = System.IO.Path.GetDirectoryName(row.Path);
+        if (string.IsNullOrEmpty(directory) || !System.IO.Directory.Exists(directory))
+        {
+            OpenInExplorerFailed?.Invoke(this, $"文件所在目录不存在：{directory}");
+            return;
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{row.Path}\"")
+            {
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "打开资源管理器失败");
+            OpenInExplorerFailed?.Invoke(this, $"打开资源管理器失败：{ex.Message}");
+        }
+    }
+
+    private void ShowDetail(AudioRowItem? row)
+    {
+        if (row is not null)
+        {
+            ShowDetailRequested?.Invoke(this, row);
+        }
+    }
+
+    /// <summary>打开资源管理器失败（路径缺失）：由 MainViewModel 转状态栏。</summary>
+    public event EventHandler<string>? OpenInExplorerFailed;
 
     public IEnumerable<AudioRowItem> SelectedOrEmpty()
         => SelectedItems.Count > 0 ? SelectedItems : (SelectedItem is not null ? [SelectedItem] : []);

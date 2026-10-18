@@ -3,10 +3,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using WENSoundLibrary.App.ViewModels;
-
 namespace WENSoundLibrary.App.Views;
 
-/// <summary>FileListView 交互后端：虚拟化续页、选择同步、双击试听、右键定位。</summary>
+/// <summary>FileListView 交互后端：虚拟化续页、选择同步、双击试听、右键定位、列头排序。</summary>
 public partial class FileListView
 {
     public FileListView()
@@ -16,6 +15,15 @@ public partial class FileListView
     }
 
     private FileListViewModel? Vm => DataContext as FileListViewModel;
+
+    /// <summary>列头点击排序请求（字段：name/duration/size；由 MainWindow 转 SearchPanel 处理）。</summary>
+    public event EventHandler<string>? SortRequested;
+
+    private void OnSortByName(object sender, RoutedEventArgs e) => SortRequested?.Invoke(this, "name");
+
+    private void OnSortByDuration(object sender, RoutedEventArgs e) => SortRequested?.Invoke(this, "duration");
+
+    private void OnSortBySize(object sender, RoutedEventArgs e) => SortRequested?.Invoke(this, "size");
 
     private void OnScrollChanged(object sender, ScrollChangedEventArgs e)
     {
