@@ -36,6 +36,15 @@ SMOKE OK
 exit=0
 ```
 
+**交付件本体也已验证**（不是只验证构建树）——直接运行交付目录中的便携版：
+
+```
+> E:\WEN Sound Library Releases\2026-10-19-UI2\03-Release-Artifacts\
+     WEN-Sound-Library-1.0.3-portable\WENSoundLibrary.App.exe --smoke --data-root=...
+SMOKE OK
+exit=0
+```
+
 ## 四、真实运行截图（12 张）
 
 **方法（可复现）**：`E:\Temp\ui2\` 下自建工具链
