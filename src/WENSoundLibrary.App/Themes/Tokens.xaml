@@ -1,0 +1,77 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- ================================================================================
+         WEN Sound Library 路 UI 2.0 璁捐浠ょ墝锛圖esign Tokens锛?         鍗曚竴浜嬪疄鏉ユ簮锛氶鑹?/ 闂磋窛 / 瀛椾綋 / 鍦嗚 / 灏哄銆傛墍鏈夋帶浠舵牱寮忓彧寮曠敤鏈眰浠ょ墝锛?         涓嶅緱鍐嶆暎钀界‖缂栫爜鑹插€兼垨灏哄锛圲I 2.0 搂4.2 璁捐绯荤粺绾︽潫锛夈€?         ================================================================================ -->
+
+    <!-- ==== 1. 璇箟鑹叉澘锛堜笓涓氭繁鑹诧紝淇℃伅瀵嗗害浼樺厛锛?==== -->
+    <Color x:Key="BgColor">#FF1E1E1E</Color>
+    <Color x:Key="PanelColor">#FF252526</Color>
+    <Color x:Key="PanelAltColor">#FF2D2D30</Color>
+    <Color x:Key="SurfaceColor">#FF333337</Color>
+    <Color x:Key="BorderColor">#FF3F3F46</Color>
+    <Color x:Key="BorderStrongColor">#FF4C4C55</Color>
+    <Color x:Key="TextColor">#FFF1F1F1</Color>
+    <Color x:Key="TextDimColor">#FFAAAAAA</Color>
+    <Color x:Key="TextFaintColor">#FF7C7C82</Color>
+    <Color x:Key="AccentColor">#FF0F7FD1</Color>
+    <Color x:Key="AccentHoverColor">#FF1C90E6</Color>
+    <Color x:Key="AccentPressedColor">#FF0A61A2</Color>
+    <Color x:Key="WarnColor">#FFD08050</Color>
+    <Color x:Key="BadColor">#FFE05C5C</Color>
+    <Color x:Key="OkColor">#FF4CAF7D</Color>
+
+    <!-- ==== 2. 璇箟鐢诲埛 ==== -->
+    <SolidColorBrush x:Key="Bg" Color="{StaticResource BgColor}" />
+    <SolidColorBrush x:Key="Panel" Color="{StaticResource PanelColor}" />
+    <SolidColorBrush x:Key="PanelAlt" Color="{StaticResource PanelAltColor}" />
+    <SolidColorBrush x:Key="Surface" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="Border" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="BorderStrong" Color="{StaticResource BorderStrongColor}" />
+    <SolidColorBrush x:Key="Text" Color="{StaticResource TextColor}" />
+    <SolidColorBrush x:Key="TextDim" Color="{StaticResource TextDimColor}" />
+    <SolidColorBrush x:Key="TextFaint" Color="{StaticResource TextFaintColor}" />
+    <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentHover" Color="{StaticResource AccentHoverColor}" />
+    <SolidColorBrush x:Key="AccentPressed" Color="{StaticResource AccentPressedColor}" />
+    <SolidColorBrush x:Key="Warn" Color="{StaticResource WarnColor}" />
+    <SolidColorBrush x:Key="Bad" Color="{StaticResource BadColor}" />
+    <SolidColorBrush x:Key="Ok" Color="{StaticResource OkColor}" />
+
+    <!-- ==== 3. 瀛椾綋 ==== -->
+    <FontFamily x:Key="FontUi">Microsoft YaHei UI, Segoe UI</FontFamily>
+    <FontFamily x:Key="FontMono">Consolas, Cascadia Mono, Courier New</FontFamily>
+    <sys:Double x:Key="FontXs">11</sys:Double>
+    <sys:Double x:Key="FontSm">12</sys:Double>
+    <sys:Double x:Key="FontMd">13</sys:Double>
+    <sys:Double x:Key="FontLg">15</sys:Double>
+    <sys:Double x:Key="SmallFont">11</sys:Double>
+
+    <!-- ==== 4. 闂磋窛鍒诲害锛? 鐨勫€嶆暟 + 6锛?==== -->
+    <sys:Double x:Key="Space1">4</sys:Double>
+    <sys:Double x:Key="Space2">6</sys:Double>
+    <sys:Double x:Key="Space3">8</sys:Double>
+    <sys:Double x:Key="Space4">12</sys:Double>
+    <sys:Double x:Key="Space5">16</sys:Double>
+    <sys:Double x:Key="Space6">24</sys:Double>
+
+    <!-- ==== 5. 鍦嗚 ==== -->
+    <CornerRadius x:Key="RadiusSm">2</CornerRadius>
+    <CornerRadius x:Key="RadiusMd">4</CornerRadius>
+    <CornerRadius x:Key="RadiusLg">8</CornerRadius>
+
+    <!-- ==== 6. 灏哄 ==== -->
+    <sys:Double x:Key="RowHeight">24</sys:Double>
+    <sys:Double x:Key="ToolbarH">40</sys:Double>
+    <sys:Double x:Key="ControlH">26</sys:Double>
+    <sys:Double x:Key="InputH">24</sys:Double>
+    <sys:Double x:Key="StatusH">26</sys:Double>
+
+    <!-- ==== 7. 鍐呰竟璺?==== -->
+    <Thickness x:Key="Pad">8,4</Thickness>
+    <Thickness x:Key="PadButton">10,3</Thickness>
+    <Thickness x:Key="PadInput">6,3</Thickness>
+    <Thickness x:Key="PadTight">4,2</Thickness>
+
+</ResourceDictionary>
