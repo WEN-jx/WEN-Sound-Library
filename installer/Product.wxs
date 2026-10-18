@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <!--
-    WEN Sound Library V1.0.2 安装程序（per-user MSI，无需管理员权限）。
+    WEN Sound Library V1.0.3 安装程序（per-user MSI，无需管理员权限）。
     本文件由 installer/tools/generate_product_wxs.py 自动生成，请勿手改；
-    重建： python installer/tools/generate_product_wxs.py [version=1.0.2]
-            wix build Product.wxs -arch x64 -o WEN-Sound-Library-1.0.2.msi
+    重建： python installer/tools/generate_product_wxs.py [version=1.0.3]
+            wix build Product.wxs -arch x64 -o WEN-Sound-Library-1.0.3.msi
     （WiX 会把 .msi 写成 8.3 短名，构建后用 mv 改回规范文件名，MSI 内容不受影响。）
 
     目标布局：
@@ -26,12 +26,12 @@
   <Package
       Name="WEN Sound Library"
       Language="1033"
-      Version="1.0.2"
+      Version="1.0.3"
       Manufacturer="WEN"
       UpgradeCode="80e407c2-d0af-48ae-b0e7-d38e69b819af"
       Scope="perUser">
 
-    <SummaryInformation Description="WEN Sound Library V1.0.2 安装程序（per-user，无需管理员权限）" />
+    <SummaryInformation Description="WEN Sound Library V1.0.3 安装程序（per-user，无需管理员权限）" />
 
     <!-- 同 UpgradeCode 的大版本升级：自动卸旧装新；降级被拒绝。 -->
     <MajorUpgrade
@@ -108,7 +108,7 @@
     </StandardDirectory>
 
     <!-- MSI 事务性保证安装失败整体回滚；不注册服务、不加启动项、不写系统目录。 -->
-    <Feature Id="MainFeature" Title="WEN Sound Library" Description="WEN Sound Library V1.0.2 主程序与卸载入口。" Level="1">
+    <Feature Id="MainFeature" Title="WEN Sound Library" Description="WEN Sound Library V1.0.3 主程序与卸载入口。" Level="1">
       <ComponentGroupRef Id="AppFiles_Root" />
       <ComponentGroupRef Id="AppFiles_Data" />
       <ComponentGroupRef Id="AppFiles_Data_Migrations" />
