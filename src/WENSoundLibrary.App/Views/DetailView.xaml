@@ -16,25 +16,28 @@
                 <TextBlock Text="待确认" Style="{StaticResource BadgeBad}" Margin="10,0,0,0"
                            Visibility="{Binding PendingVerification, Converter={StaticResource BoolVisible}}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Content="★ 收藏切换" Padding="8,1" Margin="0,0,6,0"
+                    <Button Content="★ 收藏切换" Style="{StaticResource ToolButton}" Padding="8,1" Margin="0,0,6,0"
                             Command="{Binding ToggleFavoriteCommand}"
                             ToolTip="收藏切换（需先选中一个文件）" ToolTipService.ShowOnDisabled="True" />
                     <!-- §7：面板收起/展开 -->
-                    <Button Content="» 收起" Padding="6,1" Command="{Binding ToggleCollapseCommand}"
+                    <Button Content="» 收起" Style="{StaticResource GhostButton}" Padding="6,1" Command="{Binding ToggleCollapseCommand}"
                             ToolTip="收起详情面板" />
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- 未选中素材：引导状态（§11） -->
-        <StackPanel Visibility="{Binding HasFile, Converter={StaticResource BoolVisible}, ConverterParameter=invert}"
-                    HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="240" Margin="12">
-            <TextBlock Text="未选中素材" Style="{StaticResource DimText}" HorizontalAlignment="Center" />
-            <TextBlock Text="在中间列表单击选择素材，这里会显示完整技术信息与元数据编辑。" Style="{StaticResource DimText}"
-                       TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
-        </StackPanel>
+        <!-- 未选中素材：引导状态（§11）。UI 2.0：与 TabControl 同格互斥显示，
+             避免 StackPanel 在 DockPanel 中默认 Dock=Left 抢占宽度、把 TabControl 挤成竖排。 -->
+        <Grid>
+            <StackPanel Visibility="{Binding HasFile, Converter={StaticResource BoolVisible}, ConverterParameter=invert}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="240" Margin="12">
+                <TextBlock Text="未选中素材" Style="{StaticResource DimText}" HorizontalAlignment="Center" />
+                <TextBlock Text="在中间列表单击选择素材，这里会显示完整技术信息与元数据编辑。" Style="{StaticResource DimText}"
+                           TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
+            </StackPanel>
 
-        <TabControl Background="Transparent" BorderThickness="0" Padding="4" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+            <TabControl Visibility="{Binding HasFile, Converter={StaticResource BoolVisible}}"
+                        Background="Transparent" BorderThickness="0" Padding="4" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
             <!-- 信息 -->
             <TabItem Header="信息">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -145,6 +148,7 @@
                 <ListBox ItemsSource="{Binding RenameHistory}" Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
             </TabItem>
-        </TabControl>
+            </TabControl>
+        </Grid>
     </DockPanel>
 </UserControl>

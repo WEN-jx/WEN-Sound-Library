@@ -11,11 +11,11 @@
         <conv:BoolToVisibleConverter x:Key="BoolVisible" />
     </UserControl.Resources>
     <DockPanel>
-        <Grid DockPanel.Dock="Top" Margin="6,3">
-            <TextBlock Style="{StaticResource DimText}">
-                <Run Text="虚拟列表 · 双击试听 · Ctrl/Shift 多选 · 空格播放/暂停 · Enter 试听 · ↑↓ 上/下一首 · F 收藏" />
-            </TextBlock>
-        </Grid>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" Padding="8,3"
+                BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+            <TextBlock Style="{StaticResource FaintText}" TextTrimming="CharacterEllipsis"
+                       Text="双击试听 · Ctrl/Shift 多选 · 空格 播放/暂停 · Enter 试听 · ↑↓ 上/下一首 · F 收藏 · / 或 Ctrl+F 搜索" />
+        </Border>
 
         <Grid>
             <!-- 素材列表（§5：核心为列表；列头点击排序） -->
@@ -124,22 +124,27 @@
             <!-- 空状态覆盖层（§11：不留空白列表） -->
             <Border Background="{StaticResource Bg}" Visibility="{Binding EmptyNoLibrary, Converter={StaticResource BoolVisible}}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
+                    <TextBlock Text="♪" FontSize="34" Foreground="{StaticResource TextFaint}" HorizontalAlignment="Center" Margin="0,0,0,6" />
                     <TextBlock Text="尚未添加音频库" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
                     <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0"
                                Text="添加一个包含音频素材的文件夹作为音效库，即可开始扫描、检索与试听。移除音效库不会删除磁盘上的任何文件。" />
-                    <Button Content="＋ 添加音频库" HorizontalAlignment="Center" Margin="0,16,0,0" Padding="16,5"
+                    <Button Content="＋ 添加音频库" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" Margin="0,16,0,0" Padding="16,5"
                             Command="{Binding DataContext.AddLibraryCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                 </StackPanel>
             </Border>
             <Border Background="{StaticResource Bg}" Visibility="{Binding EmptyNoResult, Converter={StaticResource BoolVisible}}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
+                    <TextBlock Text="∅" FontSize="30" Foreground="{StaticResource TextFaint}" HorizontalAlignment="Center" Margin="0,0,0,6" />
                     <TextBlock Text="没有符合条件的素材" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
                     <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0"
                                Text="试试调整搜索词，或取消部分筛选条件（格式 / 采样率 / 位深 / 时长）。也可以从左侧切换其他分类或音效库。" />
                 </StackPanel>
             </Border>
             <Border Background="{StaticResource Bg}" Visibility="{Binding EmptyLoading, Converter={StaticResource BoolVisible}}">
-                <TextBlock Text="正在加载…" Style="{StaticResource DimText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="⧗" FontSize="26" Foreground="{StaticResource TextFaint}" HorizontalAlignment="Center" />
+                    <TextBlock Text="正在加载…" Style="{StaticResource DimText}" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                </StackPanel>
             </Border>
         </Grid>
     </DockPanel>

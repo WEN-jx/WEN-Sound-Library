@@ -19,11 +19,32 @@ public partial class FileListView
     /// <summary>列头点击排序请求（字段：name/duration/size；由 MainWindow 转 SearchPanel 处理）。</summary>
     public event EventHandler<string>? SortRequested;
 
-    private void OnSortByName(object sender, RoutedEventArgs e) => SortRequested?.Invoke(this, "name");
+    private System.Windows.Controls.GridViewColumnHeader? _activeSortHeader;
 
-    private void OnSortByDuration(object sender, RoutedEventArgs e) => SortRequested?.Invoke(this, "duration");
+    private void OnSortByName(object sender, RoutedEventArgs e) => RequestSort(sender, "name");
 
-    private void OnSortBySize(object sender, RoutedEventArgs e) => SortRequested?.Invoke(this, "size");
+    private void OnSortByDuration(object sender, RoutedEventArgs e) => RequestSort(sender, "duration");
+
+    private void OnSortBySize(object sender, RoutedEventArgs e) => RequestSort(sender, "size");
+
+    /// <summary>点击列头：高亮当前排序列（UI 2.0 §4 排序可视反馈），再转交排序请求。</summary>
+    private void RequestSort(object sender, string field)
+    {
+        if (_activeSortHeader is not null)
+        {
+            _activeSortHeader.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
+            _activeSortHeader.ClearValue(System.Windows.Controls.Control.FontWeightProperty);
+        }
+
+        if (sender is System.Windows.Controls.GridViewColumnHeader header)
+        {
+            header.Foreground = (System.Windows.Media.Brush)FindResource("Accent");
+            header.FontWeight = FontWeights.Bold;
+            _activeSortHeader = header;
+        }
+
+        SortRequested?.Invoke(this, field);
+    }
 
     private void OnScrollChanged(object sender, ScrollChangedEventArgs e)
     {
