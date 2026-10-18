@@ -7,6 +7,10 @@
         Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
     <Window.Resources>
         <conv:BoolToVisibleConverter x:Key="BoolVisible" />
+        <!-- 修复：本窗口第 27 行用到 {StaticResource Inverse}，但此前未定义该资源，
+             导致“任务中心”对话框在加载时抛 StaticResourceExtension 异常、无法打开。
+             与 BatchEditDialog 对齐，显式提供 InverseBoolConverter。 -->
+        <conv:InverseBoolConverter x:Key="Inverse" />
     </Window.Resources>
     <Grid Margin="16">
         <Grid.RowDefinitions>
