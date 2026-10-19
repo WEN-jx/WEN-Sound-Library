@@ -20,22 +20,26 @@
                         <TextBlock Text="♪" Foreground="White" FontSize="11" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <TextBlock Text="WEN Sound Library" Style="{StaticResource AppMark}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    <TextBlock Text="·" Style="{StaticResource DimText}" Margin="8,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="AppMarkText" Text="WEN Sound Library" Style="{StaticResource AppMark}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="AppMarkDot" Text="·" Style="{StaticResource DimText}" Margin="8,0" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding ScopeTitle}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <Border Width="1" Background="{StaticResource Border}" Margin="4,8" />
 
                 <!-- 2. 全局搜索（高权重；/ 或 Ctrl+F 聚焦） -->
-                <Grid VerticalAlignment="Center" Width="300">
+                <Grid x:Name="SearchHost" VerticalAlignment="Center" Width="280">
                     <TextBox x:Name="GlobalSearchBox"
                              Text="{Binding Search.SearchText, UpdateSourceTrigger=PropertyChanged, Delay=300}"
                              VerticalContentAlignment="Center"
                              Padding="20,3,24,3"
-                             ToolTip="全局搜索（输入即搜，300ms 防抖；/ 或 Ctrl+F 聚焦）" />
+                             ToolTip="全局搜索：名称 / 标签 / 描述（输入即搜，300ms 防抖；/ 或 Ctrl+F 聚焦）" />
                     <TextBlock Text="🔍" IsHitTestVisible="False" HorizontalAlignment="Left" Margin="5,0,0,0"
                                VerticalAlignment="Center" Style="{StaticResource DimText}" />
+                    <!-- 占位提示：空搜索框时显示，告诉用户能搜什么 -->
+                    <TextBlock Text="搜索名称 / 标签 / 描述…" IsHitTestVisible="False" HorizontalAlignment="Left" Margin="22,0,0,0"
+                               VerticalAlignment="Center" Style="{StaticResource FaintText}"
+                               Visibility="{Binding Search.SearchIsEmpty, Converter={StaticResource BoolVisible}}" />
                     <Button Content="✕" Padding="2,0" HorizontalAlignment="Right" Margin="0,0,2,0"
                             Width="20" Height="20" FontSize="10"
                             Command="{Binding Search.ClearSearchCommand}"
@@ -51,13 +55,10 @@
                           SelectedItem="{Binding Search.SortLabel, Mode=TwoWay}"
                           ToolTip="排序方式" />
 
-                <!-- 4. 全局操作（常用在前，低频进菜单；主操作醒目标示） -->
+                <!-- 4. 全局操作（去重：重新扫描/打开所在文件夹已在左侧导航面板与右键菜单，不在此重复） -->
                 <Button Content="＋ 音效库" Style="{StaticResource PrimaryButton}"
                         Command="{Binding AddLibraryCommand}" ToolTip="添加音效库根目录" />
                 <Button Content="⧉ 任务中心" Style="{StaticResource ToolButton}" Command="{Binding TaskCenterCommand}" ToolTip="任务中心（Ctrl+T）" />
-                <Button Content="↻ 重新扫描" Style="{StaticResource ToolButton}" Command="{Binding Nav.RescanCommand}" ToolTip="重新扫描当前音效库" />
-                <Button Content="打开所在文件夹" Style="{StaticResource ToolButton}" Command="{Binding OpenCurrentFolderCommand}"
-                        ToolTip="在资源管理器中打开当前导航节点对应目录" />
 
                 <Border Width="1" Background="{StaticResource Border}" Margin="4,8" />
 
@@ -72,12 +73,19 @@
                         <MenuItem Header="批量编辑…" Command="{Binding BatchEditCommand}" InputGestureText="Ctrl+E" />
                         <MenuItem Header="批量重命名…" Command="{Binding RenameCommand}" InputGestureText="Ctrl+R" />
                         <Separator />
+                        <MenuItem Header="重新扫描当前音效库" Command="{Binding Nav.RescanCommand}" />
+                        <MenuItem Header="在资源管理器中打开当前目录" Command="{Binding OpenCurrentFolderCommand}" />
+                        <MenuItem Header="显示 / 隐藏详情面板" Command="{Binding ToggleDetailCollapseCommand}" InputGestureText="Ctrl+D" />
                         <MenuItem Header="取消扫描" Command="{Binding CancelScanCommand}" />
+                        <Separator />
+                        <MenuItem Header="设置…" Command="{Binding SettingsCommand}" />
+                        <MenuItem Header="关于本软件…" Command="{Binding AboutCommand}" />
                         <Separator />
                         <MenuItem Header="退出" Click="OnMenuExit" />
                     </MenuItem>
                 </Menu>
-                <Button Content="关于" Style="{StaticResource ToolButton}" Click="OnMenuAbout" ToolTip="版本与数据库信息" />
+                <Button Content="⚙ 设置" Style="{StaticResource ToolButton}" Command="{Binding SettingsCommand}"
+                        ToolTip="设置与信息（外观 / 试听行为 / 数据目录 / 快捷键）" />
             </ToolBar>
         </ToolBarTray>
 
@@ -91,16 +99,22 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding Status.PlatformStateText}" VerticalAlignment="Center" Margin="0,0,16,0" />
                 <TextBlock Grid.Column="1" Text="{Binding Status.TaskSummary}" Style="{StaticResource DimText}" VerticalAlignment="Center" Margin="0,0,16,0" />
                 <TextBlock Grid.Column="2" Text="{Binding Status.Notice}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="3" Text="待发" Style="{StaticResource DimText}" VerticalAlignment="Center" Margin="0,0,4,0"
-                           Visibility="{Binding Status.PendingOutbox, Converter={StaticResource LongToVisible}}" />
-                <TextBlock Grid.Column="3" Text="{Binding Status.PendingOutbox}" VerticalAlignment="Center" Margin="0,0,16,0"
-                           Visibility="{Binding Status.PendingOutbox, Converter={StaticResource LongToVisible}}" />
-                <TextBlock Grid.Column="4" Text="{Binding Status.ScanText}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
-                <ProgressBar Grid.Column="4" Height="4" Maximum="1" Value="{Binding Status.ScanFraction, Mode=OneWay}"
+                <!-- 发件箱待发数（修复：此前「待发」标签与数字被放在同一列，二者重叠成 "25发"） -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0"
+                            Visibility="{Binding Status.PendingOutbox, Converter={StaticResource LongToVisible}}">
+                    <TextBlock Text="待发 " Style="{StaticResource DimText}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Status.PendingOutbox}" VerticalAlignment="Center" />
+                </StackPanel>
+                <!-- 选择摘要（结果总数已在上方筛选行，此处只报"选中了什么"，避免同一数字出现两遍） -->
+                <TextBlock Grid.Column="4" Text="{Binding List.SelectionSummary}" Style="{StaticResource DimText}"
+                           TextTrimming="CharacterEllipsis" MaxWidth="320" VerticalAlignment="Center" Margin="0,0,16,0" />
+                <TextBlock Grid.Column="5" Text="{Binding Status.ScanText}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
+                <ProgressBar Grid.Column="5" Height="4" Maximum="1" Value="{Binding Status.ScanFraction, Mode=OneWay}"
                              Visibility="{Binding Status.Scanning, Converter={StaticResource BoolVisible}}"
                              HorizontalAlignment="Right" Width="120" Margin="8,0,0,0" />
             </Grid>
@@ -121,6 +135,22 @@
             <views:DetailView Grid.Column="2" DataContext="{Binding Detail}"
                               BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0"
                               Visibility="{Binding DetailCollapsed, Converter={StaticResource BoolVisible}, ConverterParameter=invert}" />
+            <!-- 收起态：右侧保留一条窄条 + 展开按钮。
+                 修复：此前收起后唯一的展开按钮随面板一起消失，用户再也无法把详情面板调回来。 -->
+            <Border Grid.Column="2" Background="{StaticResource Panel}"
+                    BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0"
+                    Visibility="{Binding DetailCollapsed, Converter={StaticResource BoolVisible}}">
+                <Button Style="{StaticResource GhostButton}" Padding="0" Height="72" Margin="0,8,0,0"
+                        VerticalAlignment="Top" Command="{Binding ToggleDetailCollapseCommand}"
+                        AutomationProperties.Name="展开详情面板"
+                        ToolTip="展开详情面板（Ctrl+D）">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="◀" FontSize="9" HorizontalAlignment="Center" />
+                        <TextBlock Text="详" HorizontalAlignment="Center" />
+                        <TextBlock Text="情" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Border>
 
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>

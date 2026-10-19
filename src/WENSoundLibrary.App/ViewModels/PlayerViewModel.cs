@@ -75,7 +75,11 @@ public sealed class PlayerViewModel : ObservableObject
         }
     }
 
-    public double Maximum => Duration;
+    /// <summary>
+    /// 定位条上限。未加载素材时 WPF Slider 在 Minimum=Maximum=0 下会把整条轨道画成"已走满"的蓝条，
+    /// 看起来像一条无意义的蓝色进度；这里保底为 1，使空态只显示一条暗色空轨。
+    /// </summary>
+    public double Maximum => Duration > 0 ? Duration : 1;
 
     public string PositionText { get; private set; } = "--:--";
     public string DurationText { get; private set; } = "--:--";
@@ -112,6 +116,24 @@ public sealed class PlayerViewModel : ObservableObject
     }
 
     public bool CanPlayPause { get; private set; }
+
+    private bool _hasTrack;
+
+    /// <summary>是否已加载素材（未加载时定位条/波形区进入引导态，而不是显示一条无意义的蓝色空条）。</summary>
+    public bool HasTrack
+    {
+        get => _hasTrack;
+        private set
+        {
+            if (SetProperty(ref _hasTrack, value))
+            {
+                OnPropertyChanged(nameof(HasNoTrack));
+            }
+        }
+    }
+
+    /// <summary>尚未加载任何素材。</summary>
+    public bool HasNoTrack => !_hasTrack;
 
     public Core.Playback.WaveformData? Waveform { get; private set; }
 
@@ -194,6 +216,7 @@ public sealed class PlayerViewModel : ObservableObject
         try
         {
             await Engine.LoadAsync(path, ct);
+            HasTrack = true;
         }
         catch (OperationCanceledException)
         {

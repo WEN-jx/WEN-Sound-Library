@@ -22,9 +22,10 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel(AppHost host)
     {
         _host = host;
+        Ui = new UiSettings(host.SettingsRepo);
         Nav = new LibraryNavViewModel(host);
         Search = new SearchPanelViewModel();
-        List = new FileListViewModel(host);
+        List = new FileListViewModel(host, Ui);
         Detail = new DetailViewModel(host);
         Player = new PlayerViewModel(host, List);
         Status = new StatusBarViewModel(host);
@@ -43,12 +44,15 @@ public sealed class MainViewModel : ObservableObject
         host.PlatformStateChanged += OnPlatformStateChanged;
         host.PlatformNotice += OnPlatformNotice;
         Detail.CollapseToggled += (_, _) => ToggleDetailCollapse();
+        Detail.CategoryChanged += (_, _) => List.UpdateCategory(Detail.LocalId, Detail.CategoryName);
         SearchPanelViewModel.Attach(Search);
 
         AddLibraryCommand = new RelayCommand(OpenAddLibraryDialog);
         BatchEditCommand = new RelayCommand(OpenBatchEditDialog);
         RenameCommand = new RelayCommand(OpenRenameDialog);
         TaskCenterCommand = new RelayCommand(OpenTaskCenterDialog);
+        SettingsCommand = new RelayCommand(OpenSettingsDialog);
+        AboutCommand = new RelayCommand(OpenAboutDialog);
         CreateBackupCommand = new RelayCommand(CreateBackupAsync);
         RestoreBackupCommand = new RelayCommand(RestoreBackupAsync);
         CancelScanCommand = new RelayCommand(CancelScan, () => Status.Scanning);
@@ -58,6 +62,9 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public LibraryNavViewModel Nav { get; }
+
+    /// <summary>界面偏好（设置窗口读写）。</summary>
+    public UiSettings Ui { get; }
     public SearchPanelViewModel Search { get; }
     public FileListViewModel List { get; }
     public DetailViewModel Detail { get; }
@@ -68,6 +75,8 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand BatchEditCommand { get; }
     public RelayCommand RenameCommand { get; }
     public RelayCommand TaskCenterCommand { get; }
+    public RelayCommand SettingsCommand { get; }
+    public RelayCommand AboutCommand { get; }
     public RelayCommand CreateBackupCommand { get; }
     public RelayCommand RestoreBackupCommand { get; }
     public RelayCommand CancelScanCommand { get; }
@@ -89,6 +98,7 @@ public sealed class MainViewModel : ObservableObject
 
     // ---- 详情面板列宽（§2/§7：支持收起与展开）----
     private bool _detailCollapsed;
+    private bool _detailAutoCollapsed;
 
     public bool DetailCollapsed
     {
@@ -103,12 +113,48 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public System.Windows.GridLength DetailColumnWidth =>
-        _detailCollapsed ? new System.Windows.GridLength(0) : new System.Windows.GridLength(320);
+        _detailCollapsed ? new System.Windows.GridLength(30) : new System.Windows.GridLength(320);
 
-    private void ToggleDetailCollapse() => DetailCollapsed = !DetailCollapsed;
+    private bool _userOverrodeDetailLayout;
+
+    /// <summary>
+    /// 手动收起/展开。一旦用户手动操作过，就不再让窄窗口自适应接管（避免"我刚展开又被自动收回去"）。
+    /// </summary>
+    private void ToggleDetailCollapse()
+    {
+        _userOverrodeDetailLayout = true;
+        _detailAutoCollapsed = false;
+        DetailCollapsed = !DetailCollapsed;
+    }
+
+    /// <summary>
+    /// 窄窗口自适应：窗口小于 1080px 时自动收起详情面板，把宽度让给素材列表；
+    /// 窗口回到阈值以上时自动还原（仅还原"自动收起"的那一次，不覆盖用户手动操作）。
+    /// 可在设置窗口关闭该行为。收起后右侧仍留一条窄条可随时展开。
+    /// </summary>
+    public void ApplyResponsiveLayout(double windowWidth)
+    {
+        if (!Ui.AutoCollapseDetail || _userOverrodeDetailLayout)
+        {
+            return;
+        }
+
+        const double Threshold = 1080;
+        if (windowWidth < Threshold && !DetailCollapsed)
+        {
+            DetailCollapsed = true;
+            _detailAutoCollapsed = true;
+        }
+        else if (windowWidth >= Threshold && _detailAutoCollapsed)
+        {
+            DetailCollapsed = false;
+            _detailAutoCollapsed = false;
+        }
+    }
 
     public async Task InitializeAsync()
     {
+        await Ui.LoadAsync();
         await Nav.LoadAsync();
         await ReloadListAsync();
         Status.UpdatePlatformState(_host.Gateway.State);
@@ -123,6 +169,12 @@ public sealed class MainViewModel : ObservableObject
         string? folderPrefix = null;
         string? categoryId = null;
         bool? favorite = null;
+
+        // 「仅收藏」筛选与导航范围叠加（例：在某个分类中只看收藏）
+        if (criteria.OnlyFavorites)
+        {
+            favorite = true;
+        }
 
         if (selected is not null && !selected.SectionHeader)
         {
@@ -403,6 +455,25 @@ public sealed class MainViewModel : ObservableObject
         _ = vm.RefreshAsync(); // 打开即刷新
         dialog.ShowDialog();
         _ = ReloadListAsync();
+    }
+
+    // ---- 设置 / 关于 ----
+    private void OpenSettingsDialog() => ShowSettingsDialog(0);
+
+    private void OpenAboutDialog() => ShowSettingsDialog(2);
+
+    private void ShowSettingsDialog(int tabIndex)
+    {
+        var vm = new SettingsDialogViewModel(_host, Ui, tabIndex);
+        var dialog = new Views.Dialogs.SettingsDialog
+        {
+            DataContext = vm,
+            Owner = System.Windows.Application.Current?.MainWindow,
+        };
+        dialog.ShowDialog();
+
+        // 关闭后按最新偏好重排一次（例如刚把自动收起关掉）
+        ApplyResponsiveLayout(System.Windows.Application.Current?.MainWindow?.ActualWidth ?? 1280);
     }
 
     // ---- 备份 / 恢复 ----

@@ -11,10 +11,18 @@
         <conv:BoolToVisibleConverter x:Key="BoolVisible" />
     </UserControl.Resources>
     <DockPanel>
+        <!-- 提示条（文字可在 设置 → 外观 中关闭；「列 ▾」始终保留，避免列开关无处可寻） -->
         <Border DockPanel.Dock="Top" Background="{StaticResource Panel}" Padding="8,3"
                 BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
-            <TextBlock Style="{StaticResource FaintText}" TextTrimming="CharacterEllipsis"
-                       Text="双击试听 · Ctrl/Shift 多选 · 空格 播放/暂停 · Enter 试听 · ↑↓ 上/下一首 · F 收藏 · / 或 Ctrl+F 搜索" />
+            <DockPanel>
+                <Button x:Name="ColumnButton" DockPanel.Dock="Right" Content="列 ▾" Style="{StaticResource ToolButton}"
+                        Padding="8,1" Margin="8,0,0,0"
+                        ToolTip="选择要显示的列（本窗口内可随时切换）"
+                        Click="OnColumnButtonClick" />
+                <TextBlock Style="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           Text="双击试听 · Ctrl/Shift 多选 · 空格 播放/暂停 · Enter 试听 · ↑↓ 上/下一首 · F 收藏 · / 或 Ctrl+F 搜索"
+                           Visibility="{Binding Ui.ShowHintBar, Converter={StaticResource BoolVisible}}" />
+            </DockPanel>
         </Border>
 
         <Grid>
@@ -25,12 +33,19 @@
                       VirtualizingStackPanel.IsVirtualizing="True"
                       VirtualizingStackPanel.VirtualizationMode="Recycling"
                       ScrollViewer.CanContentScroll="True"
-                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
                       Background="Transparent"
                       BorderThickness="0"
                       MouseDoubleClick="OnMouseDoubleClick"
                       SelectionChanged="OnSelectionChanged"
                       PreviewMouseRightButtonDown="OnPreviewMouseRightButtonDown">
+                <ListView.ItemContainerStyle>
+                    <!-- 行高由 设置 → 外观 → 素材列表行高 控制（紧凑/标准/宽松） -->
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+                        <Setter Property="Height"
+                                Value="{Binding DataContext.RowHeightPx, RelativeSource={RelativeSource AncestorType={x:Type ListView}}}" />
+                    </Style>
+                </ListView.ItemContainerStyle>
                 <ListView.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="试听" Command="{Binding PlacementTarget.DataContext.AuditionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ListView}}" />
@@ -43,15 +58,26 @@
                 </ListView.ContextMenu>
                 <ListView.View>
                     <GridView>
-                        <GridViewColumn Width="36" Header="★">
+                        <GridViewColumn x:Name="ColStar" Width="32" Header="★">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Favorite, Converter={StaticResource Star}}"
-                                               HorizontalAlignment="Center" Foreground="{StaticResource Warn}" />
+                                    <TextBlock Text="{Binding Favorite, Converter={StaticResource Star}}" HorizontalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <!-- 非收藏用弱化色，避免整列橙色星号造成视觉噪声 -->
+                                                <Setter Property="Foreground" Value="{StaticResource TextFaint}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Favorite}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource Warn}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Width="280" Header="显示名 / 文件名">
+                        <GridViewColumn x:Name="ColName" Width="240" Header="显示名 / 文件名">
                             <GridViewColumn.HeaderContainerStyle>
                                 <Style TargetType="GridViewColumnHeader" BasedOn="{StaticResource {x:Type GridViewColumnHeader}}">
                                     <EventSetter Event="Click" Handler="OnSortByName" />
@@ -67,12 +93,12 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Width="90" Header="分类">
+                        <GridViewColumn x:Name="ColCategory" Width="84" Header="分类">
                             <GridViewColumn.CellTemplate>
-                                <DataTemplate><TextBlock Text="{Binding CategoryText}" /></DataTemplate>
+                                <DataTemplate><TextBlock Text="{Binding CategoryText}" TextTrimming="CharacterEllipsis" /></DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Width="70" Header="时长">
+                        <GridViewColumn x:Name="ColDuration" Width="64" Header="时长">
                             <GridViewColumn.HeaderContainerStyle>
                                 <Style TargetType="GridViewColumnHeader" BasedOn="{StaticResource {x:Type GridViewColumnHeader}}">
                                     <EventSetter Event="Click" Handler="OnSortByDuration" />
@@ -82,22 +108,22 @@
                                 <DataTemplate><TextBlock Text="{Binding DurationText}" HorizontalAlignment="Right" /></DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Width="56" Header="格式">
+                        <GridViewColumn x:Name="ColFormat" Width="52" Header="格式">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate><TextBlock Text="{Binding Format}" /></DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Width="90" Header="采样率">
+                        <GridViewColumn x:Name="ColSampleRate" Width="76" Header="采样率">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate><TextBlock Text="{Binding SampleRateText}" HorizontalAlignment="Right" /></DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Width="56" Header="声道">
+                        <GridViewColumn x:Name="ColChannels" Width="52" Header="声道">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate><TextBlock Text="{Binding ChannelsText}" HorizontalAlignment="Center" /></DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Width="80" Header="体积">
+                        <GridViewColumn x:Name="ColSize" Width="72" Header="体积">
                             <GridViewColumn.HeaderContainerStyle>
                                 <Style TargetType="GridViewColumnHeader" BasedOn="{StaticResource {x:Type GridViewColumnHeader}}">
                                     <EventSetter Event="Click" Handler="OnSortBySize" />
@@ -107,12 +133,12 @@
                                 <DataTemplate><TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" /></DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Width="70" Header="状态">
+                        <GridViewColumn x:Name="ColState" Width="64" Header="状态">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate><TextBlock Text="{Binding StateBadge}" Style="{StaticResource Badge}" /></DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Width="160" Header="标签">
+                        <GridViewColumn x:Name="ColTags" Width="130" Header="标签">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate><TextBlock Text="{Binding TagsText}" TextTrimming="CharacterEllipsis" Style="{StaticResource DimText}" /></DataTemplate>
                             </GridViewColumn.CellTemplate>
@@ -138,6 +164,8 @@
                     <TextBlock Text="没有符合条件的素材" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
                     <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0"
                                Text="试试调整搜索词，或取消部分筛选条件（格式 / 采样率 / 位深 / 时长）。也可以从左侧切换其他分类或音效库。" />
+                    <Button Content="清空全部筛选条件" Style="{StaticResource ToolButton}" HorizontalAlignment="Center" Margin="0,16,0,0" Padding="16,4"
+                            Command="{Binding DataContext.Search.ResetFiltersCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                 </StackPanel>
             </Border>
             <Border Background="{StaticResource Bg}" Visibility="{Binding EmptyLoading, Converter={StaticResource BoolVisible}}">

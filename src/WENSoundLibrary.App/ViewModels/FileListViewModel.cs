@@ -21,7 +21,7 @@ public sealed class AudioRowItem : ObservableObject
         ChannelsText = item.Channels is > 0 ? item.Channels.Value.ToString() : "--";
         Favorite = item.Favorite;
         StateBadge = StateBadgeOf(item.State);
-        CategoryText = string.IsNullOrWhiteSpace(item.CategoryName) ? "未分类" : item.CategoryName;
+        _categoryText = string.IsNullOrWhiteSpace(item.CategoryName) ? "未分类" : item.CategoryName;
         TagsText = item.Tags.Count > 0 ? string.Join(", ", item.Tags) : string.Empty;
     }
 
@@ -36,9 +36,17 @@ public sealed class AudioRowItem : ObservableObject
     public string Format { get; }
     public string SampleRateText { get; }
     public string ChannelsText { get; }
-    public string CategoryText { get; }
     public string TagsText { get; }
     public string StateBadge { get; }
+
+    private string _categoryText = "未分类";
+
+    /// <summary>分类列文本（在详情面板改分类后就地刷新，不必整表重查）。</summary>
+    public string CategoryText
+    {
+        get => _categoryText;
+        set => SetProperty(ref _categoryText, value);
+    }
 
     /// <summary>显示名与原文件名不同时才展示原文件名。</summary>
     public bool ShowFileName => !string.Equals(DisplayName, FileName, StringComparison.OrdinalIgnoreCase);
@@ -79,10 +87,19 @@ public sealed class FileListViewModel : ObservableObject
     private string? _nextCursor;
     private bool _loading;
     private long _totalCount;
+    private string _selectionSummary = string.Empty;
 
-    public FileListViewModel(AppHost host)
+    public FileListViewModel(AppHost host, UiSettings ui)
     {
         _host = host;
+        Ui = ui;
+        Ui.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(UiSettings.RowHeightPx) or nameof(UiSettings.DensityIndex))
+            {
+                OnPropertyChanged(nameof(RowHeightPx));
+            }
+        };
         AuditionCommand = new RelayCommand<AudioRowItem>(Audition);
         ToggleFavoriteCommand = new RelayCommand<AudioRowItem>(row => _ = ToggleFavoriteAsync(row));
         CopyPathCommand = new RelayCommand<AudioRowItem>(CopyPath);
@@ -93,6 +110,19 @@ public sealed class FileListViewModel : ObservableObject
 
     public ObservableCollectionX<AudioRowItem> Items { get; } = new();
     public ObservableCollectionX<AudioRowItem> SelectedItems { get; } = new();
+
+    /// <summary>界面偏好（行高等），转发给列表样式绑定。</summary>
+    public UiSettings Ui { get; }
+
+    /// <summary>素材行行高（像素），绑定 ListViewItem.Height。</summary>
+    public double RowHeightPx => Ui.RowHeightPx;
+
+    /// <summary>状态栏用选择摘要：未选择时为空。</summary>
+    public string SelectionSummary
+    {
+        get => _selectionSummary;
+        private set => SetProperty(ref _selectionSummary, value);
+    }
 
     public event EventHandler<AudioRowItem>? ItemActivated;
     public event EventHandler<AudioRowItem>? SelectionChanged;
@@ -185,6 +215,8 @@ public sealed class FileListViewModel : ObservableObject
         Loading = true;
         Items.Clear();
         SelectedItems.Clear();
+        SelectedItem = null;
+        SelectionSummary = string.Empty;
         _nextCursor = null;
         _criteria = query;
         EmptyLoading = true;
@@ -267,6 +299,13 @@ public sealed class FileListViewModel : ObservableObject
 
         var selected = SelectedItems.LastOrDefault();
         SelectedItem = selected;
+        SelectionSummary = SelectedItems.Count switch
+        {
+            0 => string.Empty,
+            1 => $"已选：{selected!.DisplayName}",
+            _ => $"已选 {SelectedItems.Count} 项",
+        };
+
         if (selected is not null)
         {
             SelectionChanged?.Invoke(this, selected);
@@ -361,6 +400,16 @@ public sealed class FileListViewModel : ObservableObject
 
     /// <summary>激活一行（双击/回车/键盘）：派生 ItemActivated 事件。</summary>
     public void Activate(AudioRowItem row) => ItemActivated?.Invoke(this, row);
+
+    /// <summary>详情面板改了分类后就地更新列表行（避免整表重查导致选择被清空）。</summary>
+    public void UpdateCategory(string audioFileId, string categoryText)
+    {
+        var row = Items.FirstOrDefault(r => string.Equals(r.Id, audioFileId, StringComparison.Ordinal));
+        if (row is not null)
+        {
+            row.CategoryText = string.IsNullOrWhiteSpace(categoryText) ? "未分类" : categoryText;
+        }
+    }
 }
 
 /// <summary>泛型 RelayCommand（ItemActivated/ToggleFavorite 等带参数命令）。</summary>

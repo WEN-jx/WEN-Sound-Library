@@ -15,19 +15,34 @@ namespace WENSoundLibrary.App.Views;
 /// </summary>
 public partial class MainWindow
 {
-    private readonly AppHost _host;
     private readonly MainViewModel _vm;
     private readonly System.Windows.Threading.DispatcherTimer _progressTimer;
 
     public MainWindow(AppHost host)
     {
-        _host = host;
         InitializeComponent();
 
         _vm = new MainViewModel(host);
         DataContext = _vm;
 
-        FileList.SortRequested += (_, field) => _vm.Search.CycleColumnSort(field);
+        FileList.SortRequested += (_, field) =>
+        {
+            _vm.Search.CycleColumnSort(field);
+            SyncSortIndicator();
+        };
+
+        Loaded += (_, _) =>
+        {
+            SyncSortIndicator();
+            ApplyCompactToolbar(ActualWidth);
+            HideToolBarOverflowButton();
+        };
+
+        SizeChanged += (_, e) =>
+        {
+            _vm.ApplyResponsiveLayout(e.NewSize.Width);
+            ApplyCompactToolbar(e.NewSize.Width);
+        };
 
         _progressTimer = new System.Windows.Threading.DispatcherTimer
         {
@@ -62,6 +77,90 @@ public partial class MainWindow
     private PlayerView? FindPlayerView()
     {
         return FindDescendant<PlayerView>(this);
+    }
+
+    /// <summary>
+    /// 隐藏 WPF ToolBar 自带的溢出按钮：本窗口最小宽度 900，紧凑模式下全部按钮都能放下，
+    /// 但默认模板仍会画出一个 16px 宽的空按钮（右侧白色竖条），既占位又无功能。
+    /// </summary>
+    private void HideToolBarOverflowButton()
+    {
+        var overflow = FindDescendantByName<System.Windows.Controls.Primitives.ToggleButton>(this, "OverflowButton");
+        if (overflow is not null)
+        {
+            overflow.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private static T? FindDescendantByName<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T match && string.Equals(match.Name, name, StringComparison.Ordinal))
+            {
+                return match;
+            }
+
+            var found = FindDescendantByName<T>(child, name);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 窄窗口工具栏适配：低于 1024px 时隐藏产品名（保留图标与当前范围），
+    /// 腾出的空间让「菜单」与「设置」始终可见，而不是被 ToolBar 裁到溢出区。
+    /// </summary>
+    private void ApplyCompactToolbar(double width)
+    {
+        var compact = width < 1024;
+        var visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        AppMarkText.Visibility = visibility;
+        AppMarkDot.Visibility = visibility;
+        SearchHost.Width = compact ? 240 : 280;
+    }
+
+    /// <summary>
+    /// 把当前排序字段与方向回填为列头箭头（▲ 升序 / ▼ 降序）。
+    /// 排序字段不是"名称/时长/体积"时（例如按修改时间），传 null 只清除箭头。
+    /// </summary>
+    private void SyncSortIndicator()
+    {
+        var field = _vm.Search.CurrentSortField switch
+        {
+            WENSoundLibrary.Core.Models.AudioSortField.Name => "name",
+            WENSoundLibrary.Core.Models.AudioSortField.DurationMs => "duration",
+            WENSoundLibrary.Core.Models.AudioSortField.FileSize => "size",
+            _ => null,
+        };
+        FileList.UpdateSortIndicator(field, _vm.Search.CurrentSortDescending);
+    }
+
+    /// <summary>
+    /// 关闭"↑/↓ 自动试听"时，方向键只在列表中移动选择（不播放）。
+    /// 列表可能因虚拟化尚未生成容器，故用 ScrollIntoView 兜底。
+    /// </summary>
+    private void MoveSelectionBy(int delta)
+    {
+        if (FileList.VisualChild<System.Windows.Controls.ListView>() is not { } list || list.Items.Count == 0)
+        {
+            return;
+        }
+
+        var index = list.SelectedIndex;
+        if (index < 0)
+        {
+            index = delta > 0 ? -1 : list.Items.Count;
+        }
+
+        var next = Math.Clamp(index + delta, 0, list.Items.Count - 1);
+        list.SelectedIndex = next;
+        list.ScrollIntoView(list.Items[next]);
     }
 
     private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
@@ -118,13 +217,29 @@ public partial class MainWindow
                 e.Handled = true;
                 break;
             case Key.Up:
-                // §8：↑ 上一条（切到上一首并试听）
-                _vm.Player.PreviousCommand.Execute(null);
+                // §8：↑ 上一条；设置中可关闭"自动试听"，此时只移动选择
+                if (_vm.Ui.AuditionOnArrow)
+                {
+                    _vm.Player.PreviousCommand.Execute(null);
+                }
+                else
+                {
+                    MoveSelectionBy(-1);
+                }
+
                 e.Handled = true;
                 break;
             case Key.Down:
                 // §8：↓ 下一条
-                _vm.Player.NextCommand.Execute(null);
+                if (_vm.Ui.AuditionOnArrow)
+                {
+                    _vm.Player.NextCommand.Execute(null);
+                }
+                else
+                {
+                    MoveSelectionBy(1);
+                }
+
                 e.Handled = true;
                 break;
             case Key.Escape:
@@ -173,27 +288,15 @@ public partial class MainWindow
                 _vm.TaskCenterCommand.Execute(null);
                 e.Handled = true;
                 break;
+            case Key.D when Keyboard.Modifiers == ModifierKeys.Control:
+                // 显示/隐藏详情面板（收起后仍可从右侧窄条展开）
+                _vm.ToggleDetailCollapseCommand.Execute(null);
+                e.Handled = true;
+                break;
         }
     }
 
     private void OnMenuExit(object sender, RoutedEventArgs e) => Close();
-
-    private void OnMenuAbout(object sender, RoutedEventArgs e)
-    {
-        // 版本号取程序集版本（由 build_msi.sh -p:Version 注入，D6 修复：此前硬编码 1.0.0，
-        // 升级后 About 仍显示 1.0.0，用户会误判升级失败）。
-        var asmVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-        var versionText = asmVersion is null
-            ? "未知版本"
-            : $"{asmVersion.Major}.{asmVersion.Minor}.{asmVersion.Build}";
-        System.Windows.MessageBox.Show(
-            this,
-            $"WEN Sound Library {versionText}\n专业音效库桌面管理（扫描 / 试听 / 检索 / 标签 / 描述 / 整理）。\n" +
-            $"数据库：{_host.DatabasePath}",
-            "关于",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
-    }
 }
 
 /// <summary>可视化树查找扩展。</summary>

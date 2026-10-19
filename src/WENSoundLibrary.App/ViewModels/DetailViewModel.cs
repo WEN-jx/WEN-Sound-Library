@@ -105,8 +105,72 @@ public sealed class DetailViewModel : ObservableObject
         }
     }
 
+    /// <summary>用户元数据 - 分类下拉选项（null Id = 未分类）。</summary>
+    public sealed record CategoryOption(string? Id, string Name);
+
     public ObservableCollectionX<TagChip> Tags { get; } = new();
     public ObservableCollectionX<string> RenameHistory { get; } = new();
+
+    /// <summary>分类下拉选项（一次加载，会话内复用）。</summary>
+    public ObservableCollectionX<CategoryOption> Categories { get; } = new();
+
+    private CategoryOption? _selectedCategory;
+    private bool _suppressCategorySave;
+
+    /// <summary>
+    /// 当前分类（UI 3.0：单文件也能直接改分类）。
+    /// 此前只能通过"批量编辑"改分类，单个文件无法设置，用户要在两个窗口间折腾。
+    /// </summary>
+    public CategoryOption? SelectedCategory
+    {
+        get => _selectedCategory;
+        set
+        {
+            if (!SetProperty(ref _selectedCategory, value))
+            {
+                return;
+            }
+
+            CategoryName = value?.Name ?? "未分类";
+            OnPropertyChanged(nameof(CategoryName));
+
+            if (_suppressCategorySave || _audioFileId is null || value is null)
+            {
+                return;
+            }
+
+            _ = SaveFieldAsync(async () =>
+            {
+                await _host.Metadata.SetCategoryAsync(_audioFileId, value.Id, _cts.Token);
+                CategoryChanged?.Invoke(this, EventArgs.Empty);
+            }, "分类");
+        }
+    }
+
+    /// <summary>分类已写入（MainViewModel 可据此刷新列表中的"分类"列）。</summary>
+    public event EventHandler? CategoryChanged;
+
+    private async Task EnsureCategoriesAsync(CancellationToken ct)
+    {
+        if (Categories.Count > 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var list = await _host.Metadata.ListCategoriesAsync(ct);
+            Categories.Add(new CategoryOption(null, "未分类"));
+            foreach (var category in list.OrderBy(c => c.SortOrder).ThenBy(c => c.Name, StringComparer.CurrentCulture))
+            {
+                Categories.Add(new CategoryOption(category.Id, category.Name));
+            }
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "读取分类列表失败");
+        }
+    }
 
     public string NewTagText
     {
@@ -168,6 +232,20 @@ public sealed class DetailViewModel : ObservableObject
             Description = details.Description ?? string.Empty;
             Notes = details.Notes ?? string.Empty;
             _favorite = details.Favorite;
+
+            await EnsureCategoriesAsync(ct);
+            _suppressCategorySave = true;
+            try
+            {
+                SelectedCategory =
+                    Categories.FirstOrDefault(c => c.Id is not null && string.Equals(c.Id, details.CategoryId, StringComparison.Ordinal))
+                    ?? Categories.FirstOrDefault(c => string.Equals(c.Name, CategoryName, StringComparison.CurrentCulture))
+                    ?? Categories.FirstOrDefault();
+            }
+            finally
+            {
+                _suppressCategorySave = false;
+            }
 
             Tags.Clear();
             foreach (var tag in details.Tags)
@@ -318,6 +396,7 @@ public sealed class DetailViewModel : ObservableObject
         OnPropertyChanged(nameof(PendingVerification));
         OnPropertyChanged(nameof(DisplayName));
         OnPropertyChanged(nameof(CategoryName));
+        OnPropertyChanged(nameof(SelectedCategory));
         OnPropertyChanged(nameof(Description));
         OnPropertyChanged(nameof(Notes));
         OnPropertyChanged(nameof(Favorite));

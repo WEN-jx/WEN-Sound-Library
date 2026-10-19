@@ -2,50 +2,70 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="{StaticResource Panel}">
-    <!-- 筛选行（§6：搜索词与排序已在顶部工具栏；此处为多维筛选 chips + 结果计数） -->
+    <!--
+      筛选行（§6：搜索词与排序已在顶部工具栏；此处为多维筛选 chips + 结果计数）。
+      UI 3.0 修复：原来所有 chip 排在一行固定不换行，窗口 ≤1280 时"位深 / 时长 / 仅收藏"
+      会被裁掉且无法滚动，用户根本点不到。改为 WrapPanel：空间不足时自动换行，条件始终可达。
+    -->
     <Grid Margin="8,4">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="格式" Style="{StaticResource DimText}" Margin="0,0,4,0" />
-            <ItemsControl ItemsSource="{Binding Formats}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" /></DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+        <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- 每组（标签 + 取值）作为一个整体，换行时不会被拆散 -->
+            <StackPanel Orientation="Horizontal" Margin="0,1,10,1">
+                <TextBlock Text="格式" Style="{StaticResource DimText}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding Formats}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,0,6,0" /></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
 
-            <TextBlock Text="采样率" Style="{StaticResource DimText}" Margin="10,0,4,0" />
-            <ItemsControl ItemsSource="{Binding SampleRates}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" /></DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Margin="0,1,10,1">
+                <TextBlock Text="采样率" Style="{StaticResource DimText}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding SampleRates}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,0,6,0" /></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
 
-            <TextBlock Text="位深" Style="{StaticResource DimText}" Margin="10,0,4,0" />
-            <ItemsControl ItemsSource="{Binding BitDepths}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" /></DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Margin="0,1,10,1">
+                <TextBlock Text="位深" Style="{StaticResource DimText}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding BitDepths}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,0,6,0" /></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
 
-            <TextBlock Text="时长(s)" Style="{StaticResource DimText}" Margin="10,0,4,0" />
-            <TextBox Width="44" Text="{Binding MinDurationText, UpdateSourceTrigger=LostFocus}" ToolTip="最小时长（秒，回车/失焦生效）" />
-            <TextBlock Text="–" Margin="2,0" />
-            <TextBox Width="44" Text="{Binding MaxDurationText, UpdateSourceTrigger=LostFocus}" ToolTip="最大时长（秒，回车/失焦生效）" />
-            <CheckBox Content="仅收藏" IsChecked="{Binding OnlyFavorites, Mode=TwoWay}" Margin="10,2,2,2" />
-        </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,1,10,1">
+                <TextBlock Text="时长(s)" Style="{StaticResource DimText}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                <TextBox Width="46" VerticalAlignment="Center"
+                         Text="{Binding MinDurationText, UpdateSourceTrigger=LostFocus}" ToolTip="最小时长（秒，回车/失焦生效）" />
+                <TextBlock Text="–" Margin="3,0" VerticalAlignment="Center" />
+                <TextBox Width="46" VerticalAlignment="Center"
+                         Text="{Binding MaxDurationText, UpdateSourceTrigger=LostFocus}" ToolTip="最大时长（秒，回车/失焦生效）" />
+            </StackPanel>
+
+            <CheckBox Content="仅收藏" IsChecked="{Binding OnlyFavorites, Mode=TwoWay}" Margin="0,2,10,2" VerticalAlignment="Center" />
+
+            <Button Content="清除筛选" Style="{StaticResource ToolButton}" Padding="8,1" Margin="0,1,0,1"
+                    Command="{Binding ResetFiltersCommand}"
+                    ToolTip="清空搜索词与全部筛选条件，恢复完整列表" />
+        </WrapPanel>
 
         <!-- 结果计数（§6：支持结果数量显示） -->
         <TextBlock Grid.Column="1" Margin="12,0,4,0" TextAlignment="Right" VerticalAlignment="Center">

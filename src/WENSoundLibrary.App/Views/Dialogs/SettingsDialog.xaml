@@ -1,0 +1,163 @@
+<Window x:Class="WENSoundLibrary.App.Views.Dialogs.SettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="设置" Height="560" Width="620" MinHeight="420" MinWidth="520"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="设置" Style="{StaticResource SectionTitle}" />
+
+        <TabControl Grid.Row="1" Margin="0,10,0,0" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+            <!-- ================= 外观 ================= -->
+            <TabItem Header="外观">
+                <StackPanel Margin="4,12,4,4">
+                    <TextBlock Text="列表与布局" FontWeight="Bold" />
+                    <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,12"
+                               Text="这些选项只影响界面显示，不会改动任何素材数据。" />
+
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock Text="素材列表行高" DockPanel.Dock="Left" VerticalAlignment="Center" Width="130" />
+                        <ComboBox Width="140" HorizontalAlignment="Left"
+                                  ItemsSource="{Binding DensityOptions}"
+                                  SelectedIndex="{Binding DensityIndex, Mode=TwoWay}" />
+                    </DockPanel>
+
+                    <CheckBox Content="在列表上方显示快捷键提示条"
+                              IsChecked="{Binding Ui.ShowHintBar, Mode=TwoWay}" Margin="0,0,0,8" />
+
+                    <CheckBox Content="窗口较窄时自动收起右侧详情面板（把宽度让给素材列表）"
+                              IsChecked="{Binding Ui.AutoCollapseDetail, Mode=TwoWay}" Margin="0,0,0,8" />
+
+                    <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="22,0,0,0"
+                               Text="关闭后，右侧详情面板只由「详情」标题栏上的按钮手动收起/展开。" />
+
+                    <TextBlock Text="素材列表显示的列" FontWeight="Bold" Margin="0,16,0,6" />
+                    <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="窗口较窄时可以先隐藏次要列，让名称、时长、格式等关键信息不被挤到视野之外。★ 与 显示名 始终显示。" />
+                    <ItemsControl ItemsSource="{Binding ColumnToggles}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                                          Width="96" Margin="0,0,0,6" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </TabItem>
+
+            <!-- ================= 播放与交互 ================= -->
+            <TabItem Header="播放与交互">
+                <StackPanel Margin="4,12,4,4">
+                    <TextBlock Text="试听行为" FontWeight="Bold" />
+                    <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,12"
+                               Text="试听只读取磁盘上的音频，不会修改素材文件。" />
+
+                    <CheckBox Content="↑ / ↓ 切换素材时自动试听"
+                              IsChecked="{Binding Ui.AuditionOnArrow, Mode=TwoWay}" Margin="0,0,0,8" />
+                    <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="22,0,0,0"
+                               Text="关闭后，↑ / ↓ 只在列表中移动选择，不播放声音；需要试听时按 Enter 或双击。" />
+                </StackPanel>
+            </TabItem>
+
+            <!-- ================= 数据与信息 ================= -->
+            <TabItem Header="数据与信息">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="4,12,4,4">
+                    <StackPanel>
+                        <TextBlock Text="版本与运行信息" FontWeight="Bold" Margin="0,0,0,10" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="版本" Style="{StaticResource DimText}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VersionText}" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="音效库" Style="{StaticResource DimText}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LibrarySummary}" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="素材记录" Style="{StaticResource DimText}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding FileSummary}" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="分类" Style="{StaticResource DimText}" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CategorySummary}" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="数据目录" Style="{StaticResource DimText}" Margin="0,0,0,6"
+                                       VerticalAlignment="Top" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding DataRoot}" TextWrapping="Wrap"
+                                       FontFamily="{StaticResource FontMono}" FontSize="11" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="数据库文件" Style="{StaticResource DimText}" Margin="0,0,0,6"
+                                       VerticalAlignment="Top" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding DatabasePath}" TextWrapping="Wrap"
+                                       FontFamily="{StaticResource FontMono}" FontSize="11" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="运行日志" Style="{StaticResource DimText}"
+                                       VerticalAlignment="Top" />
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding LogsPath}" TextWrapping="Wrap"
+                                       FontFamily="{StaticResource FontMono}" FontSize="11" />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button Content="打开数据目录" Padding="12,3"
+                                    Command="{Binding OpenFolderCommand}" CommandParameter="{Binding DataRoot}" />
+                            <Button Content="打开日志目录" Padding="12,3" Margin="8,0,0,0"
+                                    Command="{Binding OpenFolderCommand}" CommandParameter="{Binding LogsPath}" />
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                   Text="提示：数据库为 SQLite 单文件，复制该文件即可完成一次完整备份（备份/恢复也可从主窗口「菜单」进行）。" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ================= 快捷键 ================= -->
+            <TabItem Header="快捷键">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="4,12,4,4">
+                    <ItemsControl ItemsSource="{Binding Shortcuts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Keys}" FontWeight="Bold" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Action}" Style="{StaticResource DimText}" TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <DockPanel Grid.Row="2" Margin="0,12,0,0">
+            <Button Content="恢复默认设置" Padding="12,3" HorizontalAlignment="Left"
+                    Command="{Binding ResetDefaultsCommand}"
+                    ToolTip="把外观与播放选项恢复为出厂默认（不影响素材数据）" />
+            <Button Content="关闭" IsCancel="True" Padding="18,3" HorizontalAlignment="Right" IsDefault="True" />
+        </DockPanel>
+    </Grid>
+</Window>

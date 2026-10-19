@@ -450,6 +450,12 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <!-- 未加载素材时定位/音量条置灰（此前禁用态与可用态外观完全一致，用户无法分辨） -->
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- ================================================================================

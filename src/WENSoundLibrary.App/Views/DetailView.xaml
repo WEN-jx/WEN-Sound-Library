@@ -90,7 +90,9 @@
                             <TextBlock Grid.Row="6" Grid.Column="3" Text="{Binding ProbeError}" Margin="8,0" TextTrimming="CharacterEllipsis" />
                         </Grid>
                         <Separator Margin="0,8" />
-                        <TextBlock Text="身份（四者严格区分，不得互相顶替）" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+                        <TextBlock Text="身份标识" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Text="用于区分本地记录、平台资产、内容与磁盘路径，四者各自独立。" />
                         <TextBlock Text="本地 ID" Style="{StaticResource DimText}" />
                         <TextBlock Text="{Binding LocalId}" TextWrapping="Wrap" />
                         <TextBlock Text="平台资产 ID" Style="{StaticResource DimText}" Margin="0,4,0,0" />
@@ -104,19 +106,24 @@
             </TabItem>
 
             <!-- 元数据（即时保存） -->
-            <TabItem Header="标签">
+            <TabItem Header="元数据">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="6">
                         <TextBlock Text="显示名" Style="{StaticResource DimText}" />
                         <TextBox Text="{Binding DisplayName, UpdateSourceTrigger=LostFocus}" />
-                        <TextBlock Text="分类（权威字段）" Style="{StaticResource DimText}" Margin="0,6,0,0" />
-                        <TextBlock Text="{Binding CategoryName}" />
+                        <TextBlock Text="分类" Style="{StaticResource DimText}" Margin="0,6,0,0" />
+                        <!-- 单文件也能改分类（无需再走批量编辑窗口）；改完立即保存 -->
+                        <ComboBox ItemsSource="{Binding Categories}"
+                                  SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                                  DisplayMemberPath="Name"
+                                  ToolTip="选择该素材所属分类（选择后立即保存；「未分类」表示不归类）" />
                         <TextBlock Text="描述" Style="{StaticResource DimText}" Margin="0,6,0,0" />
                         <TextBox Text="{Binding Description, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="60" />
                         <TextBlock Text="备注" Style="{StaticResource DimText}" Margin="0,6,0,0" />
                         <TextBox Text="{Binding Notes, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="60" />
                         <Button Content="保存文本字段" HorizontalAlignment="Left" Margin="0,6"
-                                Command="{Binding SaveTextCommand}" />
+                                Command="{Binding SaveTextCommand}"
+                                ToolTip="保存显示名 / 描述 / 备注（分类与标签为选择或回车即刻保存）" />
                         <TextBlock Text="标签（回车添加，点 × 删除）" Style="{StaticResource DimText}" Margin="0,10,0,0" />
                         <ItemsControl ItemsSource="{Binding Tags}">
                             <ItemsControl.ItemsPanel>

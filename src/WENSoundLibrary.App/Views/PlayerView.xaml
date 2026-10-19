@@ -37,16 +37,24 @@
                 <TextBlock Text="{Binding PositionText}" Width="44" TextAlignment="Right" />
                 <Slider x:Name="PositionSlider" Width="380" Minimum="0" Maximum="{Binding Maximum}"
                         Value="{Binding Position, Mode=TwoWay, Delay=0}"
+                        IsEnabled="{Binding HasTrack}"
                         VerticalAlignment="Center"
                         Thumb.DragStarted="OnDragStarted" Thumb.DragCompleted="OnDragCompleted"
                         ToolTip="拖动定位（拖动期间暂停位置刷新）" />
                 <Slider Width="80" Minimum="0" Maximum="100" Value="{Binding Volume, Mode=TwoWay}"
                         VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="音量" />
                 <TextBlock Text="{Binding DurationText}" Width="52" Margin="8,0,0,0" />
-                <!-- 波形：双击设入点，Shift+双击设出点（Border 以 ClickCount 判定双击） -->
-                <Border Width="240" Height="44" Margin="12,0,0,0" Background="Transparent"
+                <!-- 波形：双击设入点，Shift+双击设出点（Border 以 ClickCount 判定双击）；
+                     未加载素材时显示引导文字，避免出现一块空白方块 -->
+                <Border Width="240" Height="44" Margin="12,0,0,0" Background="{StaticResource Bg}"
+                        BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="2"
                         MouseLeftButtonDown="OnWaveformMouseLeftButtonDown">
-                    <controls:WaveformControl x:Name="Waveform" />
+                    <Grid>
+                        <controls:WaveformControl x:Name="Waveform" />
+                        <TextBlock Text="双击列表中的素材即可试听" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Style="{StaticResource FaintText}"
+                                   Visibility="{Binding HasNoTrack, Converter={StaticResource BoolVisible}}" />
+                    </Grid>
                 </Border>
             </StackPanel>
 
