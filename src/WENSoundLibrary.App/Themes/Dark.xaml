@@ -588,26 +588,90 @@
     </Style>
 
     <!-- ================================================================================
-         菜单 / 右键菜单（D4 同类根因：弹出表面默认浅色，须显式深色化）
+         菜单 / 右键菜单
+         UI 3.0 修复：WPF 默认 Aero2 菜单模板在深色主题下会画出"浅色底 + 浅色字"的弹层，
+         点开菜单几乎看不见文字；工具栏里的 Menu 还会再次被 ToolBar.MenuStyleKey 覆盖。
+         这里提供完整的深色 MenuItem 模板（含子菜单弹层 / 快捷键文字 / 箭头），
+         并把 ToolBar.MenuStyleKey 桥接到同一份样式。
          ================================================================================ -->
     <Style TargetType="Menu">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource Text}" />
     </Style>
 
-    <Style TargetType="MenuItem">
-        <Setter Property="Background" Value="{StaticResource Panel}" />
+    <Style x:Key="DarkMenuItem" TargetType="MenuItem">
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource Text}" />
-        <Setter Property="Padding" Value="8,4" />
-        <Style.Triggers>
-            <Trigger Property="IsHighlighted" Value="True">
-                <Setter Property="Background" Value="{StaticResource Accent}" />
-                <Setter Property="Foreground" Value="#FFFFFFFF" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Foreground" Value="{StaticResource TextFaint}" />
-            </Trigger>
-        </Style.Triggers>
+        <Setter Property="Padding" Value="10,5" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Grid>
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="{StaticResource RadiusSm}" Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0" ContentSource="Header" RecognizesAccessKey="True"
+                                                  VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{TemplateBinding InputGestureText}"
+                                           Foreground="{StaticResource TextDim}" Margin="28,0,0,0"
+                                           VerticalAlignment="Center" />
+                                <Path x:Name="Arrow" Grid.Column="2" Data="M 0 0 L 4 4 L 0 8 Z"
+                                      Fill="{TemplateBinding Foreground}" Margin="14,0,0,0"
+                                      VerticalAlignment="Center" Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
+                        <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False"
+                               PopupAnimation="None" IsOpen="{TemplateBinding IsSubmenuOpen}" Placement="Right">
+                            <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource BorderStrong}"
+                                    BorderThickness="1" CornerRadius="{StaticResource RadiusMd}"
+                                    Padding="2" Margin="0,0,4,4">
+                                <ScrollViewer MaxHeight="620" VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Role" Value="TopLevelHeader">
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Bottom" />
+                            <Setter TargetName="PART_Popup" Property="VerticalOffset" Value="2" />
+                            <Setter TargetName="PART_Popup" Property="HorizontalOffset" Value="-4" />
+                        </Trigger>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Right" />
+                            <Setter TargetName="PART_Popup" Property="HorizontalOffset" Value="2" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Accent}" />
+                            <Setter Property="Foreground" Value="#FFFFFFFF" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{StaticResource TextFaint}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="MenuItem" BasedOn="{StaticResource DarkMenuItem}" />
+
+    <!-- 菜单里的分隔线由 MenuItem.SeparatorStyleKey 控制，不桥接会回退到浅色默认模板 -->
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator">
+                    <Border Height="1" Background="{StaticResource Border}" Margin="8,4" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style TargetType="ContextMenu">
@@ -615,6 +679,7 @@
         <Setter Property="Foreground" Value="{StaticResource Text}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
         <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HasDropShadow" Value="False" />
     </Style>
 
     <!-- ================================================================================
@@ -659,6 +724,9 @@
            BasedOn="{StaticResource {x:Type TextBox}}" />
     <Style x:Key="{x:Static ToolBar.SeparatorStyleKey}" TargetType="Separator"
            BasedOn="{StaticResource {x:Type Separator}}" />
+    <!-- 工具栏内的 Menu 会被 ToolBar.MenuStyleKey 覆盖；不桥接会退回 Aero2 浅色模板 -->
+    <Style x:Key="{x:Static ToolBar.MenuStyleKey}" TargetType="Menu"
+           BasedOn="{StaticResource {x:Type Menu}}" />
 
     <!-- ================================================================================
          徽标（UI 2.0 §4.2 项 22）

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 using WENSoundLibrary.App.Infrastructure;
@@ -158,6 +159,34 @@ public sealed class MainViewModel : ObservableObject
         await Nav.LoadAsync();
         await ReloadListAsync();
         Status.UpdatePlatformState(_host.Gateway.State);
+
+        // UI 3.0 修复：旧版本添加的库可能从未扫描过（列表为空）。
+        // 启动后对"从未扫描且目录仍存在"的库补一次首次扫描，用户不必再手动点「重新扫描」。
+        _ = ScanNeverScannedLibrariesAsync();
+    }
+
+    private async Task ScanNeverScannedLibrariesAsync()
+    {
+        IReadOnlyList<SoundLibrary> libraries;
+        try
+        {
+            libraries = await _host.LibraryService.ListLibrariesAsync();
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "读取音效库列表失败");
+            return;
+        }
+
+        foreach (var library in libraries.Where(l => l.LastScanAtMs is null && Directory.Exists(l.RootPath)))
+        {
+            if (Status.Scanning)
+            {
+                break;
+            }
+
+            await RunScanAsync(library.Id);
+        }
     }
 
     // ---- 组合查询：导航范围 + 搜索面板条件 ----
@@ -352,7 +381,17 @@ public sealed class MainViewModel : ObservableObject
         var dialog = new Views.Dialogs.AddLibraryDialog { DataContext = vm, Owner = System.Windows.Application.Current?.MainWindow };
         vm.Confirmed += (_, _) => dialog.DialogResult = true;
         dialog.ShowDialog();
-        _ = ReloadAllAsync();
+        if (vm.Added is { } added)
+        {
+            // UI 3.0 修复：添加音效库后自动开始首次扫描。
+            // 之前只刷新导航/列表，库是空的，用户会以为"加了库却没有任何音效"。
+            Status.Show($"已添加音效库「{added.Name}」，正在扫描…");
+            _ = RunScanAsync(added.Id);
+        }
+        else
+        {
+            _ = ReloadAllAsync();
+        }
     }
 
     private void OnRemoveLibraryRequested(object? sender, string libraryId)
