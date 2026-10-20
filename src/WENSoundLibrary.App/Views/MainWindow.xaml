@@ -63,7 +63,8 @@
                 <Border Width="1" Background="{StaticResource Border}" Margin="4,8" />
 
                 <!-- 5. 低频操作收进菜单 -->
-                <Menu Background="Transparent" VerticalAlignment="Center">
+                <Menu Background="Transparent" VerticalAlignment="Center"
+                      ItemContainerStyle="{StaticResource DarkMenuItem}">
                     <MenuItem Header="菜单 ▾" Background="{StaticResource Panel}">
                         <MenuItem Header="新建音效库…" Command="{Binding AddLibraryCommand}" />
                         <Separator />

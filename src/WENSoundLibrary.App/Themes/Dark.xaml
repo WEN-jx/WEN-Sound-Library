@@ -603,6 +603,9 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource Text}" />
         <Setter Property="Padding" Value="10,5" />
+        <!-- 弹层里的子项在独立 Popup 视觉树中，隐式样式不一定生效；显式指定容器样式，
+             保证每一级子菜单都用同一份深色模板（否则会回退 Aero2 浅色弹层）。 -->
+        <Setter Property="ItemContainerStyle" Value="{DynamicResource DarkMenuItem}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
@@ -680,6 +683,7 @@
         <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="ItemContainerStyle" Value="{DynamicResource DarkMenuItem}" />
     </Style>
 
     <!-- ================================================================================
