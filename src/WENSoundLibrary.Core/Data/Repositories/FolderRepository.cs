@@ -47,7 +47,8 @@ public sealed class FolderRepository
                 cmd.Transaction = tx;
                 cmd.CommandText =
                     "INSERT INTO folders (id, library_id, path, parent_path, name, depth, file_count, missing_file_count, updated_at_ms) " +
-                    "VALUES " + string.Join(',', rowTemplates);
+                    "VALUES " + string.Join(',', rowTemplates) +
+                    " ON CONFLICT(path) DO NOTHING";
                 for (var r = 0; r < chunk.Count; r++)
                 {
                     var f = chunk[r];
@@ -62,8 +63,7 @@ public sealed class FolderRepository
                     }
                 }
 
-                await cmd.ExecuteNonQueryAsync(ct);
-                inserted += chunk.Count;
+                inserted += await cmd.ExecuteNonQueryAsync(ct);
             }
 
             return inserted;

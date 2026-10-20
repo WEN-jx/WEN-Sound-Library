@@ -83,6 +83,25 @@ public sealed class LibraryService
             return Result<SoundLibrary>.Fail("LIBRARY_DUPLICATE", $"根路径已添加为音效库：{existing.Name}（{existing.Id}）");
         }
 
+        // 父子目录/重叠目录不能作为独立音效库：audio_files.path 与 folders.path 都是全局唯一，
+        // 重叠库会让同一文件/文件夹归属冲突（扫描报 UNIQUE 约束失败）。
+        // 在添加入口直接拒绝，并告诉用户用已有的哪个库即可。
+        foreach (var other in await _libraries.ListActiveAsync(ct))
+        {
+            if (other.Id == existing?.Id)
+            {
+                continue;
+            }
+
+            if (IsSameOrUnder(fullPath, other.RootPath) || IsSameOrUnder(other.RootPath, fullPath))
+            {
+                return Result<SoundLibrary>.Fail(
+                    "LIBRARY_OVERLAP",
+                    $"该目录与已有音效库「{other.Name}」重叠（是它的子目录或包含它），不能重复添加；" +
+                    $"请直接使用「{other.Name}」。");
+            }
+        }
+
         var now = _clock.UtcNowMs();
         var resolvedName = string.IsNullOrWhiteSpace(name)
             ? FallbackName(fullPath)
@@ -190,5 +209,26 @@ public sealed class LibraryService
         var trimmed = fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var leaf = Path.GetFileName(trimmed);
         return string.IsNullOrEmpty(leaf) ? fullPath : leaf;
+    }
+
+    /// <summary>path 是否等于 root 或位于 root 之下（Windows 路径大小写不敏感）。</summary>
+    private static bool IsSameOrUnder(string path, string root)
+    {
+        try
+        {
+            var p = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            var r = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+            if (string.Equals(p, r, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            var prefix = r.EndsWith(Path.DirectorySeparatorChar) ? r : r + Path.DirectorySeparatorChar;
+            return p.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
     }
 }

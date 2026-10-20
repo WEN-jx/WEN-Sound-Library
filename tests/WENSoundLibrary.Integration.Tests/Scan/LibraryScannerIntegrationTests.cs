@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using WENSoundLibrary.Core.Audio;
+using WENSoundLibrary.Core.Common;
 using WENSoundLibrary.Core.Data;
 using WENSoundLibrary.Core.Models;
 using WENSoundLibrary.Core.Scan;
@@ -49,6 +50,52 @@ public sealed class LibraryScannerIntegrationTests
         Assert.Single(subs);
         Assert.Equal(2, subs[0].FileCount);
         Assert.Equal("sub", subs[0].Name);
+    }
+
+    [Fact]
+    public async Task OverlappingSubLibrary_IsRejectedOnAdd()
+    {
+        using var harness = ScanTestHarness.Create();
+        await using var db = await harness.OpenDatabaseAsync();
+        var parent = await AddLibraryAsync(db, harness.LibraryRoot);
+        var sub = Path.Combine(harness.LibraryRoot, "sub");
+        Directory.CreateDirectory(sub);
+
+        var service = new LibraryService(db);
+        var result = await service.AddLibraryAsync(sub, "子库", CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("LIBRARY_OVERLAP", result.Error?.Code);
+        Assert.NotNull(parent);
+    }
+
+    [Fact]
+    public async Task LegacyOverlappingLibrary_ScanCompletesWithoutDuplicateErrors()
+    {
+        using var harness = ScanTestHarness.Create();
+        await using var db = await harness.OpenDatabaseAsync();
+        var parent = await AddLibraryAsync(db, harness.LibraryRoot);
+        TestWavWriter.WriteSeries(harness.LibraryRoot, "root", 2, seconds: 0.05);
+        var sub = Path.Combine(harness.LibraryRoot, "sub");
+        TestWavWriter.WriteSeries(sub, "sub", 2, seconds: 0.05);
+
+        var parentReport = await ScanAsync(db, parent.Id);
+        Assert.Equal(4, parentReport.Added);
+
+        // 模拟旧版本已写入的重叠库记录（新版本在添加时已拒绝这种目录）。
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var nested = new SoundLibrary(Ids.NewId(), "子库", sub, null, false, now, now, null);
+        await new LibraryRepository(db).InsertAsync(nested, CancellationToken.None);
+
+        var report = await ScanAsync(db, nested.Id);
+
+        Assert.True(report.Completed);
+        Assert.Equal(0, report.Added);
+        Assert.Equal(0, report.Errors);
+
+        var repo = new AudioFileRepository(db);
+        Assert.Equal(4, await repo.CountByLibraryAsync(parent.Id, CancellationToken.None));
+        Assert.Equal(0, await repo.CountByLibraryAsync(nested.Id, CancellationToken.None));
     }
 
     [Fact]
@@ -289,10 +336,10 @@ public sealed class LibraryScannerIntegrationTests
 
     // ---------- 辅助 ----------
 
-    private static async Task<SoundLibrary> AddLibraryAsync(SqliteDatabase db, string root)
+    private static async Task<SoundLibrary> AddLibraryAsync(SqliteDatabase db, string root, string name = "测试库")
     {
         var service = new LibraryService(db);
-        var result = await service.AddLibraryAsync(root, "测试库", CancellationToken.None);
+        var result = await service.AddLibraryAsync(root, name, CancellationToken.None);
         Assert.True(result.IsSuccess, result.Error?.ToString());
         return result.Value!;
     }

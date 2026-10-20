@@ -341,16 +341,29 @@ public sealed class LibraryScanner : ILibraryScanner
             {
                 var batch = pendingInserts.ToList();
                 pendingInserts.Clear();
-                (ok, batchError) = await TryBatchWriteAsync(() => _audioFiles.InsertBatchAsync(batch, CancellationToken.None));
-                if (ok)
+
+                // audio_files.path 是全局唯一索引：父子库/重叠库会让同一路径再次入库。
+                // 这些文件不是"新增"，也不应算错误；直接跳过，保证扫描能正常收尾并回写 last_scan_at。
+                var existingPaths = await _audioFiles.FindExistingPathsAsync(
+                    batch.Select(f => f.Path).ToList(), CancellationToken.None);
+                if (existingPaths.Count > 0)
                 {
-                    added += batch.Count;
+                    batch = batch.Where(f => !existingPaths.Contains(f.Path)).ToList();
                 }
-                else
+
+                if (batch.Count > 0)
                 {
-                    foreach (var f in batch)
+                    (ok, batchError) = await TryBatchWriteAsync(() => _audioFiles.InsertBatchAsync(batch, CancellationToken.None));
+                    if (ok)
                     {
-                        fileErrors.Add(new ScanFileError(f.Path, $"入库批次写入失败（已重试一次）：{batchError}"));
+                        added += batch.Count;
+                    }
+                    else
+                    {
+                        foreach (var f in batch)
+                        {
+                            fileErrors.Add(new ScanFileError(f.Path, $"入库批次写入失败（已重试一次）：{batchError}"));
+                        }
                     }
                 }
             }

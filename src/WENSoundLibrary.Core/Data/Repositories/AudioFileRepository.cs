@@ -154,6 +154,37 @@ public sealed partial class AudioFileRepository
         return await reader.ReadAsync(ct) ? RowMappers.MapAudioFile(reader) : null;
     }
 
+    /// <summary>
+    /// 批量查询这些路径中已被任意音效库收录的部分（audio_files.path 为全局唯一索引）。
+    /// 用于扫描时跳过重叠库/父子目录造成的重复文件，避免整批 INSERT 触发 UNIQUE 约束失败。
+    /// </summary>
+    public async Task<HashSet<string>> FindExistingPathsAsync(
+        IReadOnlyList<string> paths, CancellationToken ct)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (paths.Count == 0)
+        {
+            return result;
+        }
+
+        await using var cmd = _database.Connection.CreateCommand();
+        var names = new string[paths.Count];
+        for (var i = 0; i < paths.Count; i++)
+        {
+            names[i] = $"$p{i}";
+            cmd.Parameters.AddWithValue(names[i], paths[i]);
+        }
+
+        cmd.CommandText = $"SELECT path FROM audio_files WHERE path IN ({string.Join(',', names)})";
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            result.Add(reader.GetString(0));
+        }
+
+        return result;
+    }
+
     public async Task<long> CountByLibraryAsync(string libraryId, CancellationToken ct)
     {
         await using var cmd = _database.Connection.CreateCommand();
