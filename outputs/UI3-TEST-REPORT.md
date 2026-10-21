@@ -118,4 +118,5 @@ WENSoundLibrary.App.exe --smoke --data-root=E:\Temp\ui2\smoke-ui3     # SMOKE OK
 播放定位真实运行验证：进度条点击跳转、拖动定位、波形单击定位并播放、波形双击入点、
 `Shift`+双击出点、区间预听结束回入点，均通过。
 
-截图：`02-Screenshots/23-库整理-UCS预览.png` 至 `28-播放状态.png`（真实运行程序）。
+截图：`02-Screenshots/23-库整理-UCS预览.png`、`24-库整理-应用结果.png`、
+`25-播放状态-播放中.png`（均来自真实运行程序）。
