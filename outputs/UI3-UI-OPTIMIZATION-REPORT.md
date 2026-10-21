@@ -132,3 +132,77 @@
 - 未改动正式数据库与数据库结构；未移动任何用户音频素材；
 - 分析为只读；显示名是默认落点；物理重命名需显式勾选 + 二次确认；
 - 未提交、未清理用户既有 WIP（`outputs/V1-UI-MANUAL-ACCEPTANCE.md` 与 `outputs/d*.png`）。
+
+## 六、1.0.7-dev：后台扫描修复 + Sound Cleaner 只读导入（2026-10-22）
+
+- 版本：`1.0.7-dev`（桌面测试版；未封版、未创建正式 Release、未覆盖既有安装、未重建 MSI）
+- 代码提交：`e66d9d4`（后台扫描 + Sound Cleaner 导入）、`870c269`（状态栏轮询后台化）
+- 发布件：`E:\Temp\ui3\publish-1.0.7`
+  - 文件版本 `1.0.7.0`，产品版本 `1.0.7-dev+870c2696e8b7bbc90ea3c2c19c682bd251e6f190`
+  - `Data\Migrations` 完整（`0001` / `0002` / `0003`）
+- 新增核心：`Import/SoundCleanerImporter.cs`、`App/Infrastructure/SoundCleanerLocator.cs`
+- 新增界面入口：主界面「菜单 → 从 Sound Cleaner 导入…」，状态栏显示导入进度
+
+### 1. 修掉的真实缺陷：添加音效库后界面无响应
+
+| 现象 | 根因 | 处理 |
+|------|------|------|
+| 添加音效库（尤其大库 / 外接盘）后主界面长时间无响应 | `LibraryScanner` 在第一次真正异步 IO 之前会**同步枚举整棵目录树并逐文件构造 `FileInfo`**，这段同步工作直接跑在 UI 线程上 | `MainViewModel.RunScanAsync` 用 `Task.Run` 在后台线程启动扫描，后续 `await` 续体也不再回到 Dispatcher |
+| 扫描收尾时界面短暂卡住 | 状态栏每 4 秒一次的 DB 轮询与后台扫描共用同一个 SQLite 连接，扫描收尾重建 `folders` 的长事务会把 UI 线程上的查询堵住 | `StatusBarViewModel.RefreshCountsAsync` 的 DB 查询移到 `Task.Run`，UI 线程只接收结果并更新属性 |
+| 添加库确认流程卡顿 | 确认时做路径校验、卷探测与 DB 写入 | `AddLibraryDialogViewModel.Confirm` 的校验与写入后台化 |
+
+### 2. 新增能力：从 Sound Cleaner 只读导入
+
+| 能力 | 行为 |
+|------|------|
+| 只读预览 | 自动定位 `E:\WEN Sound Cleaner Data`，只读打开源库（`SqliteOpenMode.ReadOnly` + `PRAGMA query_only=ON`），列出各库文件数与“新增 / 已存在同路径”分布 |
+| 增量导入 | 按库读取，只复制当前 WEN 库中不存在的 `path`；已存在的 `path` 一律跳过，**不覆盖用户显示名 / 分类 / 收藏** |
+| 同批去重 | 同一批导入内按规范化路径去重 |
+| DELETED 过滤 | 源库中已标记 DELETED 的记录不导入 |
+| 状态 / 时长 / 哈希映射 | 有效 SHA-256 → `HashStatus.Computed`，其余 `Pending`；有时长的写音频参数，无元数据的写 `ProbeStatus.Ok` + 空参数；MISSING / UNREADABLE → `AudioFileState.Missing` + `ProbeStatus.Failed` |
+| folders 重建 | 按导入文件的目录重建 `folders`，与既有库共用目录时会复用而不是重复插入 |
+| 重叠库处理 | 源库根路径与已有 WEN 库重叠时，**并列保留两个库**，不合并、不删除旧库；该行为已写进导入确认文案 |
+
+### 3. 真实数据验证（只读源库 + 隔离副本导入）
+
+- 真实 Sound Cleaner 源库：`E:\WEN Sound Cleaner Data\Database\wensoundcleaner.db`（约 372 MB），
+  5 个库、**537,815** 个非 DELETED 文件（`2` / `1` / `SFX` / `AMB` / `新下载`）。
+- 只读预览：成功读取上述 5 库与文件数，未写入源库。
+- 全量导入到隔离副本 `E:\Temp\ui3\ImportTestData\data\library.db`：
+  - 导入 **537,815**、失败 **0**，耗时约 **163.5s**；
+  - 结果 DB 约 **684 MB**、**9,900** 个 folders、`integrity_check=ok`；
+  - `hash_status`：**378,130** Computed / **159,685** Pending。
+- 重叠导入到 `E:\Temp\ui3\ImportOverlapTest\library.db`（基于桌面测试库副本）：
+  - 创建 4 库、复用 1 库；导入 **535,530**、跳过 **2,285**、失败 **0**，耗时约 **156s**；
+  - 结果 DB 约 **685 MB**、**7** 库、**537,826** 文件、**9,901** folders、`integrity_check=ok`。
+- 源库安全性：集成测试对源库做导入前后 SHA-256 比对，结果不变；导入路径不写入正式库
+  `E:\WEN Sound Library Data`，不移动任何音频素材。
+
+### 4. 真实运行验证（截图来自真实运行程序）
+
+| 场景 | 结果 | 截图 |
+|------|------|------|
+| 537k 文件大库主界面 | 正常显示 5 个库与列表，界面可响应 | `E:\Temp\ui3\ui107\ui107-main-537k.png` |
+| 导入确认对话框 | 列出 5 库共 537,815 文件，含重叠库并列说明；点“否”可正常关闭 | `E:\Temp\ui3\ui107\ui107-import-confirm.png` |
+| 启动自动扫描（大库） | 扫描在后台进行，状态栏持续显示进度；`WM_NULL` 探测 0–9 ms | `E:\Temp\ui3\ui107\ui107-startup-scan.png` |
+| 完整跑完一次启动扫描 | 状态栏“扫描完成：新增 13763，错误 344”，全程 `WM_NULL` 探测通过 | 隔离副本 `E:\Temp\ui3\StartupScanTest` |
+| 部署版真实运行 | `1.0.7` 部署到 `D:\桌面D\WEN Sound Library UI Test`，扫描完成且界面响应正常 | `E:\Temp\ui3\ui107\ui107-deployed-final.png` |
+
+### 5. 自动化与构建
+
+- Release 构建：**0 警告 / 0 错误**。
+- `WENSoundLibrary.Core.Tests`：**185 通过 / 0 失败 / 0 跳过**。
+- `WENSoundLibrary.Integration.Tests`：**46 通过 / 0 失败 / 0 跳过**。
+- 合计：**231 全绿**。
+- 新增集成测试 `SoundCleanerImporterIntegrationTests`：预览、导入、跳过重复、DELETED 过滤、
+  源库 SHA-256 前后不变、状态 / 哈希映射、folders 重建。
+
+### 6. 部署与安全边界
+
+- 部署前备份桌面测试库到 `E:\Temp\ui3\backup-before-107\library.db`（3 库、2,296 文件、`H:\1.last_scan_at_ms=NULL`，`integrity_check=ok`）；
+- 验证产生的“扫描后”状态另存为证据 `E:\Temp\ui3\test-db-after-107-scan\library.db`；
+- 部署脚本保留 `Data`（含 `data` / `logs` / `Migrations`），部署前后测试库 MD5 一致；
+- 验证完成后已把桌面测试库**恢复为部署前原状**（3 库、2,296 文件、`H:\1.last_scan_at_ms=NULL`，`integrity_check=ok`）；
+- 未封版、未创建正式 Release、未覆盖或卸载既有安装版、未重建 / 安装 MSI；
+- 未写入正式库 `E:\WEN Sound Library Data`，未写入或损坏 Sound Cleaner 数据库，未移动用户音频素材；
+- 未提交、未清理用户既有 WIP（`outputs/V1-UI-MANUAL-ACCEPTANCE.md` 与 `outputs/d*.png`）。
