@@ -1,5 +1,6 @@
 using System.Windows.Threading;
 using WENSoundLibrary.App.Infrastructure;
+using WENSoundLibrary.Core.Import;
 using WENSoundLibrary.Core.Models;
 using WENSoundLibrary.Core.Platform;
 
@@ -84,7 +85,7 @@ public sealed class StatusBarViewModel : ObservableObject
     {
         Scanning = true;
         ScanFraction = 0;
-        ScanText = $"正在扫描「{libraryName}」…";
+        ScanText = $"正在后台扫描「{libraryName}」（界面可继续操作）…";
     }
 
     public void UpdateScan(WENSoundLibrary.Core.Scan.ScanProgress progress)
@@ -105,6 +106,44 @@ public sealed class StatusBarViewModel : ObservableObject
     {
         Scanning = false;
         ScanText = "扫描已取消";
+    }
+
+    public void StartImport(int libraryCount)
+    {
+        Scanning = true;
+        ScanFraction = 0;
+        ScanText = $"正在从 Sound Cleaner 导入（{libraryCount} 个库）…";
+    }
+
+    public void UpdateImport(SoundCleanerImportProgress progress)
+    {
+        ScanFraction = progress.FilesTotal <= 0
+            ? 0
+            : Math.Clamp((double)progress.FilesDone / progress.FilesTotal, 0d, 1d);
+        ScanText =
+            $"导入中：{progress.LibraryName} {progress.FilesDone:N0}/{progress.FilesTotal:N0}，" +
+            $"新增 {progress.FilesImported:N0}，跳过 {progress.FilesSkipped:N0}，失败 {progress.FilesFailed:N0}";
+    }
+
+    public void EndImport(SoundCleanerImportReport report)
+    {
+        Scanning = false;
+        ScanFraction = 1;
+        ScanText =
+            $"Sound Cleaner 导入完成：新增 {report.FilesImported:N0}，" +
+            $"跳过 {report.FilesSkipped:N0}，失败 {report.FilesFailed:N0}";
+    }
+
+    public void CancelImport()
+    {
+        Scanning = false;
+        ScanText = "Sound Cleaner 导入已取消";
+    }
+
+    public void FailImport(string message)
+    {
+        Scanning = false;
+        ScanText = $"Sound Cleaner 导入失败：{message}";
     }
 
     private async Task RefreshCountsAsync()

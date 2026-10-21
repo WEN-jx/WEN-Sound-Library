@@ -3,6 +3,7 @@ using System.Windows;
 using Microsoft.Win32;
 using WENSoundLibrary.App.Infrastructure;
 using WENSoundLibrary.App.ViewModels.Dialogs;
+using WENSoundLibrary.Core.Import;
 using WENSoundLibrary.Core.Models;
 using WENSoundLibrary.Core.Platform;
 using WENSoundLibrary.Core.Rename;
@@ -19,6 +20,7 @@ public sealed class MainViewModel : ObservableObject
 {
     private readonly AppHost _host;
     private CancellationTokenSource _scanCts = new();
+    private bool _importing;
 
     public MainViewModel(AppHost host)
     {
@@ -49,6 +51,7 @@ public sealed class MainViewModel : ObservableObject
         SearchPanelViewModel.Attach(Search);
 
         AddLibraryCommand = new RelayCommand(OpenAddLibraryDialog);
+        ImportSoundCleanerCommand = new RelayCommand(ImportSoundCleanerAsync);
         BatchEditCommand = new RelayCommand(OpenBatchEditDialog);
         RenameCommand = new RelayCommand(OpenRenameDialog);
         OrganizeCommand = new RelayCommand(OpenOrganizeDialog);
@@ -74,6 +77,7 @@ public sealed class MainViewModel : ObservableObject
     public StatusBarViewModel Status { get; }
 
     public RelayCommand AddLibraryCommand { get; }
+    public RelayCommand ImportSoundCleanerCommand { get; }
     public RelayCommand BatchEditCommand { get; }
     public RelayCommand RenameCommand { get; }
     public RelayCommand OrganizeCommand { get; }
@@ -344,7 +348,12 @@ public sealed class MainViewModel : ObservableObject
         var progress = new Progress<ScanProgress>(Status.UpdateScan);
         try
         {
-            var report = await _host.Scanner.ScanAsync(new ScanOptions(libraryId), progress, _scanCts.Token);
+            // 扫描必须在后台线程启动：LibraryScanner 在第一次真正异步 IO 前会同步枚举整棵目录树
+            // （以及逐文件 FileInfo），大库/外接盘上会把 UI 线程占满，表现为“添加音效库后无响应”。
+            // Task.Run 同时保证后续 await 的续体不再回到 Dispatcher。
+            var report = await Task.Run(
+                () => _host.Scanner.ScanAsync(new ScanOptions(libraryId), progress, _scanCts.Token),
+                _scanCts.Token);
             Status.EndScan(report);
             foreach (var error in report.FileErrors.Take(5))
             {
@@ -376,6 +385,121 @@ public sealed class MainViewModel : ObservableObject
 
     // ---- 音效库 ----
     private void OnAddLibraryRequested(object? sender, EventArgs e) => OpenAddLibraryDialog();
+
+    /// <summary>
+    /// 从 Sound Cleaner 只读导入库/文件记录。使用后台线程 + 进度条，避免再次阻塞 UI。
+    /// 不修改 Sound Cleaner 数据库，也不覆盖 WEN 中已存在的路径。
+    /// </summary>
+    private async Task ImportSoundCleanerAsync()
+    {
+        if (_importing || Status.Scanning)
+        {
+            Status.Show("已有扫描或导入任务在进行。");
+            return;
+        }
+
+        var sourcePath = SoundCleanerLocator.FindDatabase();
+        if (sourcePath is null)
+        {
+            var picker = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "选择 Sound Cleaner 数据库",
+                Filter = "Sound Cleaner 数据库 (*.db)|*.db|所有文件 (*.*)|*.*",
+                CheckFileExists = true,
+                Multiselect = false,
+            };
+            if (picker.ShowDialog() != true)
+            {
+                return;
+            }
+
+            sourcePath = picker.FileName;
+        }
+
+        SoundCleanerPreview preview;
+        try
+        {
+            preview = await Task.Run(
+                () => _host.CleanerImporter.PreviewAsync(sourcePath, CancellationToken.None));
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "读取 Sound Cleaner 数据库失败");
+            return;
+        }
+
+        if (preview.TotalFiles == 0)
+        {
+            Status.Show("Sound Cleaner 数据库里没有可导入的文件。");
+            return;
+        }
+
+        var lines = preview.Libraries
+            .Where(l => l.FileCount > 0)
+            .Select(l =>
+            {
+                var target = l.TargetLibraryId is null ? "将新建库" : "已存在同根路径库，增量导入";
+                return $"  • {l.Name}（{l.RootPath}）：{l.FileCount:N0} 个文件，{target}";
+            });
+        var message =
+            $"检测到 Sound Cleaner 数据：\n\n{string.Join("\n", lines)}\n\n" +
+            $"合计 {preview.TotalFiles:N0} 个文件。\n\n" +
+            "导入只读取 Sound Cleaner 数据库，不会修改它；\n" +
+            "文件记录会复制到当前 WEN 数据库，已存在的路径会自动跳过；\n" +
+            "如果与已有库目录重叠，两个库会并列显示，不会合并或删除旧库；\n" +
+            "不会移动或删除任何音频文件。\n\n" +
+            "继续导入？";
+
+        if (System.Windows.MessageBox.Show(
+                message,
+                "从 Sound Cleaner 导入",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question,
+                MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        _importing = true;
+        _scanCts = new CancellationTokenSource();
+        Status.StartImport(preview.Libraries.Count(l => l.FileCount > 0));
+        CancelScanCommand.RaiseCanExecuteChanged();
+
+        var progress = new Progress<SoundCleanerImportProgress>(Status.UpdateImport);
+        try
+        {
+            var report = await Task.Run(
+                () => _host.CleanerImporter.ImportAsync(sourcePath, progress, _scanCts.Token),
+                _scanCts.Token);
+
+            Status.EndImport(report);
+            if (report.Errors.Count > 0)
+            {
+                Status.Show($"导入完成，但有 {report.FilesFailed:N0} 个文件写入失败：{report.Errors[0]}");
+            }
+            else
+            {
+                Status.Show(
+                    $"已从 Sound Cleaner 导入 {report.FilesImported:N0} 个文件，跳过 {report.FilesSkipped:N0} 个已存在文件。");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Status.CancelImport();
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "Sound Cleaner 导入失败");
+            Status.FailImport(ex.Message);
+        }
+        finally
+        {
+            _importing = false;
+            CancelScanCommand.RaiseCanExecuteChanged();
+            try { await Nav.LoadAsync(); } catch (Exception ex) { AppReports.Report(ex, "刷新导航失败"); }
+            await ReloadListAsync();
+        }
+    }
 
     private void OpenAddLibraryDialog()
     {

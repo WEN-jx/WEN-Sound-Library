@@ -67,6 +67,7 @@
                       ItemContainerStyle="{StaticResource DarkMenuItem}">
                     <MenuItem Header="菜单 ▾" Background="{StaticResource Panel}">
                         <MenuItem Header="新建音效库…" Command="{Binding AddLibraryCommand}" />
+                        <MenuItem Header="从 Sound Cleaner 导入…" Command="{Binding ImportSoundCleanerCommand}" />
                         <Separator />
                         <MenuItem Header="创建备份…" Command="{Binding CreateBackupCommand}" />
                         <MenuItem Header="恢复备份…" Command="{Binding RestoreBackupCommand}" />
@@ -78,7 +79,7 @@
                         <MenuItem Header="重新扫描当前音效库" Command="{Binding Nav.RescanCommand}" />
                         <MenuItem Header="在资源管理器中打开当前目录" Command="{Binding OpenCurrentFolderCommand}" />
                         <MenuItem Header="显示 / 隐藏详情面板" Command="{Binding ToggleDetailCollapseCommand}" InputGestureText="Ctrl+D" />
-                        <MenuItem Header="取消扫描" Command="{Binding CancelScanCommand}" />
+                        <MenuItem Header="取消当前扫描 / 导入" Command="{Binding CancelScanCommand}" />
                         <Separator />
                         <MenuItem Header="设置…" Command="{Binding SettingsCommand}" />
                         <MenuItem Header="关于本软件…" Command="{Binding AboutCommand}" />

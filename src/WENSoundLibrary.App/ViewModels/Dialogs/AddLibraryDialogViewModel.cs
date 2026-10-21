@@ -66,9 +66,10 @@ public sealed class AddLibraryDialogViewModel : ObservableObject
     private async void Confirm()
     {
         Error = string.Empty;
-        var result = await _host.LibraryService.AddLibraryAsync(
+        // 路径校验/卷探测/数据库写入都放到后台，避免外接盘或网络盘在确认瞬间卡住对话框。
+        var result = await Task.Run(() => _host.LibraryService.AddLibraryAsync(
             RootPath,
-            string.IsNullOrWhiteSpace(Name) ? null : Name);
+            string.IsNullOrWhiteSpace(Name) ? null : Name));
         if (result.IsSuccess)
         {
             Added = result.Value;

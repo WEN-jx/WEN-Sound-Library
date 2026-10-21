@@ -6,6 +6,7 @@ using WENSoundLibrary.Core.Audio;
 using WENSoundLibrary.Core.Backup;
 using WENSoundLibrary.Core.Common;
 using WENSoundLibrary.Core.Data;
+using WENSoundLibrary.Core.Import;
 using WENSoundLibrary.Core.Models;
 using WENSoundLibrary.Core.Organize;
 using WENSoundLibrary.Core.Platform;
@@ -75,6 +76,7 @@ public sealed class AppHost : IDisposable
     // ---- 服务 ----
     public LibraryService LibraryService { get; private set; } = null!;
     public ILibraryScanner Scanner { get; private set; } = null!;
+    public SoundCleanerImporter CleanerImporter { get; private set; } = null!;
     public IAudioSearchService Search { get; private set; } = null!;
     public IMetadataService Metadata { get; private set; } = null!;
     public IRenameEngine Rename { get; private set; } = null!;
@@ -117,6 +119,7 @@ public sealed class AppHost : IDisposable
 
         LibraryService = new LibraryService(Database);
         Scanner = new LibraryScanner(Database);
+        CleanerImporter = new SoundCleanerImporter(Database, Clock);
         Search = new AudioSearchService(Database, _log);
         Metadata = new MetadataService(Database, Clock, _log);
         Rename = new RenameEngine(Database, Clock, _log);
@@ -147,6 +150,7 @@ public sealed class AppHost : IDisposable
         Services.RegisterInstance(MetadataRepo);
         Services.RegisterInstance(LibraryService);
         Services.RegisterInstance(Scanner);
+        Services.RegisterInstance(CleanerImporter);
         Services.RegisterInstance(Search);
         Services.RegisterInstance(Metadata);
         Services.RegisterInstance(Rename);
