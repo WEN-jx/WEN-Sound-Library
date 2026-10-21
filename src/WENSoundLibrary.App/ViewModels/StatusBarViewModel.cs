@@ -150,8 +150,15 @@ public sealed class StatusBarViewModel : ObservableObject
     {
         try
         {
-            var pending = await _host.PlatformRepo.CountPendingAsync(System.Threading.CancellationToken.None);
-            var tasks = await _host.PlatformRepo.ListUnfinishedTasksAsync(100, System.Threading.CancellationToken.None);
+            // 状态栏每 4 秒刷新一次。数据库是全局单连接，后台扫描/导入可能在同一个连接上
+            // 执行长事务；如果这里在 UI 线程直接查询，扫描收尾重建 folders 时会把界面挂住。
+            // 因此查询放到线程池，UI 线程只接收结果并更新属性。
+            var (pending, tasks, state) = await Task.Run(async () =>
+            {
+                var p = await _host.PlatformRepo.CountPendingAsync(System.Threading.CancellationToken.None);
+                var t = await _host.PlatformRepo.ListUnfinishedTasksAsync(100, System.Threading.CancellationToken.None);
+                return (p, t, _host.Gateway.State);
+            });
             PendingOutbox = pending;
             var counts = new Dictionary<TaskProjectionStatus, int>();
             foreach (var task in tasks)
@@ -163,7 +170,7 @@ public sealed class StatusBarViewModel : ObservableObject
             TaskSummary = tasks.Count == 0
                 ? "无进行中任务"
                 : string.Join("，", counts.Select(kv => $"{WENSoundLibrary.Core.Platform.TaskStatusMapper.Describe(kv.Key)} {kv.Value}"));
-            PlatformStateText = DescribeState(_host.Gateway.State);
+            PlatformStateText = DescribeState(state);
             OnPropertyChanged(nameof(PlatformStateText));
         }
         catch (Exception ex)
