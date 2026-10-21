@@ -7,6 +7,7 @@ using WENSoundLibrary.Core.Backup;
 using WENSoundLibrary.Core.Common;
 using WENSoundLibrary.Core.Data;
 using WENSoundLibrary.Core.Models;
+using WENSoundLibrary.Core.Organize;
 using WENSoundLibrary.Core.Platform;
 using WENSoundLibrary.Core.Playback;
 using WENSoundLibrary.Core.Rename;
@@ -77,6 +78,7 @@ public sealed class AppHost : IDisposable
     public IAudioSearchService Search { get; private set; } = null!;
     public IMetadataService Metadata { get; private set; } = null!;
     public IRenameEngine Rename { get; private set; } = null!;
+    public LibraryOrganizer Organizer { get; private set; } = null!;
     public IBackupService Backup { get; private set; } = null!;
     public IPlaybackEngine Player { get; private set; } = null!;
     public IWaveformBuilder Waveforms { get; } = new WaveformBuilder();
@@ -118,6 +120,7 @@ public sealed class AppHost : IDisposable
         Search = new AudioSearchService(Database, _log);
         Metadata = new MetadataService(Database, Clock, _log);
         Rename = new RenameEngine(Database, Clock, _log);
+        Organizer = new LibraryOrganizer(Database, Metadata, LibraryService, Rename);
         Backup = new BackupService(Database, Clock);
         Player = new NAudioPlaybackEngine();
 
@@ -147,6 +150,7 @@ public sealed class AppHost : IDisposable
         Services.RegisterInstance(Search);
         Services.RegisterInstance(Metadata);
         Services.RegisterInstance(Rename);
+        Services.RegisterInstance(Organizer);
         Services.RegisterInstance(Backup);
         Services.RegisterInstance(Player);
         Services.RegisterInstance(Waveforms);

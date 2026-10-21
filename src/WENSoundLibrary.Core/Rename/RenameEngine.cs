@@ -49,7 +49,25 @@ public sealed class RenameEngine : IRenameEngine
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(rule);
+        return PreviewCore(inputs, rule, explicitNames: null);
+    }
 
+    public RenamePreview PreviewNamed(IReadOnlyList<RenameTarget> targets, bool changePhysicalFile)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        var inputs = targets.Select(t => new RenameInput(t.AudioFileId, string.Empty)).ToList();
+        var explicitNames = targets.ToDictionary(t => t.AudioFileId, t => t.NewBaseName, StringComparer.Ordinal);
+        return PreviewCore(
+            inputs,
+            new RenameRule("UCS", ChangePhysicalFile: changePhysicalFile),
+            explicitNames);
+    }
+
+    private RenamePreview PreviewCore(
+        IReadOnlyList<RenameInput> inputs,
+        RenameRule rule,
+        IReadOnlyDictionary<string, string>? explicitNames)
+    {
         var rows = _meta.GetRenameContextsAsync(inputs.Select(i => i.AudioFileId).ToArray(), CancellationToken.None)
             .GetAwaiter().GetResult();
         var byId = rows.ToDictionary(r => r.Id, StringComparer.Ordinal);
@@ -66,7 +84,9 @@ public sealed class RenameEngine : IRenameEngine
                 continue;
             }
 
-            var baseName = Render(rule, row, i);
+            var baseName = explicitNames is not null && explicitNames.TryGetValue(input.AudioFileId, out var explicitName)
+                ? explicitName
+                : Render(rule, row, i);
             if (!rule.ChangePhysicalFile)
             {
                 // 仅显示名：不含扩展名。
@@ -88,7 +108,7 @@ public sealed class RenameEngine : IRenameEngine
             }
 
             var newFileName = Sanitize(baseName, withExtension: true);
-            if (newFileName.Length == 0 || newFileName == "." )
+            if (newFileName.Length == 0 || newFileName == ".")
             {
                 conflicts.Add($"{row.FileName}：渲染结果为空");
                 continue;
@@ -113,7 +133,8 @@ public sealed class RenameEngine : IRenameEngine
         // 清单内重名：整组标记（含第一个），避免"先到先得"的隐蔽行为。
         var dupGroups = items
             .Where(x => x.IsPhysical)
-            .GroupBy(x => x.NewFileName, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(x => Path.Combine(Path.GetDirectoryName(x.NewPath ?? string.Empty) ?? string.Empty, x.NewFileName),
+                StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Count() > 1)
             .ToList();
         foreach (var group in dupGroups)
@@ -128,7 +149,7 @@ public sealed class RenameEngine : IRenameEngine
                 };
             }
 
-            conflicts.Add($"{group.Key}：清单内 {group.Count()} 项重名");
+            conflicts.Add($"{Path.GetFileName(group.Key)}：清单内 {group.Count()} 项重名");
         }
 
         if (items.Any(x => x.HasConflict))

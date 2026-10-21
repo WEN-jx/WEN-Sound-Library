@@ -117,6 +117,29 @@ public sealed class MetadataService : IMetadataService
         return new BatchEditResult(edits.Count, succeeded, failures);
     }
 
+    /// <summary>
+    /// 整批单事务写入：所有编辑要么全部成功，要么全部回滚（库整理的一次性分类写入）。
+    /// </summary>
+    public async Task<BatchEditResult> BatchEditAtomicAsync(IReadOnlyList<AudioFileFieldEdit> edits, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(edits);
+        if (edits.Count == 0)
+        {
+            return new BatchEditResult(0, 0, Array.Empty<BatchEditFailure>());
+        }
+
+        var startedAtMs = _clock.UtcNowMs();
+        var applied = await _meta.ApplyEditsAsync(edits, ct);
+        await WriteOperationLogAsync(
+            OperationKindMetadataEdit,
+            OperationStatusSuccess,
+            $"{{\"requested\":{edits.Count},\"succeeded\":{applied},\"mode\":\"atomic\"}}",
+            startedAtMs,
+            null,
+            ct);
+        return new BatchEditResult(edits.Count, applied, Array.Empty<BatchEditFailure>());
+    }
+
     public Task<IReadOnlyList<CategoryRecord>> ListCategoriesAsync(CancellationToken ct)
         => _meta.ListCategoriesAsync(ct);
 

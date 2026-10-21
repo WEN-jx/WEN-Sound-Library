@@ -51,6 +51,7 @@ public sealed class MainViewModel : ObservableObject
         AddLibraryCommand = new RelayCommand(OpenAddLibraryDialog);
         BatchEditCommand = new RelayCommand(OpenBatchEditDialog);
         RenameCommand = new RelayCommand(OpenRenameDialog);
+        OrganizeCommand = new RelayCommand(OpenOrganizeDialog);
         TaskCenterCommand = new RelayCommand(OpenTaskCenterDialog);
         SettingsCommand = new RelayCommand(OpenSettingsDialog);
         AboutCommand = new RelayCommand(OpenAboutDialog);
@@ -75,6 +76,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand AddLibraryCommand { get; }
     public RelayCommand BatchEditCommand { get; }
     public RelayCommand RenameCommand { get; }
+    public RelayCommand OrganizeCommand { get; }
     public RelayCommand TaskCenterCommand { get; }
     public RelayCommand SettingsCommand { get; }
     public RelayCommand AboutCommand { get; }
@@ -467,6 +469,38 @@ public sealed class MainViewModel : ObservableObject
         vm.Applied += (_, _) => dialog.DialogResult = true;
         dialog.ShowDialog();
         _ = ReloadListAsync();
+    }
+
+    /// <summary>
+    /// 打开“库整理与 UCS 命名”对话框：优先使用当前导航库；若当前在分类/全部文件，
+    /// 则从选中文件反查所属库。没有可用库时不猜测，直接提示。
+    /// </summary>
+    private async void OpenOrganizeDialog()
+    {
+        var libraryId = Nav.SelectedNode?.LibraryId;
+        if (string.IsNullOrWhiteSpace(libraryId))
+        {
+            var selection = CurrentSelection();
+            if (selection.Count > 0)
+            {
+                libraryId = await ResolveLibraryIdAsync(selection);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(libraryId))
+        {
+            Status.Show("请先在左侧选择一个音效库（或选中该库中的文件）再打开库整理。");
+            return;
+        }
+
+        var vm = new OrganizeDialogViewModel(_host, libraryId);
+        var dialog = new Views.Dialogs.OrganizeDialog
+        {
+            DataContext = vm,
+            Owner = System.Windows.Application.Current?.MainWindow,
+        };
+        dialog.ShowDialog();
+        await ReloadAllAsync();
     }
 
     private async Task<string?> ResolveLibraryIdAsync(IReadOnlyList<AudioRowItem> selection)

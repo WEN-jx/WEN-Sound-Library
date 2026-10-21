@@ -23,6 +23,12 @@ public interface IMetadataService
     Task SetDisplayNameAsync(string audioFileId, string? displayName, CancellationToken ct);
     Task<BatchEditResult> BatchEditAsync(IReadOnlyList<AudioFileFieldEdit> edits, CancellationToken ct);
 
+    /// <summary>
+    /// 整批单事务写入（用于库整理等确定性批量操作）：任一文件失败整批回滚。
+    /// 与 <see cref="BatchEditAsync"/> 的“逐文件独立、失败继续”语义不同，UI 必须在确认前说明。
+    /// </summary>
+    Task<BatchEditResult> BatchEditAtomicAsync(IReadOnlyList<AudioFileFieldEdit> edits, CancellationToken ct);
+
     // 分类管理（自定义分类，开发单 §3.5）
     Task<IReadOnlyList<CategoryRecord>> ListCategoriesAsync(CancellationToken ct);
     Task<string> CreateCategoryAsync(string name, string? ucsCatId, string? parentId, CancellationToken ct);

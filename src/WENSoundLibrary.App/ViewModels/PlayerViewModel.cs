@@ -458,6 +458,38 @@ public sealed class PlayerViewModel : ObservableObject
 
     public void BeginDrag() => _dragging = true;
 
+    /// <summary>
+    /// 点击定位（进度条/波形单击）：跳到指定秒数；<paramref name="playIfPaused"/> 为 true 时
+    /// 若当前不是播放中则立即从该位置播放，实现“点到哪就按到哪”。
+    /// </summary>
+    public void SeekTo(double seconds, bool playIfPaused = false)
+    {
+        if (!HasTrack || double.IsNaN(seconds) || double.IsInfinity(seconds))
+        {
+            return;
+        }
+
+        var target = Math.Clamp(seconds, 0d, Duration > 0 ? Duration : 0d);
+        try
+        {
+            _dragging = false;
+            Engine.Position = TimeSpan.FromSeconds(target);
+            _position = target;
+            OnPropertyChanged(nameof(Position));
+            PositionText = Converters.MsToTimeTextConverter.Format((long)(target * 1000));
+            OnPropertyChanged(nameof(PositionText));
+
+            if (playIfPaused && Engine.State != PlaybackState.Playing)
+            {
+                Engine.Play();
+            }
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "点击定位失败");
+        }
+    }
+
     public void EndDrag()
     {
         if (!_dragging)
@@ -490,6 +522,7 @@ public sealed class PlayerViewModel : ObservableObject
                 PlaybackState.Error => "错误",
                 _ => "已停止",
             };
+            OnPropertyChanged(nameof(StateText));
             CanPlayPause = state is not (PlaybackState.Loading or PlaybackState.Error);
             OnPropertyChanged(nameof(CanPlayPause));
         });

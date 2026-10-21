@@ -1,0 +1,189 @@
+<Window x:Class="WENSoundLibrary.App.Views.Dialogs.OrganizeDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="clr-namespace:WENSoundLibrary.App.Converters"
+        Title="库整理与 UCS 命名" Height="760" Width="1120"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
+    <Window.Resources>
+        <conv:InverseBoolConverter x:Key="InverseBool" />
+    </Window.Resources>
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="180" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="库整理：相似文件夹 + UCS 风格命名" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="扫描当前库的文件夹投影，找出同名/相似文件夹，推断分类并预览逐文件名称。预览零副作用；不会移动或重命名文件夹。"
+                       Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
+            <TextBlock Text="音效库" Style="{StaticResource DimText}" VerticalAlignment="Center" />
+            <ComboBox Width="420" Margin="8,0,0,0"
+                      ItemsSource="{Binding Libraries}"
+                      SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}"
+                      DisplayMemberPath="Name"
+                      IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
+            <Button Content="重新扫描分析" Command="{Binding AnalyzeCommand}" Padding="14,3" Margin="10,0,0,0" />
+            <TextBlock Text="UCS 分类为常用分类节选；未知分类回退到 MIS/SFX。" Style="{StaticResource FaintText}"
+                       VerticalAlignment="Center" Margin="12,0,0,0" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Text="{Binding SummaryText}" Foreground="{StaticResource TextDim}"
+                   TextWrapping="Wrap" Margin="0,8,0,0" />
+
+        <Border Grid.Row="3" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}"
+                BorderThickness="1" CornerRadius="3" Padding="10,8" Margin="0,8,0,0">
+            <StackPanel>
+                <WrapPanel>
+                    <CheckBox Content="同时写入 UCS 分类（会覆盖选中文件的现有分类）"
+                              IsChecked="{Binding ApplyCategories, Mode=TwoWay}" Margin="0,0,16,4" />
+                    <CheckBox Content="重命名文件（默认仅改显示名）"
+                              IsChecked="{Binding ApplyNaming, Mode=TwoWay}" Margin="0,0,16,4" />
+                    <CheckBox Content="物理重命名磁盘文件（谨慎）"
+                              IsChecked="{Binding ChangePhysicalFile, Mode=TwoWay}"
+                              Foreground="{StaticResource Warn}" Margin="0,0,16,4" />
+                    <CheckBox Content="更新音效库名称"
+                              IsChecked="{Binding ApplyLibraryName, Mode=TwoWay}" Margin="0,0,8,4" />
+                    <TextBox Width="300" Text="{Binding NewLibraryName, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding ApplyLibraryName}" />
+                </WrapPanel>
+                <TextBlock Text="只改文件名，不移动文件夹；物理重命名会改变外部项目引用的原路径，可用操作历史回退。"
+                           Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="4" Margin="0,10,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="相似 / 同名文件夹（仅建议，不移动文件夹）"
+                       Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
+            <ListView Grid.Row="1" ItemsSource="{Binding FolderGroups}" Background="Transparent"
+                      BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                      VirtualizingStackPanel.IsVirtualizing="True">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Width="50" Header="类型">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding SimilarText}" /></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="150" Header="建议名称">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding SuggestedName}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="130" Header="分类">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding CategoryLabel}" /></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="60" Header="文件">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding FileCount}" TextAlignment="Right" /></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="50" Header="目录">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding FolderCount}" TextAlignment="Right" /></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="290" Header="说明">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Reason}" Style="{StaticResource DimText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Paths}" /></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="360" Header="位置（悬停查看完整路径）">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Paths}" Style="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Paths}" /></DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+        </Grid>
+
+        <Grid Grid.Row="5" Margin="0,10,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="UCS 命名预览" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding ConflictText}" Foreground="{StaticResource Warn}"
+                       Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button Content="全选" Command="{Binding SelectAllCommand}" Padding="10,2" />
+                <Button Content="全不选" Command="{Binding SelectNoneCommand}" Padding="10,2" />
+            </StackPanel>
+        </Grid>
+
+        <ListView Grid.Row="6" ItemsSource="{Binding Rows}" Background="Transparent" BorderThickness="0"
+                  VirtualizingStackPanel.IsVirtualizing="True"
+                  VirtualizingStackPanel.VirtualizationMode="Recycling"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Width="36" Header="">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                          IsEnabled="{Binding CanSelect}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="260" Header="原名称">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate><TextBlock Text="{Binding OldName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OldName}" /></DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="390" Header="UCS 风格新名称">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate><TextBlock Text="{Binding NewName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding NewName}" /></DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="170" Header="文件夹">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate><TextBlock Text="{Binding FolderLabel}" Style="{StaticResource DimText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FolderLabel}" /></DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="120" Header="分类">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate><TextBlock Text="{Binding CategoryLabel}" Style="{StaticResource DimText}" /></DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="100" Header="状态">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate><TextBlock Text="{Binding Status}" Style="{StaticResource DimText}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <Grid Grid.Row="7" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="{Binding StatusText}" Foreground="{StaticResource Warn}"
+                       TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="关闭" IsCancel="True" Padding="16,3" />
+                <Button Content="应用所选" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}"
+                        Padding="18,3" Margin="8,0,0,0" IsDefault="True" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

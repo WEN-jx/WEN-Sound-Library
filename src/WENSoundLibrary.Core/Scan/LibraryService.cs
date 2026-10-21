@@ -133,6 +133,36 @@ public sealed class LibraryService
         return Result<SoundLibrary>.Ok(library);
     }
 
+    /// <summary>
+    /// 修改音效库显示名称（只改 libraries.name，不改磁盘目录、不移动任何音频素材）。
+    /// 这是“库命名”的安全落点；物理文件夹重命名不在本方法职责内。
+    /// </summary>
+    public async Task<Result<SoundLibrary>> RenameLibraryAsync(string libraryId, string newName, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(libraryId);
+        var trimmed = (newName ?? string.Empty).Trim();
+        if (trimmed.Length == 0)
+        {
+            return Result<SoundLibrary>.Fail("LIBRARY_NAME_EMPTY", "音效库名称不能为空。");
+        }
+
+        var library = await _libraries.GetByIdAsync(libraryId, ct);
+        if (library is null)
+        {
+            return Result<SoundLibrary>.Fail("LIBRARY_NOT_FOUND", $"音效库不存在：{libraryId}");
+        }
+
+        var updated = library with
+        {
+            Name = trimmed,
+            UpdatedAtMs = _clock.UtcNowMs(),
+        };
+        var changed = await _libraries.UpdateAsync(updated, ct);
+        return changed
+            ? Result<SoundLibrary>.Ok(updated)
+            : Result<SoundLibrary>.Fail("LIBRARY_RENAME_CONFLICT", $"音效库名称更新未生效：{libraryId}");
+    }
+
     /// <summary>移除音效库（is_removed=1）：不删文件、不删记录；重新添加同名根路径即可恢复。</summary>
     public async Task<Result> RemoveLibraryAsync(string libraryId, CancellationToken ct = default)
     {

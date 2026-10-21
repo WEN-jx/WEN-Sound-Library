@@ -280,6 +280,10 @@ public partial class MainWindow
                 _vm.BatchEditCommand.Execute(null);
                 e.Handled = true;
                 break;
+            case Key.R when Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift):
+                _vm.OrganizeCommand.Execute(null);
+                e.Handled = true;
+                break;
             case Key.R when Keyboard.Modifiers == ModifierKeys.Control:
                 _vm.RenameCommand.Execute(null);
                 e.Handled = true;

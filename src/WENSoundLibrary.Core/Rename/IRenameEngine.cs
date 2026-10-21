@@ -16,6 +16,12 @@ public sealed record RenameRule(
 
 public sealed record RenameInput(string AudioFileId, string CurrentFileName);
 
+/// <summary>
+/// 逐文件显式目标名（不含扩展名）。用于 UCS 命名等“每个文件名称都不同”的场景；
+/// 仍然复用 RenameEngine 的冲突检查、历史与回退能力。
+/// </summary>
+public sealed record RenameTarget(string AudioFileId, string NewBaseName);
+
 /// <summary>执行前预览（development order §3.6/§十：先预览、查冲突、确认后执行）。</summary>
 public sealed record RenamePreview(
     IReadOnlyList<RenamePlanItem> Items,
@@ -50,6 +56,10 @@ public sealed record RenameFailure(string AudioFileId, string NewFileName, strin
 public interface IRenameEngine
 {
     RenamePreview Preview(IReadOnlyList<RenameInput> inputs, RenameRule rule);
+
+    /// <summary>按逐文件目标名预览（UCS 命名等）；目标名不含扩展名。</summary>
+    RenamePreview PreviewNamed(IReadOnlyList<RenameTarget> targets, bool changePhysicalFile);
+
     Task<RenameOutcome> ExecuteAsync(RenamePlan plan, CancellationToken ct);
     Task<RenameOutcome> UndoBatchAsync(string batchId, CancellationToken ct);
 }
