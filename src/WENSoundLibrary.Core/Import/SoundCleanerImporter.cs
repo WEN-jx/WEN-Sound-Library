@@ -51,6 +51,12 @@ public sealed record SoundCleanerImportReport(
 /// - 已存在的 audio_files.path 一律跳过，不覆盖用户已有记录/显示名/分类；
 /// - 文件夹投影按导入目标库的全部记录重建，保证左侧导航可用。
 /// </summary>
+/// <remarks>
+/// 技术债：这是 Library 对 Sound Cleaner SQLite 的只读直连，属于 1.0.x 的兼容桥。
+/// 按 Platform《Step5 Library Integration Spec》§6，Library 不得直接调用 Cleaner 接口，
+/// 也不得读写其数据库；待 Platform 的 CreateTask / TaskCompleted 资产登记链路可用后，
+/// 应删除本导入器，改由 Platform 承接。短期保留时必须保持只读、不写入源库、不移动素材。
+/// </remarks>
 public sealed class SoundCleanerImporter
 {
     private const int BatchSize = 500;

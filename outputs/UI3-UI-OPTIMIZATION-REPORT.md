@@ -256,3 +256,17 @@
 - 自动化脚本：`E:\Temp\ui3\ui107-context-menu.ps1`
 - 最终结果：**ALL CHECKS PASSED**（详见《UI3 测试报告》同名章节）
 - 测试数据：`E:\Temp\ui3\StartupScanTest`（隔离副本，3 库、17,059 文件）；未写入正式库，未移动素材。
+
+### 5. 技术债记录：Cleaner 只读直连
+
+- 入口：顶部工具栏「菜单 ▾」→ 第二项「从 Sound Cleaner 导入…」。
+- 现状：`SoundCleanerImporter` 以 `SqliteOpenMode.ReadOnly` + `PRAGMA query_only=ON` 只读打开
+  `E:\WEN Sound Cleaner Data\Database\wensoundcleaner.db`，只复制当前库不存在的 `path`，
+  不写入源库、不覆盖用户已有记录。
+- 规范冲突：Platform《Step5 Library Integration Spec》§6 明确要求 Library 不直接调用 Cleaner、
+  也不读写其数据库；当前只读直连仍属于同一类直连，只是把风险降到“只读”。
+- 处理：本轮不扩大范围，先保留兼容导入并在代码注释中标注技术债；下一阶段改为
+  Library → Platform `CreateTask`（如 `ImportFromCleaner`）→ Cleaner 执行 / 登记资产 →
+  Library 通过 Platform 任务事件与资产登记导入，`correlationId` 贯通；
+  Platform 不可用时本地功能不受影响，导入入口应明确提示。
+- 目标：Platform 链路验收后删除 `SoundCleanerImporter` 的直连代码，Library 只认 Platform。
