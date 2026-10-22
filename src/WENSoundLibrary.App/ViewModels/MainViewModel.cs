@@ -43,6 +43,10 @@ public sealed class MainViewModel : ObservableObject
         List.SelectionChanged += OnSelectedChanged;
         List.ShowDetailRequested += OnShowDetailRequested;
         List.OpenInExplorerFailed += (_, message) => Status.Show(message);
+        // 右键菜单：停止试听 / 重命名 / 编辑标签分类（复用既有对话框与当前选择）
+        List.StopPlaybackRequested += (_, _) => Player.StopCommand.Execute(null);
+        List.RenameRequested += (_, _) => OpenRenameDialog();
+        List.BatchEditRequested += (_, _) => OpenBatchEditDialog();
         Player.StatusMessage += (_, message) => Status.Show(message);
         host.PlatformStateChanged += OnPlatformStateChanged;
         host.PlatformNotice += OnPlatformNotice;

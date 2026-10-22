@@ -47,13 +47,69 @@
                     </Style>
                 </ListView.ItemContainerStyle>
                 <ListView.ContextMenu>
+                    <!--
+                        素材右键菜单（参考 Soundminer / Soundly 的常用操作习惯）：
+                        试听与播放控制、收藏、在资源管理器中定位、交给系统打开/属性、
+                        复制（路径 / 文件名 / 文件本身）、重命名、标签分类、详情。
+                        破坏性操作（删除文件、移动到别处）不放进菜单：本项目坚持“不擅自动用户素材”。
+                        命令统一绑定到列表 VM；多选时作用于全部已选行。
+                    -->
                     <ContextMenu>
-                        <MenuItem Header="试听" Command="{Binding PlacementTarget.DataContext.AuditionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ListView}}" />
-                        <MenuItem Header="收藏切换（F）" Command="{Binding PlacementTarget.DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ListView}}" />
+                        <MenuItem Header="试听（播放）"
+                                  Command="{Binding PlacementTarget.DataContext.AuditionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="停止播放"
+                                  Command="{Binding PlacementTarget.DataContext.StopPlaybackCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                         <Separator />
-                        <MenuItem Header="打开所在文件夹" Command="{Binding PlacementTarget.DataContext.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ListView}}" />
-                        <MenuItem Header="复制文件路径" Command="{Binding PlacementTarget.DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ListView}}" />
-                        <MenuItem Header="查看详细信息" Command="{Binding PlacementTarget.DataContext.ShowDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ListView}}" />
+                        <MenuItem Command="{Binding PlacementTarget.DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  InputGestureText="F">
+                            <MenuItem.Style>
+                                <Style TargetType="MenuItem" BasedOn="{StaticResource DarkMenuItem}">
+                                    <Setter Property="Header" Value="加入收藏" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding PlacementTarget.SelectedItem.Favorite, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Value="True">
+                                            <Setter Property="Header" Value="取消收藏" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </MenuItem.Style>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="打开所在文件夹"
+                                  Command="{Binding PlacementTarget.DataContext.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="用默认程序打开"
+                                  Command="{Binding PlacementTarget.DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="打开方式…"
+                                  Command="{Binding PlacementTarget.DataContext.OpenWithCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="文件属性…"
+                                  Command="{Binding PlacementTarget.DataContext.ShowPropertiesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <Separator />
+                        <MenuItem Header="复制">
+                            <MenuItem Header="复制完整路径"
+                                      Command="{Binding PlacementTarget.DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            <MenuItem Header="复制文件名"
+                                      Command="{Binding PlacementTarget.DataContext.CopyFileNameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            <MenuItem Header="复制文件（可粘贴到资源管理器 / DAW）"
+                                      Command="{Binding PlacementTarget.DataContext.CopyFileCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="重命名…" InputGestureText="Ctrl+R"
+                                  Command="{Binding PlacementTarget.DataContext.RequestRenameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="编辑标签 / 分类…" InputGestureText="Ctrl+E"
+                                  Command="{Binding PlacementTarget.DataContext.RequestBatchEditCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="查看详细信息"
+                                  Command="{Binding PlacementTarget.DataContext.ShowDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                     </ContextMenu>
                 </ListView.ContextMenu>
                 <ListView.View>

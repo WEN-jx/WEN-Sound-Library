@@ -101,10 +101,18 @@ public sealed class FileListViewModel : ObservableObject
             }
         };
         AuditionCommand = new RelayCommand<AudioRowItem>(Audition);
+        StopPlaybackCommand = new RelayCommand(() => StopPlaybackRequested?.Invoke(this, EventArgs.Empty));
         ToggleFavoriteCommand = new RelayCommand<AudioRowItem>(row => _ = ToggleFavoriteAsync(row));
         CopyPathCommand = new RelayCommand<AudioRowItem>(CopyPath);
+        CopyFileNameCommand = new RelayCommand<AudioRowItem>(CopyFileName);
+        CopyFileCommand = new RelayCommand<AudioRowItem>(CopyFiles);
         OpenInExplorerCommand = new RelayCommand<AudioRowItem>(OpenInExplorer);
+        OpenFileCommand = new RelayCommand<AudioRowItem>(row => ShellOpen(row, null));
+        OpenWithCommand = new RelayCommand<AudioRowItem>(row => ShellOpen(row, "openas"));
+        ShowPropertiesCommand = new RelayCommand<AudioRowItem>(row => ShellOpen(row, "properties"));
         ShowDetailCommand = new RelayCommand<AudioRowItem>(ShowDetail);
+        RequestRenameCommand = new RelayCommand<AudioRowItem>(_ => RenameRequested?.Invoke(this, EventArgs.Empty));
+        RequestBatchEditCommand = new RelayCommand<AudioRowItem>(_ => BatchEditRequested?.Invoke(this, EventArgs.Empty));
         LoadMoreCommand = new RelayCommand(LoadMoreAsync, () => _nextCursor is not null && !_loading);
     }
 
@@ -144,11 +152,34 @@ public sealed class FileListViewModel : ObservableObject
     }
 
     public RelayCommand<AudioRowItem> AuditionCommand { get; }
+
+    /// <summary>停止试听（右键菜单）。实际停止由 MainViewModel 转发给播放器。</summary>
+    public RelayCommand StopPlaybackCommand { get; }
     public RelayCommand<AudioRowItem> ToggleFavoriteCommand { get; }
     public RelayCommand<AudioRowItem> CopyPathCommand { get; }
+    public RelayCommand<AudioRowItem> CopyFileNameCommand { get; }
+    public RelayCommand<AudioRowItem> CopyFileCommand { get; }
     public RelayCommand<AudioRowItem> OpenInExplorerCommand { get; }
+    public RelayCommand<AudioRowItem> OpenFileCommand { get; }
+    public RelayCommand<AudioRowItem> OpenWithCommand { get; }
+    public RelayCommand<AudioRowItem> ShowPropertiesCommand { get; }
     public RelayCommand<AudioRowItem> ShowDetailCommand { get; }
+
+    /// <summary>右键“重命名…”：由 MainViewModel 打开重命名对话框（复用当前选择）。</summary>
+    public RelayCommand<AudioRowItem> RequestRenameCommand { get; }
+
+    /// <summary>右键“编辑标签 / 分类…”：由 MainViewModel 打开批量编辑对话框。</summary>
+    public RelayCommand<AudioRowItem> RequestBatchEditCommand { get; }
     public RelayCommand LoadMoreCommand { get; }
+
+    /// <summary>请求停止试听。</summary>
+    public event EventHandler? StopPlaybackRequested;
+
+    /// <summary>请求打开重命名对话框。</summary>
+    public event EventHandler? RenameRequested;
+
+    /// <summary>请求打开批量编辑对话框。</summary>
+    public event EventHandler? BatchEditRequested;
 
     // ---- 空状态（§11：无库 / 无结果 / 加载中必须有明确引导，不留空白列表）----
     private bool _emptyNoLibrary;
@@ -339,31 +370,79 @@ public sealed class FileListViewModel : ObservableObject
         }
     }
 
-    private void CopyPath(AudioRowItem? row)
+    /// <summary>
+    /// 右键命令的作用目标：多选时作用于全部已选行，单选时作用于右键点中的行。
+    /// 避免“只处理右键那一行”在多选场景下丢失其他文件。
+    /// </summary>
+    private IReadOnlyList<AudioRowItem> TargetsOf(AudioRowItem? row)
     {
-        if (row is null)
+        if (SelectedItems.Count > 0)
+        {
+            return SelectedItems.ToList();
+        }
+
+        return row is not null ? [row] : SelectedOrEmpty().ToList();
+    }
+
+    private void CopyPath(AudioRowItem? row) => CopyText(TargetsOf(row).Select(r => r.Path), "复制路径失败");
+
+    private void CopyFileName(AudioRowItem? row) => CopyText(TargetsOf(row).Select(r => r.FileName), "复制文件名失败");
+
+    private void CopyText(IEnumerable<string> values, string errorLabel)
+    {
+        var text = string.Join(Environment.NewLine, values.Where(v => !string.IsNullOrWhiteSpace(v)));
+        if (text.Length == 0)
         {
             return;
         }
 
         try
         {
-            System.Windows.Clipboard.SetText(row.Path);
+            System.Windows.Clipboard.SetText(text);
         }
         catch (Exception ex)
         {
-            AppReports.Report(ex, "复制路径失败");
+            AppReports.Report(ex, errorLabel);
+        }
+    }
+
+    /// <summary>把选中的真实文件放进剪贴板（可粘贴到资源管理器/DAW）。</summary>
+    private void CopyFiles(AudioRowItem? row)
+    {
+        var files = TargetsOf(row)
+            .Select(r => r.Path)
+            .Where(p => !string.IsNullOrWhiteSpace(p) && System.IO.File.Exists(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (files.Count == 0)
+        {
+            OpenInExplorerFailed?.Invoke(this, "文件不存在，无法复制。");
+            return;
+        }
+
+        try
+        {
+            var collection = new System.Collections.Specialized.StringCollection();
+            collection.AddRange(files.ToArray());
+            System.Windows.Clipboard.SetFileDropList(collection);
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "复制文件失败");
         }
     }
 
     private void OpenInExplorer(AudioRowItem? row)
     {
-        if (row is null)
+        var target = TargetsOf(row).FirstOrDefault();
+        if (target is null)
         {
             return;
         }
 
-        var directory = System.IO.Path.GetDirectoryName(row.Path);
+        var path = target.Path;
+        var directory = System.IO.Path.GetDirectoryName(path);
         if (string.IsNullOrEmpty(directory) || !System.IO.Directory.Exists(directory))
         {
             OpenInExplorerFailed?.Invoke(this, $"文件所在目录不存在：{directory}");
@@ -372,7 +451,7 @@ public sealed class FileListViewModel : ObservableObject
 
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{row.Path}\"")
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{path}\"")
             {
                 UseShellExecute = true,
             });
@@ -381,6 +460,41 @@ public sealed class FileListViewModel : ObservableObject
         {
             AppReports.Report(ex, "打开资源管理器失败");
             OpenInExplorerFailed?.Invoke(this, $"打开资源管理器失败：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 交给 Windows Shell：默认程序打开 / “打开方式…” / 文件属性。
+    /// verb 为 null 时用默认程序；"openas" 弹出“打开方式”；"properties" 弹出文件属性对话框。
+    /// </summary>
+    private void ShellOpen(AudioRowItem? row, string? verb)
+    {
+        var target = TargetsOf(row).FirstOrDefault();
+        if (target is null)
+        {
+            return;
+        }
+
+        if (!System.IO.File.Exists(target.Path))
+        {
+            OpenInExplorerFailed?.Invoke(this, $"文件不存在：{target.Path}");
+            return;
+        }
+
+        try
+        {
+            var startInfo = new System.Diagnostics.ProcessStartInfo(target.Path) { UseShellExecute = true };
+            if (!string.IsNullOrEmpty(verb))
+            {
+                startInfo.Verb = verb;
+            }
+
+            System.Diagnostics.Process.Start(startInfo);
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "打开文件失败");
+            OpenInExplorerFailed?.Invoke(this, $"打开文件失败：{ex.Message}");
         }
     }
 

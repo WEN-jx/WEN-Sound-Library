@@ -287,7 +287,14 @@ public partial class FileListView
         var row = FindAncestor<ListViewItem>(source);
         if (row?.DataContext is AudioRowItem item && Vm is not null)
         {
-            row.IsSelected = true;
+            // 右键落在未选中行：按专业素材工具的习惯，先清空旧选择，只选这一行；
+            // 右键落在已选中行：保留多选，命令作用于全部已选文件。
+            if (!row.IsSelected)
+            {
+                FileList.UnselectAll();
+                row.IsSelected = true;
+            }
+
             Vm.SyncSelection(FileList.SelectedItems.Cast<AudioRowItem>());
             Vm.SelectedItem = item;
         }

@@ -683,7 +683,36 @@
         <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="HasDropShadow" Value="False" />
-        <Setter Property="ItemContainerStyle" Value="{DynamicResource DarkMenuItem}" />
+        <!--
+            这里不能设置 ItemContainerStyle=DarkMenuItem：
+            ContextMenu 里既可能是 MenuItem，也可能是 Separator，而带 TargetType="MenuItem"
+            的样式套到 Separator 上会抛 InvalidOperationException，菜单整个打不开。
+            弹层里的 MenuItem 由 App 资源中的隐式 MenuItem 样式（BasedOn DarkMenuItem）接管。
+
+            同时必须换掉系统默认 ContextMenu 模板：Aero2 模板左侧带一条 28px 的
+            “图标栏”矩形（浅色），而本项目的深色 MenuItem 模板不预留这 28px，
+            于是图标栏会盖住每项最左侧 1~2 个汉字。自定义模板只保留边框 + 滚动区。
+        -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border x:Name="ContextMenuBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{StaticResource RadiusMd}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ScrollViewer x:Name="ContextMenuScrollViewer"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      SnapsToDevicePixels="True">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                        </ScrollViewer>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- ================================================================================

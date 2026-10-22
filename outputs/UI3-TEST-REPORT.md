@@ -179,3 +179,53 @@ WENSoundLibrary.App.exe --smoke --data-root=E:\Temp\ui2\smoke-ui3     # SMOKE OK
 - 真实 Sound Cleaner 源库 537k 全量导入耗时以控制台导入器实测为准；界面导入走同一导入器。
 - 部署验证完成后已把桌面测试库恢复为部署前原状；未写入正式库，未移动音频素材，
   未提交 / 清理用户既有 WIP（`outputs/V1-UI-MANUAL-ACCEPTANCE.md` 与 `outputs/d*.png`）。
+
+## 九、素材右键菜单复测（2026-10-22）
+
+- 被测范围：素材列表右键菜单（分组、多选、复制、收藏、试听 / 停止、重命名 / 批量编辑入口）。
+- Release 构建：**0 警告 / 0 错误**。
+- `WENSoundLibrary.Core.Tests`：**185 通过 / 0 失败 / 0 跳过**。
+- `WENSoundLibrary.Integration.Tests`：**46 通过 / 0 失败 / 0 跳过**。
+- 合计：**231 全绿**。
+
+### 1. 真实运行 / UIA 全量验证
+
+| 检查 | 结果 |
+|------|------|
+| 右键菜单可打开，主菜单 11 项 | 通过 |
+| “复制”子菜单 3 项 | 通过 |
+| 复制完整路径（单行） | 通过，剪贴板路径存在 |
+| 复制文件名（单行） | 通过，文件名与路径叶子一致 |
+| 复制文件（FileDrop） | 通过，剪贴板 1 个文件且存在 |
+| 收藏动态标题 | 通过，“加入收藏” → “取消收藏”，测试后已还原 |
+| 试听（播放） | 通过，播放器状态“播放中” |
+| 停止播放 | 通过，播放器状态“已停止” |
+| 重命名入口 | 通过，真实“批量重命名”对话框打开；未执行重命名 |
+| 编辑标签 / 分类入口 | 通过，真实“批量编辑”对话框打开；未执行修改 |
+| 多选复制完整路径 | 通过，剪贴板 2 条路径且均存在 |
+| 状态栏“UI 异常” | 未出现 |
+| 最终结果 | **ALL CHECKS PASSED** |
+
+### 2. 回归测试
+
+| 套件 | 结果 |
+|------|------|
+| `WENSoundLibrary.Core.Tests` | 185 通过 / 0 失败 / 0 跳过 |
+| `WENSoundLibrary.Integration.Tests` | 46 通过 / 0 失败 / 0 跳过 |
+| 合计 | **231 全绿** |
+
+### 3. 截图
+
+| 文件 | 内容 |
+|------|------|
+| `E:\Temp\ui3\ui107\ctx-menu-main.png` | 主菜单（11 项） |
+| `E:\Temp\ui3\ui107\ctx-menu-copy.png` | 复制子菜单（3 项） |
+| `E:\Temp\ui3\ui107\ctx-menu-favorite.png` | 收藏后动态标题“取消收藏” |
+| `E:\Temp\ui3\ui107\ctx-menu-multiselect.png` | 多选 2 行 + 右键菜单 |
+
+### 4. 说明
+
+- 测试脚本：`E:\Temp\ui3\ui107-context-menu.ps1`；完整日志：`E:\Temp\ui3\ui107\ui107-final-run.log`。
+- 测试数据为隔离副本，未写入正式库；收藏状态测试后已还原；重命名 / 批量编辑只打开对话框并取消，未改动任何文件。
+- 本轮没有封版、没有创建正式 Release、没有覆盖既有安装、没有重建 / 安装 MSI。
+- 未提交 / 清理用户既有 WIP（`outputs/V1-UI-MANUAL-ACCEPTANCE.md` 与 `outputs/d*.png`）。

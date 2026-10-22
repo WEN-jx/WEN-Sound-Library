@@ -206,3 +206,53 @@
 - 未封版、未创建正式 Release、未覆盖或卸载既有安装版、未重建 / 安装 MSI；
 - 未写入正式库 `E:\WEN Sound Library Data`，未写入或损坏 Sound Cleaner 数据库，未移动用户音频素材；
 - 未提交、未清理用户既有 WIP（`outputs/V1-UI-MANUAL-ACCEPTANCE.md` 与 `outputs/d*.png`）。
+
+## 七、素材右键菜单（2026-10-22）
+
+> 参考 Soundminer / Soundly 等专业素材工具的常用操作，但坚持“不删除、不移动用户素材”：菜单里不提供删除文件、移动到别处等破坏性动作。
+
+### 1. 菜单结构（11 个顶层项 + 复制子菜单 3 项）
+
+| 分组 | 菜单项 | 行为 |
+|------|--------|------|
+| 试听 | 试听（播放） | 从右键主行开始试听 |
+| | 停止播放 | 停止当前试听，保留选中行 |
+| 收藏 | 加入收藏 / 取消收藏（动态标题） | 按当前行收藏状态切换；重新打开菜单即显示正确标题 |
+| 系统 | 打开所在文件夹 | Explorer `/select` 定位到文件 |
+| | 用默认程序打开 | 交给 Windows 默认关联程序 |
+| | 打开方式… | 调起系统“打开方式” |
+| | 文件属性… | 调起系统文件属性对话框 |
+| 复制 | 复制完整路径 | 多选时每行一条，按行拼接 |
+| | 复制文件名 | 多选时每行一条 |
+| | 复制文件（可粘贴到资源管理器 / DAW） | 写入 FileDropList，可直接粘贴为文件 |
+| 编辑 | 重命名… | 复用既有“批量重命名”对话框，不直接改文件 |
+| | 编辑标签 / 分类… | 复用既有“批量编辑”对话框 |
+| 信息 | 查看详细信息 | 打开右侧详情并定位当前行 |
+
+### 2. 多选与右键选择规则
+
+- 右键落在**未选中行**：先清空旧选择，只选这一行，避免误把旧选择一起复制 / 操作。
+- 右键落在**已选中行**：保留多选，复制类命令作用于全部已选行。
+- 打开文件夹 / 默认程序 / 打开方式 / 属性：以右键主行为准，避免一次弹出多个窗口。
+- 菜单中不加入删除文件、移动文件等破坏性命令；重命名 / 标签修改都必须进入既有确认对话框。
+
+### 3. 本轮修掉的三个真实缺陷
+
+| # | 现象 | 原因 | 处理 |
+|---|------|------|------|
+| 1 | 右键菜单完全打不开，状态栏出现“UI 异常：Object reference not set…” | `ContextMenu.ItemContainerStyle` 被设置为 `TargetType=MenuItem` 的 `DarkMenuItem`，菜单里的 `Separator` 也被套用该样式，WPF 抛 `InvalidOperationException` | 从 `ContextMenu` 样式移除 `ItemContainerStyle`；顶层项走 App 资源里的隐式 `MenuItem` 样式，子菜单仍由 `DarkMenuItem.ItemContainerStyle` 保证深色 |
+| 2 | 菜单文字最左侧 1~2 个汉字被一条浅色竖条盖住 | Aero2 默认 `ContextMenu` 模板左侧带 28px“图标栏”矩形，本项目的深色 `MenuItem` 模板不预留这 28px | 为 `ContextMenu` 增加自定义模板：只保留 `Border` + `ScrollViewer` + `ItemsPresenter`，去掉系统图标栏 |
+| 3 | 试听、收藏、查看详情、重命名等命令“点了没反应”；复制路径却正常 | `CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=ListView}}"` 在 ContextMenu 的独立 Popup 视觉树里找不到 ListView，参数为 null；复制命令内部退回 `SelectedItems`，所以看起来正常 | 统一改为 `{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}` |
+
+### 4. 真实运行证据
+
+| 截图 | 内容 |
+|------|------|
+| `E:\Temp\ui3\ui107\ctx-menu-main.png` | 主菜单 11 项，文字完整，深色弹层 |
+| `E:\Temp\ui3\ui107\ctx-menu-copy.png` | “复制”子菜单 3 项 |
+| `E:\Temp\ui3\ui107\ctx-menu-favorite.png` | 收藏后标题变为“取消收藏” |
+| `E:\Temp\ui3\ui107\ctx-menu-multiselect.png` | 两行选中时菜单仍可用，复制作用于 2 行 |
+
+- 自动化脚本：`E:\Temp\ui3\ui107-context-menu.ps1`
+- 最终结果：**ALL CHECKS PASSED**（详见《UI3 测试报告》同名章节）
+- 测试数据：`E:\Temp\ui3\StartupScanTest`（隔离副本，3 库、17,059 文件）；未写入正式库，未移动素材。
