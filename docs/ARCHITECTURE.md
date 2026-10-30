@@ -169,14 +169,16 @@ user metadata id ≠ physical path. Different physical copies of identical conte
 **never** merged; equality of content only creates a *hint* (same Content ID), and only
 after `AssetHashUpdated(status=Computed)`.
 
-## 7. Platform 1.0 integration summary (details in PLATFORM_INTEGRATION.md)
+## 7. Platform integration summary (protocol 1.2; details in PLATFORM_INTEGRATION.md)
 
 - Identity: `ApplicationId = "wen.sound-library"`, `Kind = SoundLibrary`,
   `Capabilities = [Scan, Hash, Search, Preview, Tag, AssetManagement, ImportPlace]`.
 - Connect: SDK `ConnectAsync` registers + checks compatibility. Failure ⇒ `Unavailable`
   and Library keeps working locally (Step5 §7 degradation check).
 - New files: background `PlatformSyncService` tries `SearchAssets(fileName)` → adopt
-  `platform_asset_id`, else `CreateAsset` (locations + contentHash + library refs).
+  `platform_asset_id`, else `CreateAsset` (locations + contentHash + library refs), then
+  `BindAssetFile` so the asset also has a platform-side **file identity** other apps can
+  resolve by path (ADR-012).
   All online operations are queued through an **outbox** with idempotency keys; retried
   with backoff; replay-safe.
 - User edits: write local DB first (authoritative), then queue `UpdateMetadata` with
