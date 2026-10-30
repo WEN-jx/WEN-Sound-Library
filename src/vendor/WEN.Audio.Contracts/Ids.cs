@@ -138,6 +138,118 @@ public readonly record struct ContentId : IEquatable<ContentId>
     public override int GetHashCode() => Value.GetHashCode(StringComparison.Ordinal);
 }
 
+/// <summary>
+/// 物理文件身份（ADR-012）。一个 Asset 可以对应多个 FileId（同一内容的多个物理副本），
+/// 文件移动或重命名时 FileId 保持不变——这是"重命名后不产生新资产"的关键锚点。
+/// UUIDv7 字符串表示，不依赖路径、文件名或磁盘。
+/// </summary>
+public readonly record struct FileId : IEquatable<FileId>
+{
+    public const string Prefix = "file";
+
+    public string Value { get; }
+
+    private FileId(string value) => Value = value;
+
+    public static FileId New() => new(Guid.CreateVersion7().ToString("D"));
+
+    public static FileId Parse(string value)
+    {
+        if (!TryParse(value, out var id))
+        {
+            throw new FormatException($"Invalid FileId: '{value}'.");
+        }
+
+        return id;
+    }
+
+    public static bool TryParse(string? value, out FileId id)
+    {
+        id = default;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.StartsWith(Prefix + ":", StringComparison.Ordinal))
+        {
+            trimmed = trimmed[(Prefix.Length + 1)..];
+        }
+
+        if (!Guid.TryParseExact(trimmed, "D", out var guid) || guid == Guid.Empty)
+        {
+            return false;
+        }
+
+        id = new FileId(guid.ToString("D"));
+        return true;
+    }
+
+    public string ToPrefixedString() => $"{Prefix}:{Value}";
+
+    public override string ToString() => Value;
+
+    public bool Equals(FileId other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
+    public override int GetHashCode() => Value.GetHashCode(StringComparison.Ordinal);
+}
+
+/// <summary>
+/// 文件位置身份（ADR-012）。一次"某个文件处于某条路径"的事实就是一个 LocationId。
+/// 文件迁移后产生新的 LocationId，旧位置保留为历史行，因此"当前位置"与"曾经在哪"可区分。
+/// 路径本身不是身份——同名路径换了文件，LocationId 不应复用。
+/// </summary>
+public readonly record struct LocationId : IEquatable<LocationId>
+{
+    public const string Prefix = "loc";
+
+    public string Value { get; }
+
+    private LocationId(string value) => Value = value;
+
+    public static LocationId New() => new(Guid.CreateVersion7().ToString("D"));
+
+    public static LocationId Parse(string value)
+    {
+        if (!TryParse(value, out var id))
+        {
+            throw new FormatException($"Invalid LocationId: '{value}'.");
+        }
+
+        return id;
+    }
+
+    public static bool TryParse(string? value, out LocationId id)
+    {
+        id = default;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.StartsWith(Prefix + ":", StringComparison.Ordinal))
+        {
+            trimmed = trimmed[(Prefix.Length + 1)..];
+        }
+
+        if (!Guid.TryParseExact(trimmed, "D", out var guid) || guid == Guid.Empty)
+        {
+            return false;
+        }
+
+        id = new LocationId(guid.ToString("D"));
+        return true;
+    }
+
+    public string ToPrefixedString() => $"{Prefix}:{Value}";
+
+    public override string ToString() => Value;
+
+    public bool Equals(LocationId other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
+    public override int GetHashCode() => Value.GetHashCode(StringComparison.Ordinal);
+}
+
 /// <summary>一次实际操作的身份（可能跨多个资产）。</summary>
 public readonly record struct OperationId
 {

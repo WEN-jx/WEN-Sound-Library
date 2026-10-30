@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace WEN.Audio.Contracts;
 
@@ -12,6 +13,19 @@ public sealed record EventEnvelope
     public required string EventId { get; init; }
 
     public required EventType EventType { get; init; }
+
+    /// <summary>v1.1 通用事件的域；资产事件可留空（由 AssetId 语义隐含）。</summary>
+    public string? Domain { get; init; }
+
+    /// <summary>v1.1 通用事件名（如 audio-bus.device-added）；强类型 EventType 事件可留空。</summary>
+    public string? EventName { get; init; }
+
+    /// <summary>事件主体引用；v1.1 通用事件使用，资产事件可继续使用 AssetId。</summary>
+    public PlatformObjectRef? Subject { get; init; }
+
+    /// <summary>其他相关对象引用。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public IReadOnlyList<PlatformObjectRef>? Objects { get; init; }
 
     /// <summary>Payload 的 Schema 版本（如 "1.0"），与协议版本分离（ADR-010）。</summary>
     public string SchemaVersion { get; init; } = SchemaVersions.EventSchema;
@@ -147,6 +161,11 @@ public sealed record TaskCreatedPayload
     public required TaskType Type { get; init; }
     public required string TargetApplicationId { get; init; }
     public IReadOnlyList<AssetId> InputAssets { get; init; } = [];
+
+    /// <summary>v1.1 通用任务域/任务名/对象引用。</summary>
+    public string? Domain { get; init; }
+    public string? TaskName { get; init; }
+    public IReadOnlyList<PlatformObjectRef> InputObjects { get; init; } = [];
 }
 
 public sealed record TaskAcceptedPayload
@@ -187,4 +206,24 @@ public sealed record FolderChangedPayload
     public required string ChangeKind { get; init; }
     public string? Path { get; init; }
     public string? LibraryId { get; init; }
+}
+
+/// <summary>
+/// 一次事件投递失败记录（ADR-014）。事件本体已在 events 日志中持久化，
+/// 这里只记录"这个应用没收到"，供应用重连后对账，不代表事件丢失。
+/// </summary>
+public sealed record EventDeliveryFailure
+{
+    public required string EventId { get; init; }
+
+    public required string ApplicationId { get; init; }
+
+    /// <summary>已尝试次数（含重试）。</summary>
+    public required int Attempts { get; init; }
+
+    public required string LastError { get; init; }
+
+    public required DateTimeOffset FirstFailedAt { get; init; }
+
+    public required DateTimeOffset LastFailedAt { get; init; }
 }

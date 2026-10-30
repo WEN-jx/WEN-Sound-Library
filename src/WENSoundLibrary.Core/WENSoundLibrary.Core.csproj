@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     WENSoundLibrary.Core：无 UI 依赖的核心库（扫描/探测/检索/元数据/重命名/播放引擎/Platform 适配）。
-    引用 Platform 1.0 官方 SDK（本仓库内嵌副本）。
+    引用 Platform 官方 SDK（本仓库内嵌副本，当前协议 1.2，见 src/vendor/NOTICE.md）。
   -->
   <PropertyGroup>
     <RootNamespace>WENSoundLibrary.Core</RootNamespace>

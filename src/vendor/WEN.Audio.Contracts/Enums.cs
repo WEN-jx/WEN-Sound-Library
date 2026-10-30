@@ -63,6 +63,25 @@ public enum LocationState
     OfflineVolume = 2,
 }
 
+/// <summary>
+/// 资产-文件映射行状态（ADR-012）。一个 FileId 在迁移过程中会留下多行：
+/// 只有一行是 Active（当前位置），其余是历史位置，用于"文件去哪了"的追溯与恢复。
+/// </summary>
+public enum AssetFileState
+{
+    /// <summary>当前位置，文件中确实存在。</summary>
+    Active = 0,
+
+    /// <summary>路径已知但文件缺失（磁盘离线或被人为删除）。身份保留，不得据此删除资产。</summary>
+    Missing = 1,
+
+    /// <summary>历史位置：文件已迁往别处，该行仅用于追溯。</summary>
+    Superseded = 2,
+
+    /// <summary>所在卷离线（盘未插），与缺失区分开。</summary>
+    OfflineVolume = 3,
+}
+
 /// <summary>资产版本变化原因（区分路径/元数据/内容变化，宪法 4.3）。</summary>
 public enum VersionChangeReason
 {
@@ -94,6 +113,9 @@ public enum ApplicationKind
     VideoEditor = 4,
     ThirdParty = 5,
     Tool = 6,
+
+    /// <summary>Windows 音频设备/会话/路由控制器（v1.1）。</summary>
+    AudioBus = 7,
 }
 
 /// <summary>应用能力发现（宪法 8.4）。</summary>
@@ -140,6 +162,9 @@ public enum TaskType
     RestoreAsset = 4,
     MetadataUpdate = 5,
     Custom = 99,
+
+    /// <summary>v1.1 通用领域任务；具体语义由 TaskName 定义（如 audio-bus.capture-snapshot）。</summary>
+    DomainTask = 100,
 }
 
 public enum OperationStatus
@@ -185,6 +210,9 @@ public enum EventType
     TaskCompleted = 16,
     TaskFailed = 17,
     TaskCancelled = 18,
+
+    /// <summary>v1.1 通用领域事件；具体语义由 EventName + Domain + Subject 定义。</summary>
+    DomainEvent = 100,
 }
 
 /// <summary>客户端连接状态（用于 UI 规范，宪法第十二部分）。</summary>

@@ -11,6 +11,15 @@ public sealed record TaskRecord
 
     public required TaskType Type { get; init; }
 
+    /// <summary>任务对象 Schema 版本（v1.1 领域任务为 1.1）。</summary>
+    public string SchemaVersion { get; init; } = SchemaVersions.Task;
+
+    /// <summary>v1.1 通用任务所属域；资产任务可留空。</summary>
+    public string? Domain { get; init; }
+
+    /// <summary>v1.1 通用任务名（如 audio-bus.capture-snapshot）。</summary>
+    public string? TaskName { get; init; }
+
     public required string SourceApplicationId { get; init; }
 
     public required string TargetApplicationId { get; init; }
@@ -19,7 +28,13 @@ public sealed record TaskRecord
 
     public IReadOnlyList<AssetId> InputAssets { get; init; } = [];
 
+    /// <summary>v1.1 通用输入对象引用（不要求 Asset ID）。</summary>
+    public IReadOnlyList<PlatformObjectRef> InputObjects { get; init; } = [];
+
     public IReadOnlyList<AssetId> OutputAssets { get; init; } = [];
+
+    /// <summary>v1.1 通用输出对象引用。</summary>
+    public IReadOnlyList<PlatformObjectRef> OutputObjects { get; init; } = [];
 
     /// <summary>任务参数（规则、分类、保护清单等）。</summary>
     public JsonObject? Parameters { get; init; }
@@ -55,6 +70,12 @@ public sealed record TaskResult
 
     public IReadOnlyList<TaskAssetChange> Changes { get; init; } = [];
 
+    /// <summary>v1.1 通用对象变更（Audio Bus 等非资产域）。</summary>
+    public IReadOnlyList<TaskObjectChange> ObjectChanges { get; init; } = [];
+
+    /// <summary>v1.1 通用输出对象引用。</summary>
+    public IReadOnlyList<PlatformObjectRef> OutputObjects { get; init; } = [];
+
     public IReadOnlyList<string> OperationIds { get; init; } = [];
 
     public IReadOnlyList<TaskError> Errors { get; init; } = [];
@@ -83,11 +104,28 @@ public sealed record TaskError
 public sealed record TaskCreateRequest
 {
     public required TaskType Type { get; init; }
+
+    /// <summary>v1.1 通用任务所属域。</summary>
+    public string? Domain { get; init; }
+
+    /// <summary>v1.1 通用任务名；Type=DomainTask 时必填。</summary>
+    public string? TaskName { get; init; }
+
     public required string TargetApplicationId { get; init; }
+
     public IReadOnlyList<AssetId> InputAssets { get; init; } = [];
+
+    /// <summary>v1.1 通用输入对象引用；与 InputAssets 二选一或并存。</summary>
+    public IReadOnlyList<PlatformObjectRef> InputObjects { get; init; } = [];
+
     public JsonObject? Parameters { get; init; }
+
     public string? CorrelationId { get; init; }
+
     public string? ParentTaskId { get; init; }
+
+    /// <summary>可选任务 Schema 版本；领域任务默认 1.1。</summary>
+    public string? SchemaVersion { get; init; }
 
     /// <summary>幂等键：重复提交同一键返回同一任务（宪法 7.3 幂等性）。</summary>
     public string? IdempotencyKey { get; init; }

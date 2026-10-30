@@ -13,6 +13,12 @@ public static class SchemaVersions
 
     /// <summary>任务对象 Schema 版本。</summary>
     public const string Task = "1.0";
+
+    /// <summary>v1.1 通用领域事件 Payload Schema 版本。</summary>
+    public const string DomainEvent = "1.1";
+
+    /// <summary>v1.1 通用领域任务 Schema 版本。</summary>
+    public const string DomainTask = "1.1";
 }
 
 /// <summary>应用注册请求（RegisterApplication）。</summary>
@@ -28,6 +34,15 @@ public sealed record ApplicationRegistration
     public required ApplicationKind Kind { get; init; }
 
     public IReadOnlyList<Capability> Capabilities { get; init; } = [];
+
+    /// <summary>客户端协议版本（v1.1 起随注册上报，便于 Host 发现与审计）。</summary>
+    public string? ProtocolVersion { get; init; }
+
+    /// <summary>应用声明的业务域；Platform 只用于发现，不接管域内数据。</summary>
+    public IReadOnlyList<DomainDeclaration> Domains { get; init; } = [];
+
+    /// <summary>可扩展能力声明（v1.1+）；与枚举 Capabilities 合并使用。</summary>
+    public IReadOnlyList<CapabilityDeclaration> CapabilityDeclarations { get; init; } = [];
 }
 
 /// <summary>注册结果：令牌 + 平台信息。</summary>
@@ -60,6 +75,9 @@ public sealed record PlatformInfo
 
     public IReadOnlyList<string> SupportedMethods { get; init; } = [];
 
+    /// <summary>v1.1 协议特性，用于客户端能力探测（不影响 1.0 字段）。</summary>
+    public IReadOnlyList<string> ProtocolFeatures { get; init; } = [];
+
     public string DataDirectory { get; init; } = string.Empty;
 }
 
@@ -80,4 +98,13 @@ public sealed record ApplicationCapabilities
     public required ApplicationKind Kind { get; init; }
     public required IReadOnlyList<Capability> Capabilities { get; init; }
     public required string Version { get; init; }
+
+    /// <summary>应用最近一次注册时上报的协议版本。</summary>
+    public string? ProtocolVersion { get; init; }
+
+    /// <summary>应用声明的业务域。</summary>
+    public IReadOnlyList<DomainDeclaration> Domains { get; init; } = [];
+
+    /// <summary>可扩展能力声明。</summary>
+    public IReadOnlyList<CapabilityDeclaration> CapabilityDeclarations { get; init; } = [];
 }

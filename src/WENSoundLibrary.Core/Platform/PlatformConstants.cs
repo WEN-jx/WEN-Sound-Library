@@ -17,8 +17,13 @@ public static class PlatformConstants
     /// <summary>Cleaner 应用 ID（OrganizeLibrary 任务的唯一目标；禁止直连 Cleaner，Step5 §6）。</summary>
     public const string CleanerApplicationId = "wen.sound-cleaner";
 
-    /// <summary>客户端协议版本（CheckCompatibility 用）。</summary>
-    public const string ClientProtocolVersion = "1.0";
+    /// <summary>
+    /// 客户端协议版本（CheckCompatibility 用）。
+    ///
+    /// 直接取内嵌 SDK 的 <see cref="ProtocolVersions.Current"/>，不再手写字符串：
+    /// 升级 vendored SDK 时版本号自动跟随，杜绝「SDK 已是 1.2、这里还写着 1.0」的漂移。
+    /// </summary>
+    public static string ClientProtocolVersion => ProtocolVersions.Current;
 
     /// <summary>事件消费者 ID（event_cursor 主键；游标按消费者隔离）。</summary>
     public const string EventConsumerId = "wen.sound-library";

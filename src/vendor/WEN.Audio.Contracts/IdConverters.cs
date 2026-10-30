@@ -39,7 +39,9 @@ public sealed class StringIdConverterFactory : JsonConverterFactory
         typeToConvert == typeof(OperationId) ||
         typeToConvert == typeof(TaskId) ||
         typeToConvert == typeof(EventId) ||
-        typeToConvert == typeof(ApplicationId);
+        typeToConvert == typeof(ApplicationId) ||
+        typeToConvert == typeof(FileId) ||
+        typeToConvert == typeof(LocationId);
 
     public override JsonConverter? CreateConverter(Type typeToConvert, JsonSerializerOptions options)
     {

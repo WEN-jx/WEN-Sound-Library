@@ -76,6 +76,10 @@ public static class Methods
     public const string GetPlatformInfo = "GetPlatformInfo";
     public const string CheckCompatibility = "CheckCompatibility";
     public const string GetApplicationCapabilities = "GetApplicationCapabilities";
+    public const string ListApplications = "ListApplications";
+
+    // v1.1 通用域接口
+    public const string PublishDomainEvent = "PublishDomainEvent";
 
     public const string GetAsset = "GetAsset";
     public const string ResolveAsset = "ResolveAsset";
@@ -101,6 +105,15 @@ public static class Methods
 
     public const string ReportOperation = "ReportOperation";
     public const string UpdateAssetLocation = "UpdateAssetLocation";
+
+    // v1.2 公共文件身份（ADR-012）：Asset ↔ File ↔ Location 三方映射
+    public const string BindAssetFile = "BindAssetFile";
+    public const string MoveAssetFile = "MoveAssetFile";
+    public const string ListAssetFiles = "ListAssetFiles";
+    public const string GetAssetFileByPath = "GetAssetFileByPath";
+
+    // v1.2 事件投递诊断（无法送达的事件记录，用于对账）
+    public const string GetDeliveryFailures = "GetDeliveryFailures";
 }
 
 /// <summary>推送用通知方法名。</summary>
@@ -142,6 +155,9 @@ public static class ErrorCodes
     public const int TaskNotTargetedAtYou = -32022;
     public const int TaskIdempotencyConflict = -32023;
 
+    /// <summary>调用方既不是任务的发起方也不是执行方：无权读取或改变该任务（ADR-014）。</summary>
+    public const int TaskNotAuthorized = -32024;
+
     // 操作
     public const int OperationNotFound = -32030;
     public const int ApplicationNotRegistered = -32031;
@@ -154,6 +170,13 @@ public static class ErrorCodes
 
     // 限流
     public const int RateLimited = -32050;
+
+    // 通用域事件/任务（v1.1）
+    public const int EventLoopDetected = -32060;
+
+    // 公共文件身份（v1.2 / ADR-012）
+    public const int AssetFileNotFound = -32070;
+    public const int AssetFilePathConflict = -32071;
 
     public static string NameOf(int code) => code switch
     {
@@ -176,6 +199,7 @@ public static class ErrorCodes
         TaskStateIllegal => "TASK_STATE_ILLEGAL",
         TaskNotTargetedAtYou => "TASK_NOT_TARGETED_AT_YOU",
         TaskIdempotencyConflict => "TASK_IDEMPOTENCY_CONFLICT",
+        TaskNotAuthorized => "TASK_NOT_AUTHORIZED",
         OperationNotFound => "OPERATION_NOT_FOUND",
         ApplicationNotRegistered => "APPLICATION_NOT_REGISTERED",
         DuplicateIdempotencyKey => "DUPLICATE_IDEMPOTENCY_KEY",
@@ -183,6 +207,9 @@ public static class ErrorCodes
         MigrationInProgress => "MIGRATION_IN_PROGRESS",
         StorageUnavailable => "STORAGE_UNAVAILABLE",
         RateLimited => "RATE_LIMITED",
+        EventLoopDetected => "EVENT_LOOP_DETECTED",
+        AssetFileNotFound => "ASSET_FILE_NOT_FOUND",
+        AssetFilePathConflict => "ASSET_FILE_PATH_CONFLICT",
         _ => "UNKNOWN",
     };
 }
@@ -213,6 +240,18 @@ public sealed class PlatformException : Exception
     public static PlatformException TaskStateIllegal(string taskId, TaskStatus from, TaskStatus to) =>
         new(ErrorCodes.TaskStateIllegal,
             $"Illegal task transition for '{taskId}': {from} -> {to}.");
+
+    /// <summary>调用方不是该任务的参与方（既非发起方也非执行方）。</summary>
+    public static PlatformException TaskNotAuthorized(string taskId, string applicationId, string source, string target) =>
+        new(ErrorCodes.TaskNotAuthorized,
+            $"Application '{applicationId}' is neither the source ('{source}') nor the target ('{target}') of task '{taskId}'.");
+
+    public static PlatformException AssetFileNotFound(FileId id) =>
+        new(ErrorCodes.AssetFileNotFound, $"Asset file '{id}' not found.");
+
+    public static PlatformException AssetFilePathConflict(string path, AssetId boundTo, AssetId requested) =>
+        new(ErrorCodes.AssetFilePathConflict,
+            $"Path '{path}' is already bound to asset '{boundTo}'; refusing to silently rebind to '{requested}'.");
 }
 
 /// <summary>公共 JSON 序列化选项（协议冻结：camelCase，枚举为字符串，时间 ISO-8601）。</summary>
@@ -235,5 +274,18 @@ public static class JsonDefaults
     public static readonly JsonSerializerOptions Indented = new(JsonDefaults.Wire)
     {
         WriteIndented = true,
+    };
+
+    /// <summary>
+    /// 把任意 DTO 转成线格式 <see cref="JsonObject"/>，用于装配 RPC 参数与事件载荷。
+    /// 始终返回新实例（不与他人共享节点），调用方可安全地往结果里补字段。
+    /// </summary>
+    public static JsonObject? ToObject(object? value) => value switch
+    {
+        null => null,
+        JsonObject obj => (JsonObject)obj.DeepClone(),
+        JsonNode node => node.DeepClone() as JsonObject,
+        string s => JsonNode.Parse(s) as JsonObject,
+        _ => JsonSerializer.SerializeToNode(value, Wire) as JsonObject,
     };
 }

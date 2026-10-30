@@ -15,6 +15,7 @@ public sealed class PlatformClient : IAsyncDisposable
     private readonly PipeTransport _transport;
     private readonly SemaphoreSlim _callGate = new(1, 1);
     private string? _token;
+    private string? _eventToken;
     private PipeTransport? _eventTransport;
 
     public PlatformClient(SdkOptions options)
@@ -24,6 +25,12 @@ public sealed class PlatformClient : IAsyncDisposable
     }
 
     public PlatformInfo? Platform { get; private set; }
+
+    public string ApplicationId => _options.ApplicationId;
+
+    public IReadOnlyList<DomainDeclaration> DeclaredDomains => _options.Domains;
+
+    public IReadOnlyList<CapabilityDeclaration> DeclaredCapabilities => _options.CapabilityDeclarations;
 
     public ConnectionState State { get; private set; } = ConnectionState.Disconnected;
 
@@ -37,16 +44,7 @@ public sealed class PlatformClient : IAsyncDisposable
         State = ConnectionState.Connecting;
         await _transport.ConnectAsync(_options.HostExecutablePath, _options.AutoStartHost, _options.ConnectTimeoutMs);
 
-        var registration = new ApplicationRegistration
-        {
-            ApplicationId = _options.ApplicationId,
-            DisplayName = _options.DisplayName,
-            Version = _options.Version,
-            Kind = _options.Kind,
-            Capabilities = _options.Capabilities,
-        };
-
-        var result = await CallAsync<RegistrationResult>(Methods.RegisterApplication, registration, ct);
+        var result = await RegisterAsync(_transport, ct);
         _token = result.Token;
         Platform = result.Platform;
 
@@ -74,10 +72,23 @@ public sealed class PlatformClient : IAsyncDisposable
         await CallAsync<List<ApplicationCapabilities>>(Methods.GetApplicationCapabilities,
             TokenParams(), ct);
 
+    /// <summary>v1.1 应用发现：身份、域、能力声明与协议版本。</summary>
+    public async Task<IReadOnlyList<ApplicationCapabilities>> ListApplicationsAsync(CancellationToken ct = default) =>
+        await CallAsync<List<ApplicationCapabilities>>(Methods.ListApplications,
+            TokenParams(), ct);
+
+    /// <summary>Host 是否支持某方法（用于 1.0/1.1 混合环境探测）。</summary>
+    public bool SupportsMethod(string method) =>
+        Platform?.SupportedMethods.Contains(method, StringComparer.Ordinal) == true;
+
+    /// <summary>Host 是否声明某协议特性。</summary>
+    public bool SupportsFeature(string feature) =>
+        Platform?.ProtocolFeatures.Contains(feature, StringComparer.Ordinal) == true;
+
     // ---------------- 资产 ----------------
 
     public async Task<Asset> CreateAssetAsync(AssetDraft draft, CancellationToken ct = default) =>
-        await CallAsync<Asset>(Methods.CreateAsset, WithToken(draft), ct);
+        await CallAsync<Asset>(Methods.CreateAsset, TokenParams(draft), ct);
 
     public async Task<Asset> GetAssetAsync(AssetId assetId, CancellationToken ct = default) =>
         await CallAsync<Asset>(Methods.GetAsset, TokenParams(new { assetId = assetId.Value }), ct);
@@ -86,7 +97,7 @@ public sealed class PlatformClient : IAsyncDisposable
         await CallAsync<AssetLocationResolveResult>(Methods.ResolveAsset, TokenParams(new { assetId = assetId.Value }), ct);
 
     public async Task<PagedResult<Asset>> SearchAssetsAsync(AssetSearchQuery query, CancellationToken ct = default) =>
-        await CallAsync<PagedResult<Asset>>(Methods.SearchAssets, WithToken(query), ct);
+        await CallAsync<PagedResult<Asset>>(Methods.SearchAssets, TokenParams(query), ct);
 
     public async Task<IReadOnlyList<AssetRelationship>> GetAssetRelationshipsAsync(AssetId assetId, CancellationToken ct = default) =>
         await CallAsync<List<AssetRelationship>>(Methods.GetAssetRelationships,
@@ -132,10 +143,96 @@ public sealed class PlatformClient : IAsyncDisposable
                 contentHash, displayName, tool, parameters, taskId,
             }), ct);
 
+    // ---------------- 公共文件身份（v1.2 / ADR-012） ----------------
+
+    /// <summary>把一个物理路径登记到资产下（幂等）。同一资产+路径重复调用返回同一身份。</summary>
+    public async Task<AssetFileRecord> BindAssetFileAsync(
+        AssetId assetId, string path, string? contentHash = null, long? fileSize = null,
+        CancellationToken ct = default) =>
+        await CallAsync<AssetFileRecord>(Methods.BindAssetFile,
+            TokenParams(new { assetId = assetId.Value, path, contentHash, fileSize }), ct);
+
+    /// <summary>迁移或重命名：FileId 不变，位置与 LocationId 更新。</summary>
+    public async Task<AssetFileRecord> MoveAssetFileAsync(
+        FileId fileId, string newPath, bool? isRename = null, string? operationId = null,
+        string? contentHash = null, long? fileSize = null, CancellationToken ct = default) =>
+        await CallAsync<AssetFileRecord>(Methods.MoveAssetFile,
+            TokenParams(new
+            {
+                fileId = fileId.Value, newPath, isRename, operationId, contentHash, fileSize,
+            }), ct);
+
+    public async Task<IReadOnlyList<AssetFileRecord>> ListAssetFilesAsync(
+        AssetId assetId, bool includeHistory = true, CancellationToken ct = default) =>
+        await CallAsync<List<AssetFileRecord>>(Methods.ListAssetFiles,
+            TokenParams(new { assetId = assetId.Value, includeHistory }), ct) ?? [];
+
+    /// <summary>按路径反查当前绑定。用于 Cleaner 独立扫描后认领 Library 已有资产。</summary>
+    public async Task<AssetFileLookup> GetAssetFileByPathAsync(string path, CancellationToken ct = default) =>
+        await CallAsync<AssetFileLookup>(Methods.GetAssetFileByPath, TokenParams(new { path }), ct)
+        ?? new AssetFileLookup();
+
+    /// <summary>无法送达的事件记录（离线对账用）。事件本体仍在日志中，重连后按游标补拉。</summary>
+    public async Task<IReadOnlyList<EventDeliveryFailure>> GetDeliveryFailuresAsync(
+        string? applicationId = null, CancellationToken ct = default) =>
+        await CallAsync<List<EventDeliveryFailure>>(Methods.GetDeliveryFailures,
+            TokenParams(new { applicationId }), ct) ?? [];
+
+    // ---------------- 通用域（v1.1） ----------------
+
+    /// <summary>发布通用领域事件；不要求 Asset ID。</summary>
+    public async Task<EventEnvelope> PublishDomainEventAsync(
+        DomainEventPublishRequest request, CancellationToken ct = default) =>
+        await CallAsync<EventEnvelope>(Methods.PublishDomainEvent, TokenParams(request), ct);
+
+    /// <summary>创建通用领域任务（Type=DomainTask，使用 InputObjects 而非 Asset ID）。</summary>
+    public async Task<TaskRecord> CreateDomainTaskAsync(
+        string targetApplicationId,
+        string taskName,
+        string domain,
+        IReadOnlyList<PlatformObjectRef>? inputObjects = null,
+        JsonObject? parameters = null,
+        string? correlationId = null,
+        string? parentTaskId = null,
+        string? idempotencyKey = null,
+        CancellationToken ct = default) =>
+        await CreateTaskAsync(new TaskCreateRequest
+        {
+            Type = TaskType.DomainTask,
+            Domain = domain,
+            TaskName = taskName,
+            TargetApplicationId = targetApplicationId,
+            InputObjects = inputObjects ?? [],
+            Parameters = parameters,
+            CorrelationId = correlationId,
+            ParentTaskId = parentTaskId,
+            IdempotencyKey = idempotencyKey,
+        }, ct);
+
+    /// <summary>
+    /// 通用方法调用逃生舱：调用 Host 已声明支持但本 SDK 尚未强类型化的方法。
+    /// 仍经过 Host 的令牌与能力授权；仅建议在版本探测后使用。
+    /// </summary>
+    public async Task<T> InvokeAsync<T>(string method, object? parameters = null, CancellationToken ct = default)
+    {
+        var jsonParams = JsonDefaults.ToObject(parameters);
+
+        if (_token is not null)
+        {
+            jsonParams ??= new JsonObject();
+            if (!jsonParams.ContainsKey("token"))
+            {
+                jsonParams["token"] = _token;
+            }
+        }
+
+        return await CallAsync<T>(method, jsonParams, ct);
+    }
+
     // ---------------- 任务 ----------------
 
     public async Task<TaskRecord> CreateTaskAsync(TaskCreateRequest request, CancellationToken ct = default) =>
-        await CallAsync<TaskRecord>(Methods.CreateTask, WithToken(request), ct);
+        await CallAsync<TaskRecord>(Methods.CreateTask, TokenParams(request), ct);
 
     public async Task<TaskRecord> AcceptTaskAsync(string taskId, CancellationToken ct = default) =>
         await CallAsync<TaskRecord>(Methods.AcceptTask, TokenParams(new { taskId }), ct);
@@ -190,52 +287,61 @@ public sealed class PlatformClient : IAsyncDisposable
     /// <summary>订阅事件流：独立连接 + 后台读取；自动补拉断线事件。</summary>
     public async Task SubscribeEventsAsync(Func<EventEnvelope, Task> handler, CancellationToken ct = default)
     {
-        _eventTransport = new PipeTransport(_options.PipeName);
-        await _eventTransport.ConnectAsync(_options.HostExecutablePath, _options.AutoStartHost, _options.ConnectTimeoutMs);
-
-        var registration = new ApplicationRegistration
+        if (_eventTransport is not null)
         {
-            ApplicationId = _options.ApplicationId,
-            DisplayName = _options.DisplayName,
-            Version = _options.Version,
-            Kind = _options.Kind,
-            Capabilities = _options.Capabilities,
-        };
-        var result = await CallAsync<RegistrationResult>(Methods.RegisterApplication, registration, ct);
-        _eventToken = result.Token;
+            throw new InvalidOperationException("Events are already subscribed on this client.");
+        }
 
-        // 先挂通知处理器，再发 subscribe：服务端在处理 subscribe 时会立即推送
-        // 断线期间的补拉事件，若处理器晚于响应挂载，补拉通知会在窗口期内被丢弃
-        // （consumer-offline 场景曾经因此丢事件）。
-        _eventTransport.NotificationReceived += (_, notification) =>
+        var eventTransport = new PipeTransport(_options.PipeName);
+        try
         {
-            if (notification["method"]?.GetValue<string>() != NotificationMethods.PlatformEvent)
-            {
-                return;
-            }
+            await eventTransport.ConnectAsync(_options.HostExecutablePath, _options.AutoStartHost, _options.ConnectTimeoutMs);
 
-            var envelope = notification["params"]?.Deserialize<EventEnvelope>(JsonDefaults.Wire);
-            if (envelope is not null)
+            // 注册必须发生在事件连接上：令牌与会话一一对应。若用主管道注册、
+            // 再把主管道令牌拿到事件管道上订阅，Host 会判为未注册（此前的实际缺陷）。
+            var registration = await RegisterAsync(eventTransport, ct);
+            _eventToken = registration.Token;
+            _eventTransport = eventTransport;
+
+            // 先挂通知处理器，再发 subscribe：服务端在处理 subscribe 时会立即推送
+            // 断线期间的补拉事件，若处理器晚于响应挂载，补拉通知会在窗口期内被丢弃
+            // （consumer-offline 场景曾经因此丢事件）。
+            eventTransport.NotificationReceived += (_, notification) =>
             {
-                _ = Task.Run(async () =>
+                if (notification["method"]?.GetValue<string>() != NotificationMethods.PlatformEvent)
                 {
-                    try
-                    {
-                        await handler(envelope);
-                        await AcknowledgeEventAsync(envelope.Sequence);
-                    }
-                    catch
-                    {
-                        // 处理失败不 ACK：重连后按游标重投（至少一次 + 消费者幂等）
-                    }
-                }, CancellationToken.None);
-            }
-        };
+                    return;
+                }
 
-        await _eventTransport.CallAsync(Methods.SubscribeEvents, TokenParams(), ct);
+                var envelope = notification["params"]?.Deserialize<EventEnvelope>(JsonDefaults.Wire);
+                if (envelope is not null)
+                {
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await handler(envelope);
+                            await AcknowledgeEventAsync(envelope.Sequence);
+                        }
+                        catch
+                        {
+                            // 处理失败不 ACK：重连后按游标重投（至少一次 + 消费者幂等）
+                        }
+                    }, CancellationToken.None);
+                }
+            };
+
+            await eventTransport.CallAsync(
+                Methods.SubscribeEvents, new JsonObject { ["token"] = _eventToken }, ct);
+        }
+        catch
+        {
+            _eventTransport = null;
+            _eventToken = null;
+            await eventTransport.DisposeAsync();
+            throw;
+        }
     }
-
-    private string? _eventToken;
 
     public async Task AcknowledgeEventAsync(long sequence, CancellationToken ct = default)
     {
@@ -251,31 +357,42 @@ public sealed class PlatformClient : IAsyncDisposable
 
     // ---------------- 内部 ----------------
 
+    /// <summary>在指定连接上完成注册。每个连接都要独立注册，令牌不可跨连接复用。</summary>
+    private async Task<RegistrationResult> RegisterAsync(PipeTransport transport, CancellationToken ct)
+    {
+        var registration = new ApplicationRegistration
+        {
+            ApplicationId = _options.ApplicationId,
+            DisplayName = _options.DisplayName,
+            Version = _options.Version,
+            Kind = _options.Kind,
+            Capabilities = _options.Capabilities,
+            ProtocolVersion = _options.ClientProtocolVersion,
+            CapabilityDeclarations = _options.CapabilityDeclarations,
+            Domains = _options.Domains,
+        };
+
+        return await CallAsync<RegistrationResult>(transport, Methods.RegisterApplication, registration, ct);
+    }
+
     private JsonObject TokenParams() => new() { ["token"] = _token };
 
     private JsonObject TokenParams(object values)
     {
-        var obj = JsonNode.Parse(JsonSerializer.Serialize(values, JsonDefaults.Wire))!.AsObject();
+        var obj = JsonDefaults.ToObject(values)!;
         obj["token"] = _token;
         return obj;
     }
 
-    private JsonObject WithToken(object values) => TokenParams(values);
+    private async Task<T> CallAsync<T>(string method, object? parameters, CancellationToken ct) =>
+        await CallAsync<T>(_transport, method, parameters, ct);
 
-    private async Task<T> CallAsync<T>(string method, object? parameters, CancellationToken ct)
+    private async Task<T> CallAsync<T>(PipeTransport transport, string method, object? parameters, CancellationToken ct)
     {
         await _callGate.WaitAsync(ct);
         try
         {
-            JsonObject? jsonParams = parameters switch
-            {
-                null => null,
-                JsonObject jo => jo,
-                string s => JsonNode.Parse(s)!.AsObject(),
-                _ => JsonNode.Parse(JsonSerializer.Serialize(parameters, JsonDefaults.Wire))!.AsObject(),
-            };
-
-            var result = await _transport.CallAsync(method, jsonParams, ct);
+            var result = await transport.CallAsync(method, JsonDefaults.ToObject(parameters), ct);
             if (typeof(T) == typeof(JsonNode) || typeof(T) == typeof(JsonObject))
             {
                 return (T)(object)result!;
