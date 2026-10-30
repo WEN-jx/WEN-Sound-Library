@@ -11,11 +11,15 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Data\Migrations\*.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- V4 AI 识别：YAMNet ONNX 模型 + AudioSet 521 类标签表（Apache 2.0，见 Ai/Models/NOTICE.md） -->
+    <Content Include="Ai\Models\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.10" />
     <!-- 覆盖 Microsoft.Data.Sqlite 传递依赖的 SQLitePCLRaw 2.1.10（NU1903：libe_sqlite3 已知漏洞，2.1.11 修复） -->
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
     <PackageReference Include="NAudio" Version="2.2.1" />
+    <!-- AI 音频分类推理（纯 CPU，离线；YAMNet ONNX） -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.20.1" />
   </ItemGroup>
 </Project>

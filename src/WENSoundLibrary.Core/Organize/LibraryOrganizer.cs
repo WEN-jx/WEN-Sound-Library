@@ -45,12 +45,17 @@ public sealed record NamingFileRow(
     string NewFileName,
     bool NeedsChange,
     bool IsSelected,
-    string? ConflictReason)
+    string? ConflictReason,
+    // AI 识别扩展字段（V4）：普通整理流程为 null。
+    string? AiLabelEn = null,
+    string? AiLabelZh = null,
+    float AiScore = 0)
 {
     public string OldName => string.IsNullOrWhiteSpace(DisplayName) ? FileName : DisplayName;
     public string CategoryLabel => Category.Label;
     public string FolderLabel => string.IsNullOrWhiteSpace(FolderName) ? FolderPath : FolderName;
     public bool CanSelect => NeedsChange && string.IsNullOrEmpty(ConflictReason);
+    public bool HasAi => !string.IsNullOrWhiteSpace(AiLabelEn);
 }
 
 /// <summary>一次库整理分析结果（零副作用）。</summary>

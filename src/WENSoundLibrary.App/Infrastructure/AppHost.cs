@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using WENSoundLibrary.Core;
+using WENSoundLibrary.Core.Ai;
 using WENSoundLibrary.Core.Audio;
 using WENSoundLibrary.Core.Backup;
 using WENSoundLibrary.Core.Common;
@@ -81,6 +82,9 @@ public sealed class AppHost : IDisposable
     public IMetadataService Metadata { get; private set; } = null!;
     public IRenameEngine Rename { get; private set; } = null!;
     public LibraryOrganizer Organizer { get; private set; } = null!;
+
+    /// <summary>AI 识别 + 一键 UCS 分类/重命名（V4；模型缺失时自动降级为文件名推断）。</summary>
+    public AiOrganizeService AiOrganizer { get; private set; } = null!;
     public IBackupService Backup { get; private set; } = null!;
     public IPlaybackEngine Player { get; private set; } = null!;
     public IWaveformBuilder Waveforms { get; } = new WaveformBuilder();
@@ -124,6 +128,7 @@ public sealed class AppHost : IDisposable
         Metadata = new MetadataService(Database, Clock, _log);
         Rename = new RenameEngine(Database, Clock, _log);
         Organizer = new LibraryOrganizer(Database, Metadata, LibraryService, Rename);
+        AiOrganizer = new AiOrganizeService(Database, new YamnetClassifier(), Organizer);
         Backup = new BackupService(Database, Clock);
         Player = new NAudioPlaybackEngine();
 
@@ -155,6 +160,7 @@ public sealed class AppHost : IDisposable
         Services.RegisterInstance(Metadata);
         Services.RegisterInstance(Rename);
         Services.RegisterInstance(Organizer);
+        Services.RegisterInstance(AiOrganizer);
         Services.RegisterInstance(Backup);
         Services.RegisterInstance(Player);
         Services.RegisterInstance(Waveforms);

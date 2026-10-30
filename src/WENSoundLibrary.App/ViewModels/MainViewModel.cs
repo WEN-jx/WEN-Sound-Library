@@ -59,6 +59,7 @@ public sealed class MainViewModel : ObservableObject
         BatchEditCommand = new RelayCommand(OpenBatchEditDialog);
         RenameCommand = new RelayCommand(OpenRenameDialog);
         OrganizeCommand = new RelayCommand(OpenOrganizeDialog);
+        AiClassifyCommand = new RelayCommand(OpenAiClassifyDialog);
         TaskCenterCommand = new RelayCommand(OpenTaskCenterDialog);
         SettingsCommand = new RelayCommand(OpenSettingsDialog);
         AboutCommand = new RelayCommand(OpenAboutDialog);
@@ -85,6 +86,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand BatchEditCommand { get; }
     public RelayCommand RenameCommand { get; }
     public RelayCommand OrganizeCommand { get; }
+    public RelayCommand AiClassifyCommand { get; }
     public RelayCommand TaskCenterCommand { get; }
     public RelayCommand SettingsCommand { get; }
     public RelayCommand AboutCommand { get; }
@@ -623,6 +625,37 @@ public sealed class MainViewModel : ObservableObject
 
         var vm = new OrganizeDialogViewModel(_host, libraryId);
         var dialog = new Views.Dialogs.OrganizeDialog
+        {
+            DataContext = vm,
+            Owner = System.Windows.Application.Current?.MainWindow,
+        };
+        dialog.ShowDialog();
+        await ReloadAllAsync();
+    }
+
+    /// <summary>
+    /// 打开「AI 识别与一键分类」对话框（V4）：库定位逻辑与库整理一致。
+    /// </summary>
+    private async void OpenAiClassifyDialog()
+    {
+        var libraryId = Nav.SelectedNode?.LibraryId;
+        if (string.IsNullOrWhiteSpace(libraryId))
+        {
+            var selection = CurrentSelection();
+            if (selection.Count > 0)
+            {
+                libraryId = await ResolveLibraryIdAsync(selection);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(libraryId))
+        {
+            Status.Show("请先在左侧选择一个音效库（或选中该库中的文件）再打开 AI 识别。");
+            return;
+        }
+
+        var vm = new AiClassifyDialogViewModel(_host, libraryId);
+        var dialog = new Views.Dialogs.AiClassifyDialog
         {
             DataContext = vm,
             Owner = System.Windows.Application.Current?.MainWindow,

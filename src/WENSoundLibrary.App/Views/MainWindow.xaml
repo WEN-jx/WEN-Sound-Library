@@ -75,6 +75,7 @@
                         <MenuItem Header="批量编辑…" Command="{Binding BatchEditCommand}" InputGestureText="Ctrl+E" />
                         <MenuItem Header="批量重命名…" Command="{Binding RenameCommand}" InputGestureText="Ctrl+R" />
                         <MenuItem Header="库整理与 UCS 命名…" Command="{Binding OrganizeCommand}" InputGestureText="Ctrl+Shift+R" />
+                        <MenuItem Header="AI 识别与一键分类…" Command="{Binding AiClassifyCommand}" />
                         <Separator />
                         <MenuItem Header="重新扫描当前音效库" Command="{Binding Nav.RescanCommand}" />
                         <MenuItem Header="在资源管理器中打开当前目录" Command="{Binding OpenCurrentFolderCommand}" />
