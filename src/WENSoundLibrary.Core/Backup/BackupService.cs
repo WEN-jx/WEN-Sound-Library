@@ -33,11 +33,26 @@ public sealed class BackupService : IBackupService
     /// <summary>恢复前的安全快照后缀（与主库同目录，避免被系统临时清理误删）。</summary>
     public const string PreRestoreSuffix = ".pre-restore";
 
-    public async Task<BackupManifest> CreateBackupAsync(string targetPath, CancellationToken ct)
+    /// <summary>
+    /// 创建一致性备份。
+    ///
+    /// ⚠️ 全程独占写通道：VACUUM INTO 不能与其他事务并存（否则报
+    ///    「cannot VACUUM from within a transaction」）。备份常与扫描/事件处理同时发生，
+    ///    以前会随机失败；现在排队等写事务结束（通常只有几十毫秒）。
+    /// </summary>
+    public Task<BackupManifest> CreateBackupAsync(string targetPath, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
         var fullPath = Path.GetFullPath(targetPath);
 
+        return ExclusiveAsync(conn => CreateBackupCoreAsync(conn, fullPath, ct), ct);
+    }
+
+    private async Task<BackupManifest> CreateBackupCoreAsync(
+        SqliteConnection conn,
+        string fullPath,
+        CancellationToken ct)
+    {
         var directory = Path.GetDirectoryName(fullPath);
         if (!string.IsNullOrEmpty(directory))
         {
@@ -48,16 +63,16 @@ public sealed class BackupService : IBackupService
         //    先写临时文件再替换，避免残留半成品被误当备份。
         var vacuumTemp = fullPath + ".vacuum-tmp";
         DeleteIfExists(vacuumTemp);
-        await ExecuteNonQueryAsync($"VACUUM INTO {QuoteSqlitePath(vacuumTemp)}", ct);
+        await ExecuteNonQueryAsync(conn, $"VACUUM INTO {QuoteSqlitePath(vacuumTemp)}", ct);
         if (!File.Exists(vacuumTemp))
         {
             throw new AppError("BACKUP_VACUUM_FAILED", $"VACUUM INTO 未产出备份文件。", vacuumTemp);
         }
 
-        // 2. 计数与版本（快照与主库内容一致：同一逻辑操作内无并发写）。
-        var audioFileCount = await CountAsync("SELECT COUNT(*) FROM audio_files", ct);
-        var libraryCount = await CountAsync("SELECT COUNT(*) FROM libraries", ct);
-        var schemaVersion = await CountAsync("SELECT COALESCE(MAX(version), 0) FROM schema_migrations", ct);
+        // 2. 计数与版本（快照与主库内容一致：同一独占区间内无并发写）。
+        var audioFileCount = await CountAsync(conn, "SELECT COUNT(*) FROM audio_files", ct);
+        var libraryCount = await CountAsync(conn, "SELECT COUNT(*) FROM libraries", ct);
+        var schemaVersion = await CountAsync(conn, "SELECT COALESCE(MAX(version), 0) FROM schema_migrations", ct);
         var databaseFileHash = ComputeFileHash(vacuumTemp);
 
         File.Move(vacuumTemp, fullPath, overwrite: true);
@@ -174,29 +189,34 @@ public sealed class BackupService : IBackupService
 
         var databasePath = Path.GetFullPath(_database.Connection.DataSource);
 
-        // 2. 先把当前库整体备份到安全快照（防误操作；与主库同目录，命名可预期）。
-        DeleteIfExists(databasePath + PreRestoreSuffix);
-        await ExecuteNonQueryAsync(
-            $"VACUUM INTO {QuoteSqlitePath(databasePath + PreRestoreSuffix)}", ct);
+        // 3~4. 独占写通道内完成：安全快照 → 截断 WAL → 关闭连接 → 原子替换。
+        //      独占的目的与备份相同：VACUUM / checkpoint 不能与其他事务并存；
+        //      同时保证替换文件时没有别的写者还在用旧库。
+        await ExclusiveAsync<bool>(async conn =>
+        {
+            // 先把当前库整体备份到安全快照（防误操作；与主库同目录，命名可预期）。
+            DeleteIfExists(databasePath + PreRestoreSuffix);
+            await ExecuteNonQueryAsync(
+                conn, $"VACUUM INTO {QuoteSqlitePath(databasePath + PreRestoreSuffix)}", ct);
 
-        // 3. 原子替换目标库文件：先落临时副本再替换，替换前截断 WAL 保证主库文件完整。
-        //    Windows 上无法替换仍被连接占用的文件：命令句柄已随 await using 终结，
-        //    此处显式关闭连接释放文件句柄后再替换；ClearPool 双保险（防止连接字符串
-        //    将来被改为池化时句柄仍被池保持）；替换后调用方必须重开数据库连接（App 重启）。
-        await ExecuteNonQueryAsync("PRAGMA wal_checkpoint(TRUNCATE)", ct);
-        var restoreTemp = fullPath + ".restore-tmp";
-        DeleteIfExists(restoreTemp);
-        File.Copy(fullPath, restoreTemp, overwrite: true);
-        _database.Connection.Close();
-        SqliteConnection.ClearPool(_database.Connection);
-        File.Move(restoreTemp, databasePath, overwrite: true);
+            // 原子替换目标库文件：先落临时副本再替换，替换前截断 WAL 保证主库文件完整。
+            // Windows 上无法替换仍被连接占用的文件：命令句柄已随 await using 终结，
+            // 此处显式关闭连接释放文件句柄后再替换；ClearPool 双保险（防止连接字符串
+            // 将来被改为池化时句柄仍被池保持）；替换后调用方必须重开数据库连接（App 重启）。
+            await ExecuteNonQueryAsync(conn, "PRAGMA wal_checkpoint(TRUNCATE)", ct);
+            var restoreTemp = fullPath + ".restore-tmp";
+            DeleteIfExists(restoreTemp);
+            File.Copy(fullPath, restoreTemp, overwrite: true);
+            conn.Close();
+            SqliteConnection.ClearPool(conn);
+            File.Move(restoreTemp, databasePath, overwrite: true);
 
-        // 4. 清理陈旧 WAL 副作用（checkpoint 后 -wal/-shm 已为空；旧文件属于被替换的库）。
-        DeleteIfExists(databasePath + "-wal");
-        DeleteIfExists(databasePath + "-shm");
-        DeleteIfExists(databasePath + "-journal");
-
-        await Task.CompletedTask;
+            // 清理陈旧 WAL 副作用（checkpoint 后 -wal/-shm 已为空；旧文件属于被替换的库）。
+            DeleteIfExists(databasePath + "-wal");
+            DeleteIfExists(databasePath + "-shm");
+            DeleteIfExists(databasePath + "-journal");
+            return true;
+        }, ct);
     }
 
     // --------------------------------------------------------------------
@@ -222,16 +242,22 @@ public sealed class BackupService : IBackupService
         return Convert.ToHexStringLower(SHA256.HashData(stream));
     }
 
-    private async Task ExecuteNonQueryAsync(string sql, CancellationToken ct)
+    /// <summary>独占写通道执行（非 SqliteDatabase 实现时退化为直连，保持接口兼容）。</summary>
+    private Task<T> ExclusiveAsync<T>(Func<SqliteConnection, Task<T>> body, CancellationToken ct)
+        => _database is SqliteDatabase sqlite
+            ? sqlite.RunExclusiveAsync(body, ct)
+            : body(_database.Connection);
+
+    private static async Task ExecuteNonQueryAsync(SqliteConnection conn, string sql, CancellationToken ct)
     {
-        await using var cmd = _database.Connection.CreateCommand();
+        await using var cmd = conn.CreateCommand();
         cmd.CommandText = sql;
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    private async Task<long> CountAsync(string sql, CancellationToken ct)
+    private static async Task<long> CountAsync(SqliteConnection conn, string sql, CancellationToken ct)
     {
-        await using var cmd = _database.Connection.CreateCommand();
+        await using var cmd = conn.CreateCommand();
         cmd.CommandText = sql;
         var value = await cmd.ExecuteScalarAsync(ct);
         return value is null or DBNull

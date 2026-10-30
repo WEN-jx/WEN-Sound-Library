@@ -13,6 +13,7 @@ public sealed class SqliteDatabase : IDatabase, IDisposable, IAsyncDisposable
 {
     private readonly string _databasePath;
     private readonly string? _migrationsDirectory;
+    private readonly DbWriteGate _writeGate = new();
     private SqliteConnection? _connection;
 
     private SqliteDatabase(string databasePath, string? migrationsDirectory)
@@ -40,7 +41,43 @@ public sealed class SqliteDatabase : IDatabase, IDisposable, IAsyncDisposable
     public SqliteConnection Connection =>
         _connection ?? throw new InvalidOperationException("数据库尚未打开，请先调用 OpenAsync。");
 
-    public IUnitOfWork CreateUnitOfWork() => new UnitOfWork(Connection);
+    /// <summary>
+    /// 创建工作单元。写事务经实例级闸门串行化：一条连接同一时刻只能有一个事务，
+    /// 并发 BEGIN 会直接失败（详见 <see cref="DbWriteGate"/>）。
+    /// </summary>
+    public IUnitOfWork CreateUnitOfWork() => new UnitOfWork(Connection, _writeGate);
+
+    /// <summary>
+    /// 以「独占写通道」的方式执行一段操作：期间不会有别的写事务插进来。
+    ///
+    /// 用途：VACUUM INTO（备份快照）/ wal_checkpoint 这类语句不能与其他事务并存，
+    /// 否则直接报「cannot VACUUM from within a transaction」。它们不属于事务，
+    /// 所以不能靠 <see cref="CreateUnitOfWork"/> 的闸门，必须显式借用。
+    /// </summary>
+    public async Task<T> RunExclusiveAsync<T>(Func<SqliteConnection, Task<T>> body, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+
+        var alreadyHeld = _writeGate.IsHeldByCurrentFlow;
+        if (!alreadyHeld)
+        {
+            await _writeGate.WaitAsync(ct).ConfigureAwait(false);
+            _writeGate.MarkEntered();
+        }
+
+        try
+        {
+            return await body(Connection).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (!alreadyHeld)
+            {
+                _writeGate.MarkExited();
+                _writeGate.Release();
+            }
+        }
+    }
 
     public async Task OpenAsync(CancellationToken ct)
     {
