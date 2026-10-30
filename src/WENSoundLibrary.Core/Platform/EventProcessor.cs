@@ -287,56 +287,116 @@ public sealed class EventProcessor
 
     private async Task<EventProcessOutcome> HandleAssetMovedAsync(EventEnvelope envelope, CancellationToken ct)
     {
-        AssetMovedPayload? payload = envelope.EventType == EventType.AssetMoved
-            ? Deserialize<AssetMovedPayload>(envelope.Payload)
-            : null;
-        if (payload is null && envelope.EventType == EventType.AssetRenamed
-            && Deserialize<AssetRenamedPayload>(envelope.Payload) is { } renamed)
-        {
-            payload = new AssetMovedPayload
-            {
-                AssetId = renamed.AssetId,
-                OldPath = renamed.OldPath ?? string.Empty,
-                NewPath = renamed.NewPath ?? string.Empty,
-                OperationId = renamed.OperationId,
-            };
-        }
-
-        if (payload is null || string.IsNullOrEmpty(payload.NewPath))
+        if (!TryReadLocationChange(envelope, out var assetId, out var oldPath, out var newPath))
         {
             return EventProcessOutcome.NoActionRequired;
         }
 
-        var file = await _local.GetByPlatformAssetIdAsync(payload.AssetId.Value, ct);
+        var file = await _local.GetByPlatformAssetIdAsync(assetId.Value, ct);
         if (file is null)
         {
-            RaiseNotice($"AssetMoved：本地不存在资产 {payload.AssetId}，跳过路径更新。");
+            RaiseNotice($"AssetMoved：本地不存在资产 {assetId}，跳过路径更新。");
             return EventProcessOutcome.SkippedUnknownAsset;
         }
 
         // R4：本地路径已是新路径 → 自重放，跳过。
-        if (string.Equals(file.Path, payload.NewPath, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(file.Path, newPath, StringComparison.OrdinalIgnoreCase))
         {
             return EventProcessOutcome.SkippedAlreadyCurrentPath;
         }
 
-        // R4：本地路径必须与 OldPath 一致才更新（防自重放/误改）。
-        if (!string.Equals(file.Path, payload.OldPath, StringComparison.OrdinalIgnoreCase))
+        // R4：本地路径必须与旧路径一致才更新（防自重放/误改）。
+        // 旧路径缺失时不做这项校验——不是"放过"，是这条事件没带这个信息（见 TryReadLocationChange）。
+        if (!string.IsNullOrEmpty(oldPath)
+            && !string.Equals(file.Path, oldPath, StringComparison.OrdinalIgnoreCase))
         {
             RaiseNotice(
-                $"AssetMoved 路径不匹配，跳过更新（防误改）：本地 {file.Path}，平台 {payload.OldPath} → {payload.NewPath}");
+                $"AssetMoved 路径不匹配，跳过更新（防误改）：本地 {file.Path}，平台 {oldPath} → {newPath}");
             return EventProcessOutcome.SkippedPathMismatch;
         }
 
         await _files.UpdatePathAsync(
             file.Id,
-            payload.NewPath,
-            Path.GetFileName(payload.NewPath),
-            Path.GetExtension(payload.NewPath),
+            newPath,
+            Path.GetFileName(newPath),
+            Path.GetExtension(newPath),
             _clock.UtcNowMs(),
             ct);
         return EventProcessOutcome.Applied;
     }
+
+    /// <summary>
+    /// 从位置变更事件的载荷里读出「哪个资产、从哪到哪」。
+    ///
+    /// 必须同时容忍两种形状，它们都真实存在：
+    /// <list type="bullet">
+    /// <item>资产形状（<c>UpdateAssetLocation</c>）：<c>assetId</c> + <c>oldPath</c> + <c>newPath</c>。</item>
+    /// <item>文件形状（v1.2 <c>MoveAssetFile</c>，ADR-012）：<c>fileId</c> + <c>previousPath</c> + <c>newPath</c>，
+    /// <b>没有 assetId</b>。</item>
+    /// </list>
+    ///
+    /// ⚠️ 为什么不能只按一种形状 <c>Deserialize&lt;AssetMovedPayload&gt;</c>：文件形状缺
+    /// <c>assetId</c>，反序列化直接失败返回 null，于是事件被当成"无需动作"——
+    /// 事件到了、游标推进了、本地一个字节没改，日志里也看不出任何异常。
+    /// 文件形状的资产身份从信封上的 <see cref="EventEnvelope.AssetId"/> 取（Platform 下发时已填）。
+    /// </summary>
+    private static bool TryReadLocationChange(
+        EventEnvelope envelope,
+        out AssetId assetId,
+        out string oldPath,
+        out string newPath)
+    {
+        assetId = default!;
+        oldPath = string.Empty;
+        newPath = string.Empty;
+
+        var payload = envelope.Payload;
+        if (payload is null)
+        {
+            return false;
+        }
+
+        // 资产身份：载荷优先，信封兜底（文件形状只有信封上有）。
+        if (payload["assetId"]?.GetValue<string>() is { } assetIdText
+            && AssetId.TryParse(assetIdText, out var parsedAssetId))
+        {
+            assetId = parsedAssetId;
+        }
+        else if (envelope.AssetId is { } envelopeAssetId)
+        {
+            assetId = envelopeAssetId;
+        }
+        else
+        {
+            return false;
+        }
+
+        oldPath = ReadString(payload, "oldPath")
+            ?? ReadString(payload, "previousPath")
+            ?? string.Empty;
+
+        newPath = ReadString(payload, "newPath") ?? string.Empty;
+
+        // 只有文件名、没有完整路径的形状：用已知的一半补齐另一半。
+        if (newPath.Length == 0 && payload["newFileName"]?.GetValue<string>() is { Length: > 0 } newFileName
+            && oldPath.Length > 0)
+        {
+            newPath = Path.Combine(Path.GetDirectoryName(oldPath) ?? string.Empty, newFileName);
+        }
+
+        if (oldPath.Length == 0 && payload["oldFileName"]?.GetValue<string>() is { Length: > 0 } oldFileName
+            && newPath.Length > 0)
+        {
+            oldPath = Path.Combine(Path.GetDirectoryName(newPath) ?? string.Empty, oldFileName);
+        }
+
+        return newPath.Length > 0;
+    }
+
+    private static string? ReadString(JsonObject payload, string key) =>
+        payload[key] is JsonValue value && value.TryGetValue<string>(out var text) && text.Length > 0
+            ? text
+            : null;
 
     private async Task<EventProcessOutcome> HandleAssetHashUpdatedAsync(EventEnvelope envelope, CancellationToken ct)
     {

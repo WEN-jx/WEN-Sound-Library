@@ -158,6 +158,104 @@ public sealed class EventProcessorTests
         Assert.Equal(1L, await new PlatformRepository(db).GetCursorAsync(PlatformConstants.EventConsumerId, CancellationToken.None));
     }
 
+    /// <summary>
+    /// Platform v1.2 的 MoveAssetFile 发出的是「文件形状」载荷：
+    /// fileId / locationId / previousLocationId / previousPath / newPath，**没有 assetId**，
+    /// 资产身份只在信封上。这条形状曾让同一个事件静默变成"无需动作"——事件到了、
+    /// 游标推进了、本地什么都没改，日志里看不出异常。
+    /// </summary>
+    [Fact]
+    public async Task ProcessAsync_WhenMovedPayloadUsesFileIdentityShape_AppliesAndFollowsPath()
+    {
+        using var test = TestDatabase.Create();
+        await using var db = test.Open();
+        var assetId = AssetId.New().Value;
+        var (_, file) = await SeedFileAsync(db, "D:\\SynthLibs\\Main\\v12-move.wav", assetId: assetId);
+        var processor = CreateProcessor(db);
+
+        var outcome = await processor.ProcessAsync(
+            Envelope(
+                EventType.AssetMoved,
+                1,
+                "v12-move-key",
+                new JsonObject
+                {
+                    ["fileId"] = FileId.New().Value,
+                    ["locationId"] = LocationId.New().Value,
+                    ["previousLocationId"] = LocationId.New().Value,
+                    ["previousPath"] = file.Path,
+                    ["newPath"] = "D:\\SynthLibs\\Weather\\v12-move.wav",
+                    ["isRename"] = false,
+                    ["operationId"] = (string?)null,
+                },
+                assetId: assetId),
+            CancellationToken.None);
+
+        Assert.Equal(EventProcessOutcome.Applied, outcome);
+        var updated = await new AudioFileRepository(db).GetByIdAsync(file.Id, CancellationToken.None);
+        Assert.Equal("D:\\SynthLibs\\Weather\\v12-move.wav", updated!.Path);
+        Assert.Equal(assetId, updated.PlatformAssetId);   // 身份不变
+    }
+
+    [Fact]
+    public async Task ProcessAsync_WhenRenamedPayloadUsesFileIdentityShape_AppliesAndFollowsPath()
+    {
+        using var test = TestDatabase.Create();
+        await using var db = test.Open();
+        var assetId = AssetId.New().Value;
+        var (_, file) = await SeedFileAsync(db, "D:\\SynthLibs\\Main\\v12-rename.wav", assetId: assetId);
+        var processor = CreateProcessor(db);
+
+        var outcome = await processor.ProcessAsync(
+            Envelope(
+                EventType.AssetRenamed,
+                1,
+                "v12-rename-key",
+                new JsonObject
+                {
+                    ["fileId"] = FileId.New().Value,
+                    ["locationId"] = LocationId.New().Value,
+                    ["previousLocationId"] = LocationId.New().Value,
+                    ["previousPath"] = file.Path,
+                    ["newPath"] = "D:\\SynthLibs\\Main\\v12-renamed.wav",
+                    ["isRename"] = true,
+                },
+                assetId: assetId),
+            CancellationToken.None);
+
+        Assert.Equal(EventProcessOutcome.Applied, outcome);
+        var updated = await new AudioFileRepository(db).GetByIdAsync(file.Id, CancellationToken.None);
+        Assert.Equal("v12-renamed.wav", updated!.FileName);
+    }
+
+    /// <summary>
+    /// 边界：文件形状载荷 + 信封也没有资产身份 → 无法定位本地文件。
+    /// 此时明确"无需动作"（不是假装成功），不要把游标推进当成处理成功。
+    /// </summary>
+    [Fact]
+    public async Task ProcessAsync_WhenMovedPayloadHasNoAssetIdentityAnywhere_DoesNotTouchLocal()
+    {
+        using var test = TestDatabase.Create();
+        await using var db = test.Open();
+        var (_, file) = await SeedFileAsync(db, "D:\\SynthLibs\\Main\\anon.wav", assetId: AssetId.New().Value);
+        var processor = CreateProcessor(db);
+
+        var outcome = await processor.ProcessAsync(
+            Envelope(
+                EventType.AssetMoved,
+                1,
+                "anon-key",
+                new JsonObject
+                {
+                    ["previousPath"] = file.Path,
+                    ["newPath"] = "D:\\SynthLibs\\Main\\anon-moved.wav",
+                }),
+            CancellationToken.None);
+
+        Assert.Equal(EventProcessOutcome.NoActionRequired, outcome);
+        Assert.Equal(file.Path, (await new AudioFileRepository(db).GetByIdAsync(file.Id, CancellationToken.None))!.Path);
+    }
+
     [Fact]
     public async Task ProcessAsync_WhenAssetMovedAlreadyCurrentPath_SkipsSelfReplay()
     {

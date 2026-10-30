@@ -96,9 +96,10 @@ public sealed class PlatformOutboxProcessor : IOutboxMessageProcessor
         var payload = PlatformPayloadCodec.Deserialize<RegisterAssetPayload>(message.PayloadJson)
             ?? throw new InvalidOperationException($"RegisterAsset payload 解析失败：{message.IdempotencyKey}");
 
+        var contentHash = PlatformConstants.StripContentIdPrefix(payload.ContentHash);
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var asset = await gateway.CallAsync(
-            client => AdoptOrCreateAsync(payload, client, ct), ct);
+            client => AdoptOrCreateAsync(payload, contentHash, client, ct), ct);
 
         if (asset is null)
         {
@@ -106,10 +107,36 @@ public sealed class PlatformOutboxProcessor : IOutboxMessageProcessor
                 $"CreateAsset 未返回资产（file={payload.AudioFileId}）。");
         }
 
+        // ADR-012 文件身份：把「这条资产就在这条路径上」写进平台的 asset_file_map。
+        //
+        // 为什么必须有这一步：CreateAsset 只写资产快照里的 locations，**不建文件身份**。
+        // 没有这一行，别的应用无法按路径反查（GetAssetFileByPath 永远 Found=false），
+        // Cleaner 就只能按文件名猜，猜错就把同一条素材认成两条。
+        //
+        // 为什么失败不推翻注册：资产身份已经拿到手，绑不上只是少了跨应用认领能力；
+        // 退回队列重来会把已经成功的注册反复重做。离线仍然抛出（真的没连上，应当重试）。
+        try
+        {
+            await gateway.CallAsync(
+                client => client.BindAssetFileAsync(
+                    asset.AssetId, payload.Path, contentHash, fileSize: null, ct),
+                ct);
+        }
+        catch (Exception ex) when (ex is not PlatformOfflineException)
+        {
+            _log.Warn(
+                $"登记文件身份失败（file={payload.AudioFileId}，path={payload.Path}）：{ex.Message}。"
+                + "资产已注册，但其他应用暂时无法按路径认领它。", ex);
+        }
+
         await _files.UpdatePlatformAsync(payload.AudioFileId, asset.AssetId.Value, PlatformSyncState.Registered, now, ct);
     }
 
-    private static async Task<Asset?> AdoptOrCreateAsync(RegisterAssetPayload payload, PlatformClient client, CancellationToken ct)
+    private static async Task<Asset?> AdoptOrCreateAsync(
+        RegisterAssetPayload payload,
+        string? contentHash,
+        PlatformClient client,
+        CancellationToken ct)
     {
         // 1. 反查：SearchAssets(fileName=文件名)，按 path 精确匹配 adopted。
         var page = await client.SearchAssetsAsync(
@@ -121,7 +148,6 @@ public sealed class PlatformOutboxProcessor : IOutboxMessageProcessor
         }
 
         // 2. 未命中：CreateAsset（locations + contentHash + user + library refs）。
-        var contentHash = PlatformConstants.StripContentIdPrefix(payload.ContentHash);
         var draft = new AssetDraft
         {
             Locations =
