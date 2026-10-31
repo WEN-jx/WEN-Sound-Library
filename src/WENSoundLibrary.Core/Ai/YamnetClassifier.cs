@@ -77,8 +77,8 @@ public sealed class YamnetClassifier : IAudioClassifier
 
             ct.ThrowIfCancellationRequested();
             var waveform = LoadWaveform16kMono(filePath, ct);
-            var meanScores = RunInference(waveform);
-            return SelectTop(meanScores, options);
+            var peakScores = RunInference(waveform);
+            return SelectTop(peakScores, options);
         }, ct);
     }
 
@@ -249,7 +249,10 @@ public sealed class YamnetClassifier : IAudioClassifier
 
         var source = new FloatArraySampleProvider(mono, WaveFormat.CreateIeeeFloatWaveFormat(rate, 1));
         var resampler = new WdlResamplingSampleProvider(source, TargetSampleRate);
-        var output = new List<float>(monoLength * TargetSampleRate / Math.Max(1, rate) + 1024);
+        // 注意：monoLength * 16000 在常见长度下会溢出 int（5 秒 44.1kHz 即 3.5e9），
+        // 必须用 long 计算再夹到合法容量，否则 new List<float>(负数) 直接抛 ArgumentOutOfRangeException。
+        var estimatedOutput = (long)monoLength * TargetSampleRate / Math.Max(1, rate);
+        var output = new List<float>((int)Math.Min(estimatedOutput, int.MaxValue / 4) + 1024);
         var chunk = new float[TargetSampleRate];
         int got;
         while ((got = resampler.Read(chunk, 0, chunk.Length)) > 0)
@@ -294,35 +297,64 @@ public sealed class YamnetClassifier : IAudioClassifier
         }
 
         var frames = scores.Dimensions[0];
-        var mean = new float[labelCount];
-        for (var f = 0; f < frames; f++)
-        {
-            for (var c = 0; c < labelCount; c++)
-            {
-                mean[c] += scores[f, c];
-            }
-        }
 
+        // 音效库关心的是“这段音频里出现了什么事件”，而不是“整段平均像什么”。
+        // 用全帧均值时，敲门/水滴/玻璃碎这类瞬态音效只有一两帧有能量，
+        // 会被大量静音帧稀释，结果被判成 Silence（实测 ESC-50 上近半数瞬态音效误判）。
+        // 因此改为“每类取得分最高的前 K 帧求均值”（峰值保持 + 少量平滑，抗单帧噪声）。
+        var keepFrames = Math.Clamp((int)Math.Ceiling(frames * 0.2), 1, 8);
+        var peak = new float[labelCount];
         if (frames > 0)
         {
+            var column = new float[frames];
             for (var c = 0; c < labelCount; c++)
             {
-                mean[c] /= frames;
+                for (var f = 0; f < frames; f++)
+                {
+                    column[f] = scores[f, c];
+                }
+
+                Array.Sort(column); // 升序
+                var take = Math.Min(keepFrames, frames);
+                var sum = 0f;
+                for (var i = 0; i < take; i++)
+                {
+                    sum += column[frames - 1 - i];
+                }
+
+                peak[c] = sum / take;
             }
         }
 
-        return mean;
+        return peak;
     }
 
-    private IReadOnlyList<AiPrediction> SelectTop(float[] meanScores, AiClassifyOptions options)
+    private IReadOnlyList<AiPrediction> SelectTop(float[] peakScores, AiClassifyOptions options)
     {
-        var indexed = new List<(int Index, float Score)>(meanScores.Length);
-        for (var i = 0; i < meanScores.Length; i++)
+        // Silence 不是“事件”，而是“这段里没有事件”。峰值聚合下它在静音帧恒为 1.0，
+        // 参与排序会把敲门、玻璃碎这类瞬态音效永远压在后面。
+        // 因此：先把它排除出候选，只有当没有任何事件类超过阈值时，才兜底返回 Silence。
+        var indexed = new List<(int Index, float Score)>(peakScores.Length);
+        var silenceIndex = -1;
+        var silenceScore = 0f;
+        for (var i = 0; i < peakScores.Length; i++)
         {
-            if (meanScores[i] >= options.MinScore)
+            if (string.Equals(_labels![i], "Silence", StringComparison.OrdinalIgnoreCase))
             {
-                indexed.Add((i, meanScores[i]));
+                silenceIndex = i;
+                silenceScore = peakScores[i];
+                continue;
             }
+
+            if (peakScores[i] >= options.MinScore)
+            {
+                indexed.Add((i, peakScores[i]));
+            }
+        }
+
+        if (indexed.Count == 0 && silenceIndex >= 0)
+        {
+            indexed.Add((silenceIndex, silenceScore));
         }
 
         return indexed

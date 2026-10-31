@@ -61,4 +61,57 @@ public sealed class AudioSetUcsMapperTests
         Assert.Equal("AIR", category.CatId, ignoreCase: true);
         Assert.Equal("风声", zh);
     }
+
+    /// <summary>
+    /// 全量覆盖：AudioSet 521 类必须逐条命中显式映射（有中文名、分类可解析），
+    /// 不允许静默回退成英文标签兜底——否则中文界面上会出现 "Walk, footsteps" 这种英文分类名。
+    /// </summary>
+    [Fact]
+    public void Map_AllAudioSetLabels_AreExplicitlyMappedWithChineseName()
+    {
+        var csvPath = Path.Combine(AppContext.BaseDirectory, "Ai", "Models", "yamnet_class_map.csv");
+        if (!File.Exists(csvPath))
+        {
+            return; // 模型/标签表未随测试输出分发时跳过
+        }
+
+        var labels = File.ReadAllLines(csvPath)
+            .Skip(1)
+            .Select(line =>
+            {
+                // CSV 形如：index,mid,"display name"（名称里可能带逗号，故取第二个逗号之后的整段再去引号）。
+                var first = line.IndexOf(',');
+                var second = first < 0 ? -1 : line.IndexOf(',', first + 1);
+                if (second < 0)
+                {
+                    return null;
+                }
+
+                var name = line[(second + 1)..].Trim();
+                if (name.Length >= 2 && name.StartsWith('"') && name.EndsWith('"'))
+                {
+                    name = name[1..^1].Replace("\"\"", "\"", StringComparison.Ordinal);
+                }
+
+                return name;
+            })
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name!)
+            .ToList();
+
+        Assert.Equal(521, labels.Count);
+
+        var unmapped = new List<string>();
+        foreach (var label in labels)
+        {
+            var (category, zh) = AudioSetUcsMapper.Map(label);
+            var hasChinese = !string.Equals(zh, label, StringComparison.Ordinal) && zh.Any(ch => ch > 0x2E80);
+            if (!hasChinese || string.IsNullOrWhiteSpace(category.CatId))
+            {
+                unmapped.Add(label);
+            }
+        }
+
+        Assert.True(unmapped.Count == 0, $"未显式映射的标签 {unmapped.Count} 个：{string.Join(" | ", unmapped)}");
+    }
 }

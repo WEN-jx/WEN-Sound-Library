@@ -56,7 +56,7 @@ scanning logic — it calls Core services through interfaces.
 | Search | `.Search` | `AudioSearchQuery`, `AudioSearchService` (FTS5 + filters + keyset paging) |
 | Tags | `.Tags` | `MetadataService` (tags/category/description/notes/favorite/display name, batch txn, source attribution) |
 | Rename | `.Rename` | `RenameRuleEngine`, `RenamePlanner`, `RenameExecutor` (preview → confirm → execute → history → undo) |
-| Ai | `.Ai` | V4 AI 识别：`IAudioClassifier` + `YamnetClassifier` (ONNX), `AudioSetUcsMapper` (521 类→UCS), `AiOrganizeService` (识别→UCS 分类/命名预览→复用 Organize/Rename 执行链，AI 标签只增不删) |
+| Ai | `.Ai` | V4 AI 识别：`IAudioClassifier` + `YamnetClassifier` (ONNX；解码→16k 单声道→**峰值保持聚合**，Silence 仅兜底), `AudioSetUcsMapper` (521 类全覆盖→UCS), `AiOrganizeService` (识别→UCS 分类/命名预览→复用 Organize/Rename 执行链，AI 标签只增不删) |
 | Folders | `.Folders` | folder projection queries (counts, empty, missing, moved) |
 | Platform | `.Platform` | `PlatformGateway`, `PlatformSyncService`, `EventProcessor`, `OutboxWorker`, `OrganizeTaskClient` |
 | Backup | `.Backup` | `BackupService` (VACUUM INTO), `BackupManifest` |

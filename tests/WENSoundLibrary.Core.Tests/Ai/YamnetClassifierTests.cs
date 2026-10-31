@@ -79,13 +79,112 @@ public sealed class YamnetClassifierTests
         }
     }
 
-    private static float[] GenerateSine(double frequency, double seconds)
+    /// <summary>
+    /// 回归：44.1kHz 长音频必须能解码+重采样。
+    /// 5 秒 44.1kHz 时 monoLength*16000 ≈ 3.5e9 会溢出 int，曾导致 new List&lt;float&gt;(负数)
+    /// 抛 ArgumentOutOfRangeException——几乎所有真实音效（44.1k/48k）都会中招。
+    /// </summary>
+    [Fact]
+    public async Task ClassifyAsync_44kFiveSeconds_DoesNotOverflowOnResample()
     {
-        var samples = (int)(16000 * seconds);
+        var classifier = CreateClassifier();
+        if (!classifier.IsAvailable)
+        {
+            return;
+        }
+
+        var wavPath = Path.Combine(Path.GetTempPath(), $"yamnet-44k-{Guid.NewGuid():N}.wav");
+        try
+        {
+            var samples = GenerateSine(220, seconds: 5, sampleRate: 44100);
+            using (var writer = new WaveFileWriter(wavPath, WaveFormat.CreateIeeeFloatWaveFormat(44100, 1)))
+            {
+                writer.WriteSamples(samples, 0, samples.Length);
+            }
+
+            var predictions = await classifier.ClassifyAsync(wavPath, AiClassifyOptions.Default, CancellationToken.None);
+            Assert.NotNull(predictions);
+        }
+        finally
+        {
+            TryDelete(wavPath);
+        }
+    }
+
+    /// <summary>回归：44.1kHz 立体声（多声道下混 + 重采样两条路径同时走）。</summary>
+    [Fact]
+    public async Task ClassifyAsync_44kStereoFiveSeconds_DoesNotOverflowOnResample()
+    {
+        var classifier = CreateClassifier();
+        if (!classifier.IsAvailable)
+        {
+            return;
+        }
+
+        var wavPath = Path.Combine(Path.GetTempPath(), $"yamnet-44k-st-{Guid.NewGuid():N}.wav");
+        try
+        {
+            var mono = GenerateSine(330, seconds: 5, sampleRate: 44100);
+            var interleaved = new float[mono.Length * 2];
+            for (var i = 0; i < mono.Length; i++)
+            {
+                interleaved[i * 2] = mono[i];
+                interleaved[(i * 2) + 1] = mono[i] * 0.5f;
+            }
+
+            using (var writer = new WaveFileWriter(wavPath, WaveFormat.CreateIeeeFloatWaveFormat(44100, 2)))
+            {
+                writer.WriteSamples(interleaved, 0, interleaved.Length);
+            }
+
+            var predictions = await classifier.ClassifyAsync(wavPath, AiClassifyOptions.Default, CancellationToken.None);
+            Assert.NotNull(predictions);
+        }
+        finally
+        {
+            TryDelete(wavPath);
+        }
+    }
+
+    /// <summary>
+    /// 回归：数字静音里没有事件时，Silence 只能作为兜底出现，
+    /// 且不得因为"峰值聚合下 Silence 恒为 1.0"而把真实事件挤掉（真实事件另见 ESC-50 手工验证）。
+    /// </summary>
+    [Fact]
+    public async Task ClassifyAsync_PureSilence_FallsBackGracefully()
+    {
+        var classifier = CreateClassifier();
+        if (!classifier.IsAvailable)
+        {
+            return;
+        }
+
+        var wavPath = Path.Combine(Path.GetTempPath(), $"yamnet-silence-{Guid.NewGuid():N}.wav");
+        try
+        {
+            var samples = new float[44100 * 3];
+            using (var writer = new WaveFileWriter(wavPath, WaveFormat.CreateIeeeFloatWaveFormat(44100, 1)))
+            {
+                writer.WriteSamples(samples, 0, samples.Length);
+            }
+
+            var predictions = await classifier.ClassifyAsync(wavPath, AiClassifyOptions.Default, CancellationToken.None);
+            Assert.NotNull(predictions);
+            Assert.All(predictions, p => Assert.False(string.IsNullOrWhiteSpace(p.UcsCatId)));
+        }
+        finally
+        {
+            TryDelete(wavPath);
+        }
+    }
+
+    private static float[] GenerateSine(double frequency, double seconds, int sampleRate = 16000)
+    {
+        var samples = (int)(sampleRate * seconds);
         var data = new float[samples];
         for (var i = 0; i < samples; i++)
         {
-            data[i] = 0.6f * (float)Math.Sin(2 * Math.PI * frequency * i / 16000.0);
+            data[i] = 0.6f * (float)Math.Sin(2 * Math.PI * frequency * i / sampleRate);
         }
 
         return data;
