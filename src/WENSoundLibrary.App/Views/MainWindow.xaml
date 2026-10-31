@@ -4,7 +4,7 @@
         xmlns:views="clr-namespace:WENSoundLibrary.App.Views"
         xmlns:conv="clr-namespace:WENSoundLibrary.App.Converters"
         Title="WEN Sound Library" Height="780" Width="1280" MinHeight="480" MinWidth="900"
-        Icon="Assets/app.ico">
+        Icon="/Assets/app.ico">
     <Window.Resources>
         <conv:MsToTimeTextConverter x:Key="Ms" />
         <conv:BoolToVisibleConverter x:Key="BoolVisible" />
