@@ -10,8 +10,11 @@
     <UseWPF>true</UseWPF>
     <!-- 文件夹选择用 System.Windows.Forms.FolderBrowserDialog（避免 Ookii 外部依赖） -->
     <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationIcon />
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\WENSoundLibrary.Core\WENSoundLibrary.Core.csproj" />
   </ItemGroup>

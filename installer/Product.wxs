@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <!--
-    WEN Sound Library V1.0.3 安装程序（per-user MSI，无需管理员权限）。
+    WEN Sound Library V1.1.0 安装程序（per-user MSI，无需管理员权限）。
     本文件由 installer/tools/generate_product_wxs.py 自动生成，请勿手改；
-    重建： python installer/tools/generate_product_wxs.py [version=1.0.3]
-            wix build Product.wxs -arch x64 -o WEN-Sound-Library-1.0.3.msi
+    重建： python installer/tools/generate_product_wxs.py [version=1.1.0]
+            wix build Product.wxs -arch x64 -o WEN-Sound-Library-1.1.0.msi
     （WiX 会把 .msi 写成 8.3 短名，构建后用 mv 改回规范文件名，MSI 内容不受影响。）
 
     目标布局：
@@ -26,12 +26,12 @@
   <Package
       Name="WEN Sound Library"
       Language="1033"
-      Version="1.0.3"
+      Version="1.1.0"
       Manufacturer="WEN"
       UpgradeCode="80e407c2-d0af-48ae-b0e7-d38e69b819af"
       Scope="perUser">
 
-    <SummaryInformation Description="WEN Sound Library V1.0.3 安装程序（per-user，无需管理员权限）" />
+    <SummaryInformation Description="WEN Sound Library V1.1.0 安装程序（per-user，无需管理员权限）" />
 
     <!-- 同 UpgradeCode 的大版本升级：自动卸旧装新；降级被拒绝。 -->
     <MajorUpgrade
@@ -65,6 +65,10 @@
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsDir" Name="Programs">
         <Directory Id="INSTALLFOLDER" Name="WEN Sound Library">
+          <Directory Id="Dir_Ai" Name="Ai">
+            <Directory Id="Dir_Ai_Models" Name="Models">
+            </Directory>
+          </Directory>
           <Directory Id="Dir_Data" Name="Data">
             <Directory Id="Dir_Data_Migrations" Name="Migrations">
             </Directory>
@@ -108,8 +112,10 @@
     </StandardDirectory>
 
     <!-- MSI 事务性保证安装失败整体回滚；不注册服务、不加启动项、不写系统目录。 -->
-    <Feature Id="MainFeature" Title="WEN Sound Library" Description="WEN Sound Library V1.0.3 主程序与卸载入口。" Level="1">
+    <Feature Id="MainFeature" Title="WEN Sound Library" Description="WEN Sound Library V1.1.0 主程序与卸载入口。" Level="1">
       <ComponentGroupRef Id="AppFiles_Root" />
+      <ComponentGroupRef Id="AppFiles_Ai" />
+      <ComponentGroupRef Id="AppFiles_Ai_Models" />
       <ComponentGroupRef Id="AppFiles_Data" />
       <ComponentGroupRef Id="AppFiles_Data_Migrations" />
       <ComponentGroupRef Id="AppFiles_cs" />
@@ -129,7 +135,7 @@
     </Feature>
   </Package>
 
-  <!-- 按目录分组的应用文件组件（490 个文件 / 15 个目录组件）。 -->
+  <!-- 按目录分组的应用文件组件（498 个文件 / 16 个目录组件）。 -->
   <Fragment>
     <ComponentGroup Id="AppFiles_Root" Directory="INSTALLFOLDER">
       <Component Id="Comp_Root" Bitness="always64" Guid="7473ff48-3721-53a5-8ec0-bd5485cbb5ae">
@@ -139,591 +145,613 @@
         <File Id="F001_0004" Source="..\publish-sc\Microsoft.CSharp.dll" />
         <File Id="F001_0005" Source="..\publish-sc\Microsoft.Data.Sqlite.dll" />
         <File Id="F001_0006" Source="..\publish-sc\Microsoft.DiaSymReader.Native.amd64.dll" />
-        <File Id="F001_0007" Source="..\publish-sc\Microsoft.VisualBasic.Core.dll" />
-        <File Id="F001_0008" Source="..\publish-sc\Microsoft.VisualBasic.Forms.dll" />
-        <File Id="F001_0009" Source="..\publish-sc\Microsoft.VisualBasic.dll" />
-        <File Id="F001_0010" Source="..\publish-sc\Microsoft.Win32.Primitives.dll" />
-        <File Id="F001_0011" Source="..\publish-sc\Microsoft.Win32.Registry.AccessControl.dll" />
-        <File Id="F001_0012" Source="..\publish-sc\Microsoft.Win32.Registry.dll" />
-        <File Id="F001_0013" Source="..\publish-sc\Microsoft.Win32.SystemEvents.dll" />
-        <File Id="F001_0014" Source="..\publish-sc\NAudio.Asio.dll" />
-        <File Id="F001_0015" Source="..\publish-sc\NAudio.Core.dll" />
-        <File Id="F001_0016" Source="..\publish-sc\NAudio.Midi.dll" />
-        <File Id="F001_0017" Source="..\publish-sc\NAudio.Wasapi.dll" />
-        <File Id="F001_0018" Source="..\publish-sc\NAudio.WinForms.dll" />
-        <File Id="F001_0019" Source="..\publish-sc\NAudio.WinMM.dll" />
-        <File Id="F001_0020" Source="..\publish-sc\NAudio.dll" />
-        <File Id="F001_0021" Source="..\publish-sc\PenImc_cor3.dll" />
-        <File Id="F001_0022" Source="..\publish-sc\PresentationCore.dll" />
-        <File Id="F001_0023" Source="..\publish-sc\PresentationFramework-SystemCore.dll" />
-        <File Id="F001_0024" Source="..\publish-sc\PresentationFramework-SystemData.dll" />
-        <File Id="F001_0025" Source="..\publish-sc\PresentationFramework-SystemDrawing.dll" />
-        <File Id="F001_0026" Source="..\publish-sc\PresentationFramework-SystemXml.dll" />
-        <File Id="F001_0027" Source="..\publish-sc\PresentationFramework-SystemXmlLinq.dll" />
-        <File Id="F001_0028" Source="..\publish-sc\PresentationFramework.Aero.dll" />
-        <File Id="F001_0029" Source="..\publish-sc\PresentationFramework.Aero2.dll" />
-        <File Id="F001_0030" Source="..\publish-sc\PresentationFramework.AeroLite.dll" />
-        <File Id="F001_0031" Source="..\publish-sc\PresentationFramework.Classic.dll" />
-        <File Id="F001_0032" Source="..\publish-sc\PresentationFramework.Fluent.dll" />
-        <File Id="F001_0033" Source="..\publish-sc\PresentationFramework.Luna.dll" />
-        <File Id="F001_0034" Source="..\publish-sc\PresentationFramework.Royale.dll" />
-        <File Id="F001_0035" Source="..\publish-sc\PresentationFramework.dll" />
-        <File Id="F001_0036" Source="..\publish-sc\PresentationNative_cor3.dll" />
-        <File Id="F001_0037" Source="..\publish-sc\PresentationUI.dll" />
-        <File Id="F001_0038" Source="..\publish-sc\ReachFramework.dll" />
-        <File Id="F001_0039" Source="..\publish-sc\SQLitePCLRaw.batteries_v2.dll" />
-        <File Id="F001_0040" Source="..\publish-sc\SQLitePCLRaw.core.dll" />
-        <File Id="F001_0041" Source="..\publish-sc\SQLitePCLRaw.provider.e_sqlite3.dll" />
-        <File Id="F001_0042" Source="..\publish-sc\System.AppContext.dll" />
-        <File Id="F001_0043" Source="..\publish-sc\System.Buffers.dll" />
-        <File Id="F001_0044" Source="..\publish-sc\System.CodeDom.dll" />
-        <File Id="F001_0045" Source="..\publish-sc\System.Collections.Concurrent.dll" />
-        <File Id="F001_0046" Source="..\publish-sc\System.Collections.Immutable.dll" />
-        <File Id="F001_0047" Source="..\publish-sc\System.Collections.NonGeneric.dll" />
-        <File Id="F001_0048" Source="..\publish-sc\System.Collections.Specialized.dll" />
-        <File Id="F001_0049" Source="..\publish-sc\System.Collections.dll" />
-        <File Id="F001_0050" Source="..\publish-sc\System.ComponentModel.Annotations.dll" />
-        <File Id="F001_0051" Source="..\publish-sc\System.ComponentModel.DataAnnotations.dll" />
-        <File Id="F001_0052" Source="..\publish-sc\System.ComponentModel.EventBasedAsync.dll" />
-        <File Id="F001_0053" Source="..\publish-sc\System.ComponentModel.Primitives.dll" />
-        <File Id="F001_0054" Source="..\publish-sc\System.ComponentModel.TypeConverter.dll" />
-        <File Id="F001_0055" Source="..\publish-sc\System.ComponentModel.dll" />
-        <File Id="F001_0056" Source="..\publish-sc\System.Configuration.ConfigurationManager.dll" />
-        <File Id="F001_0057" Source="..\publish-sc\System.Configuration.dll" />
-        <File Id="F001_0058" Source="..\publish-sc\System.Console.dll" />
-        <File Id="F001_0059" Source="..\publish-sc\System.Core.dll" />
-        <File Id="F001_0060" Source="..\publish-sc\System.Data.Common.dll" />
-        <File Id="F001_0061" Source="..\publish-sc\System.Data.DataSetExtensions.dll" />
-        <File Id="F001_0062" Source="..\publish-sc\System.Data.dll" />
-        <File Id="F001_0063" Source="..\publish-sc\System.Design.dll" />
-        <File Id="F001_0064" Source="..\publish-sc\System.Diagnostics.Contracts.dll" />
-        <File Id="F001_0065" Source="..\publish-sc\System.Diagnostics.Debug.dll" />
-        <File Id="F001_0066" Source="..\publish-sc\System.Diagnostics.DiagnosticSource.dll" />
-        <File Id="F001_0067" Source="..\publish-sc\System.Diagnostics.EventLog.Messages.dll" />
-        <File Id="F001_0068" Source="..\publish-sc\System.Diagnostics.EventLog.dll" />
-        <File Id="F001_0069" Source="..\publish-sc\System.Diagnostics.FileVersionInfo.dll" />
-        <File Id="F001_0070" Source="..\publish-sc\System.Diagnostics.PerformanceCounter.dll" />
-        <File Id="F001_0071" Source="..\publish-sc\System.Diagnostics.Process.dll" />
-        <File Id="F001_0072" Source="..\publish-sc\System.Diagnostics.StackTrace.dll" />
-        <File Id="F001_0073" Source="..\publish-sc\System.Diagnostics.TextWriterTraceListener.dll" />
-        <File Id="F001_0074" Source="..\publish-sc\System.Diagnostics.Tools.dll" />
-        <File Id="F001_0075" Source="..\publish-sc\System.Diagnostics.TraceSource.dll" />
-        <File Id="F001_0076" Source="..\publish-sc\System.Diagnostics.Tracing.dll" />
-        <File Id="F001_0077" Source="..\publish-sc\System.DirectoryServices.dll" />
-        <File Id="F001_0078" Source="..\publish-sc\System.Drawing.Common.dll" />
-        <File Id="F001_0079" Source="..\publish-sc\System.Drawing.Design.dll" />
-        <File Id="F001_0080" Source="..\publish-sc\System.Drawing.Primitives.dll" />
-        <File Id="F001_0081" Source="..\publish-sc\System.Drawing.dll" />
-        <File Id="F001_0082" Source="..\publish-sc\System.Dynamic.Runtime.dll" />
-        <File Id="F001_0083" Source="..\publish-sc\System.Formats.Asn1.dll" />
-        <File Id="F001_0084" Source="..\publish-sc\System.Formats.Nrbf.dll" />
-        <File Id="F001_0085" Source="..\publish-sc\System.Formats.Tar.dll" />
-        <File Id="F001_0086" Source="..\publish-sc\System.Globalization.Calendars.dll" />
-        <File Id="F001_0087" Source="..\publish-sc\System.Globalization.Extensions.dll" />
-        <File Id="F001_0088" Source="..\publish-sc\System.Globalization.dll" />
-        <File Id="F001_0089" Source="..\publish-sc\System.IO.Compression.Brotli.dll" />
-        <File Id="F001_0090" Source="..\publish-sc\System.IO.Compression.FileSystem.dll" />
-        <File Id="F001_0091" Source="..\publish-sc\System.IO.Compression.Native.dll" />
-        <File Id="F001_0092" Source="..\publish-sc\System.IO.Compression.ZipFile.dll" />
-        <File Id="F001_0093" Source="..\publish-sc\System.IO.Compression.dll" />
-        <File Id="F001_0094" Source="..\publish-sc\System.IO.FileSystem.AccessControl.dll" />
-        <File Id="F001_0095" Source="..\publish-sc\System.IO.FileSystem.DriveInfo.dll" />
-        <File Id="F001_0096" Source="..\publish-sc\System.IO.FileSystem.Primitives.dll" />
-        <File Id="F001_0097" Source="..\publish-sc\System.IO.FileSystem.Watcher.dll" />
-        <File Id="F001_0098" Source="..\publish-sc\System.IO.FileSystem.dll" />
-        <File Id="F001_0099" Source="..\publish-sc\System.IO.IsolatedStorage.dll" />
-        <File Id="F001_0100" Source="..\publish-sc\System.IO.MemoryMappedFiles.dll" />
-        <File Id="F001_0101" Source="..\publish-sc\System.IO.Packaging.dll" />
-        <File Id="F001_0102" Source="..\publish-sc\System.IO.Pipelines.dll" />
-        <File Id="F001_0103" Source="..\publish-sc\System.IO.Pipes.AccessControl.dll" />
-        <File Id="F001_0104" Source="..\publish-sc\System.IO.Pipes.dll" />
-        <File Id="F001_0105" Source="..\publish-sc\System.IO.UnmanagedMemoryStream.dll" />
-        <File Id="F001_0106" Source="..\publish-sc\System.IO.dll" />
-        <File Id="F001_0107" Source="..\publish-sc\System.Linq.AsyncEnumerable.dll" />
-        <File Id="F001_0108" Source="..\publish-sc\System.Linq.Expressions.dll" />
-        <File Id="F001_0109" Source="..\publish-sc\System.Linq.Parallel.dll" />
-        <File Id="F001_0110" Source="..\publish-sc\System.Linq.Queryable.dll" />
-        <File Id="F001_0111" Source="..\publish-sc\System.Linq.dll" />
-        <File Id="F001_0112" Source="..\publish-sc\System.Memory.dll" />
-        <File Id="F001_0113" Source="..\publish-sc\System.Net.Http.Json.dll" />
-        <File Id="F001_0114" Source="..\publish-sc\System.Net.Http.dll" />
-        <File Id="F001_0115" Source="..\publish-sc\System.Net.HttpListener.dll" />
-        <File Id="F001_0116" Source="..\publish-sc\System.Net.Mail.dll" />
-        <File Id="F001_0117" Source="..\publish-sc\System.Net.NameResolution.dll" />
-        <File Id="F001_0118" Source="..\publish-sc\System.Net.NetworkInformation.dll" />
-        <File Id="F001_0119" Source="..\publish-sc\System.Net.Ping.dll" />
-        <File Id="F001_0120" Source="..\publish-sc\System.Net.Primitives.dll" />
-        <File Id="F001_0121" Source="..\publish-sc\System.Net.Quic.dll" />
-        <File Id="F001_0122" Source="..\publish-sc\System.Net.Requests.dll" />
-        <File Id="F001_0123" Source="..\publish-sc\System.Net.Security.dll" />
-        <File Id="F001_0124" Source="..\publish-sc\System.Net.ServerSentEvents.dll" />
-        <File Id="F001_0125" Source="..\publish-sc\System.Net.ServicePoint.dll" />
-        <File Id="F001_0126" Source="..\publish-sc\System.Net.Sockets.dll" />
-        <File Id="F001_0127" Source="..\publish-sc\System.Net.WebClient.dll" />
-        <File Id="F001_0128" Source="..\publish-sc\System.Net.WebHeaderCollection.dll" />
-        <File Id="F001_0129" Source="..\publish-sc\System.Net.WebProxy.dll" />
-        <File Id="F001_0130" Source="..\publish-sc\System.Net.WebSockets.Client.dll" />
-        <File Id="F001_0131" Source="..\publish-sc\System.Net.WebSockets.dll" />
-        <File Id="F001_0132" Source="..\publish-sc\System.Net.dll" />
-        <File Id="F001_0133" Source="..\publish-sc\System.Numerics.Vectors.dll" />
-        <File Id="F001_0134" Source="..\publish-sc\System.Numerics.dll" />
-        <File Id="F001_0135" Source="..\publish-sc\System.ObjectModel.dll" />
-        <File Id="F001_0136" Source="..\publish-sc\System.Printing.dll" />
-        <File Id="F001_0137" Source="..\publish-sc\System.Private.CoreLib.dll" />
-        <File Id="F001_0138" Source="..\publish-sc\System.Private.DataContractSerialization.dll" />
-        <File Id="F001_0139" Source="..\publish-sc\System.Private.Uri.dll" />
-        <File Id="F001_0140" Source="..\publish-sc\System.Private.Windows.Core.dll" />
-        <File Id="F001_0141" Source="..\publish-sc\System.Private.Windows.GdiPlus.dll" />
-        <File Id="F001_0142" Source="..\publish-sc\System.Private.Xml.Linq.dll" />
-        <File Id="F001_0143" Source="..\publish-sc\System.Private.Xml.dll" />
-        <File Id="F001_0144" Source="..\publish-sc\System.Reflection.DispatchProxy.dll" />
-        <File Id="F001_0145" Source="..\publish-sc\System.Reflection.Emit.ILGeneration.dll" />
-        <File Id="F001_0146" Source="..\publish-sc\System.Reflection.Emit.Lightweight.dll" />
-        <File Id="F001_0147" Source="..\publish-sc\System.Reflection.Emit.dll" />
-        <File Id="F001_0148" Source="..\publish-sc\System.Reflection.Extensions.dll" />
-        <File Id="F001_0149" Source="..\publish-sc\System.Reflection.Metadata.dll" />
-        <File Id="F001_0150" Source="..\publish-sc\System.Reflection.Primitives.dll" />
-        <File Id="F001_0151" Source="..\publish-sc\System.Reflection.TypeExtensions.dll" />
-        <File Id="F001_0152" Source="..\publish-sc\System.Reflection.dll" />
-        <File Id="F001_0153" Source="..\publish-sc\System.Resources.Extensions.dll" />
-        <File Id="F001_0154" Source="..\publish-sc\System.Resources.Reader.dll" />
-        <File Id="F001_0155" Source="..\publish-sc\System.Resources.ResourceManager.dll" />
-        <File Id="F001_0156" Source="..\publish-sc\System.Resources.Writer.dll" />
-        <File Id="F001_0157" Source="..\publish-sc\System.Runtime.CompilerServices.Unsafe.dll" />
-        <File Id="F001_0158" Source="..\publish-sc\System.Runtime.CompilerServices.VisualC.dll" />
-        <File Id="F001_0159" Source="..\publish-sc\System.Runtime.Extensions.dll" />
-        <File Id="F001_0160" Source="..\publish-sc\System.Runtime.Handles.dll" />
-        <File Id="F001_0161" Source="..\publish-sc\System.Runtime.InteropServices.JavaScript.dll" />
-        <File Id="F001_0162" Source="..\publish-sc\System.Runtime.InteropServices.RuntimeInformation.dll" />
-        <File Id="F001_0163" Source="..\publish-sc\System.Runtime.InteropServices.dll" />
-        <File Id="F001_0164" Source="..\publish-sc\System.Runtime.Intrinsics.dll" />
-        <File Id="F001_0165" Source="..\publish-sc\System.Runtime.Loader.dll" />
-        <File Id="F001_0166" Source="..\publish-sc\System.Runtime.Numerics.dll" />
-        <File Id="F001_0167" Source="..\publish-sc\System.Runtime.Serialization.Formatters.dll" />
-        <File Id="F001_0168" Source="..\publish-sc\System.Runtime.Serialization.Json.dll" />
-        <File Id="F001_0169" Source="..\publish-sc\System.Runtime.Serialization.Primitives.dll" />
-        <File Id="F001_0170" Source="..\publish-sc\System.Runtime.Serialization.Xml.dll" />
-        <File Id="F001_0171" Source="..\publish-sc\System.Runtime.Serialization.dll" />
-        <File Id="F001_0172" Source="..\publish-sc\System.Runtime.dll" />
-        <File Id="F001_0173" Source="..\publish-sc\System.Security.AccessControl.dll" />
-        <File Id="F001_0174" Source="..\publish-sc\System.Security.Claims.dll" />
-        <File Id="F001_0175" Source="..\publish-sc\System.Security.Cryptography.Algorithms.dll" />
-        <File Id="F001_0176" Source="..\publish-sc\System.Security.Cryptography.Cng.dll" />
-        <File Id="F001_0177" Source="..\publish-sc\System.Security.Cryptography.Csp.dll" />
-        <File Id="F001_0178" Source="..\publish-sc\System.Security.Cryptography.Encoding.dll" />
-        <File Id="F001_0179" Source="..\publish-sc\System.Security.Cryptography.OpenSsl.dll" />
-        <File Id="F001_0180" Source="..\publish-sc\System.Security.Cryptography.Pkcs.dll" />
-        <File Id="F001_0181" Source="..\publish-sc\System.Security.Cryptography.Primitives.dll" />
-        <File Id="F001_0182" Source="..\publish-sc\System.Security.Cryptography.ProtectedData.dll" />
-        <File Id="F001_0183" Source="..\publish-sc\System.Security.Cryptography.X509Certificates.dll" />
-        <File Id="F001_0184" Source="..\publish-sc\System.Security.Cryptography.Xml.dll" />
-        <File Id="F001_0185" Source="..\publish-sc\System.Security.Cryptography.dll" />
-        <File Id="F001_0186" Source="..\publish-sc\System.Security.Permissions.dll" />
-        <File Id="F001_0187" Source="..\publish-sc\System.Security.Principal.Windows.dll" />
-        <File Id="F001_0188" Source="..\publish-sc\System.Security.Principal.dll" />
-        <File Id="F001_0189" Source="..\publish-sc\System.Security.SecureString.dll" />
-        <File Id="F001_0190" Source="..\publish-sc\System.Security.dll" />
-        <File Id="F001_0191" Source="..\publish-sc\System.ServiceModel.Web.dll" />
-        <File Id="F001_0192" Source="..\publish-sc\System.ServiceProcess.dll" />
-        <File Id="F001_0193" Source="..\publish-sc\System.Text.Encoding.CodePages.dll" />
-        <File Id="F001_0194" Source="..\publish-sc\System.Text.Encoding.Extensions.dll" />
-        <File Id="F001_0195" Source="..\publish-sc\System.Text.Encoding.dll" />
-        <File Id="F001_0196" Source="..\publish-sc\System.Text.Encodings.Web.dll" />
-        <File Id="F001_0197" Source="..\publish-sc\System.Text.Json.dll" />
-        <File Id="F001_0198" Source="..\publish-sc\System.Text.RegularExpressions.dll" />
-        <File Id="F001_0199" Source="..\publish-sc\System.Threading.AccessControl.dll" />
-        <File Id="F001_0200" Source="..\publish-sc\System.Threading.Channels.dll" />
-        <File Id="F001_0201" Source="..\publish-sc\System.Threading.Overlapped.dll" />
-        <File Id="F001_0202" Source="..\publish-sc\System.Threading.Tasks.Dataflow.dll" />
-        <File Id="F001_0203" Source="..\publish-sc\System.Threading.Tasks.Extensions.dll" />
-        <File Id="F001_0204" Source="..\publish-sc\System.Threading.Tasks.Parallel.dll" />
-        <File Id="F001_0205" Source="..\publish-sc\System.Threading.Tasks.dll" />
-        <File Id="F001_0206" Source="..\publish-sc\System.Threading.Thread.dll" />
-        <File Id="F001_0207" Source="..\publish-sc\System.Threading.ThreadPool.dll" />
-        <File Id="F001_0208" Source="..\publish-sc\System.Threading.Timer.dll" />
-        <File Id="F001_0209" Source="..\publish-sc\System.Threading.dll" />
-        <File Id="F001_0210" Source="..\publish-sc\System.Transactions.Local.dll" />
-        <File Id="F001_0211" Source="..\publish-sc\System.Transactions.dll" />
-        <File Id="F001_0212" Source="..\publish-sc\System.ValueTuple.dll" />
-        <File Id="F001_0213" Source="..\publish-sc\System.Web.HttpUtility.dll" />
-        <File Id="F001_0214" Source="..\publish-sc\System.Web.dll" />
-        <File Id="F001_0215" Source="..\publish-sc\System.Windows.Controls.Ribbon.dll" />
-        <File Id="F001_0216" Source="..\publish-sc\System.Windows.Extensions.dll" />
-        <File Id="F001_0217" Source="..\publish-sc\System.Windows.Forms.Design.Editors.dll" />
-        <File Id="F001_0218" Source="..\publish-sc\System.Windows.Forms.Design.dll" />
-        <File Id="F001_0219" Source="..\publish-sc\System.Windows.Forms.Primitives.dll" />
-        <File Id="F001_0220" Source="..\publish-sc\System.Windows.Forms.dll" />
-        <File Id="F001_0221" Source="..\publish-sc\System.Windows.Input.Manipulations.dll" />
-        <File Id="F001_0222" Source="..\publish-sc\System.Windows.Presentation.dll" />
-        <File Id="F001_0223" Source="..\publish-sc\System.Windows.Primitives.dll" />
-        <File Id="F001_0224" Source="..\publish-sc\System.Windows.dll" />
-        <File Id="F001_0225" Source="..\publish-sc\System.Xaml.dll" />
-        <File Id="F001_0226" Source="..\publish-sc\System.Xml.Linq.dll" />
-        <File Id="F001_0227" Source="..\publish-sc\System.Xml.ReaderWriter.dll" />
-        <File Id="F001_0228" Source="..\publish-sc\System.Xml.Serialization.dll" />
-        <File Id="F001_0229" Source="..\publish-sc\System.Xml.XDocument.dll" />
-        <File Id="F001_0230" Source="..\publish-sc\System.Xml.XPath.XDocument.dll" />
-        <File Id="F001_0231" Source="..\publish-sc\System.Xml.XPath.dll" />
-        <File Id="F001_0232" Source="..\publish-sc\System.Xml.XmlDocument.dll" />
-        <File Id="F001_0233" Source="..\publish-sc\System.Xml.XmlSerializer.dll" />
-        <File Id="F001_0234" Source="..\publish-sc\System.Xml.dll" />
-        <File Id="F001_0235" Source="..\publish-sc\System.dll" />
-        <File Id="F001_0236" Source="..\publish-sc\UIAutomationClient.dll" />
-        <File Id="F001_0237" Source="..\publish-sc\UIAutomationClientSideProviders.dll" />
-        <File Id="F001_0238" Source="..\publish-sc\UIAutomationProvider.dll" />
-        <File Id="F001_0239" Source="..\publish-sc\UIAutomationTypes.dll" />
-        <File Id="F001_0240" Source="..\publish-sc\WEN.Audio.Contracts.dll" />
-        <File Id="F001_0241" Source="..\publish-sc\WEN.Audio.SDK.dll" />
-        <File Id="F001_0242" Source="..\publish-sc\WENSoundLibrary.App.deps.json" />
-        <File Id="F001_0243" Source="..\publish-sc\WENSoundLibrary.App.dll" />
-        <File Id="F001_0244" Source="..\publish-sc\WENSoundLibrary.App.exe" />
-        <File Id="F001_0245" Source="..\publish-sc\WENSoundLibrary.App.runtimeconfig.json" />
-        <File Id="F001_0246" Source="..\publish-sc\WENSoundLibrary.Core.dll" />
-        <File Id="F001_0247" Source="..\publish-sc\WindowsBase.dll" />
-        <File Id="F001_0248" Source="..\publish-sc\WindowsFormsIntegration.dll" />
-        <File Id="F001_0249" Source="..\publish-sc\clretwrc.dll" />
-        <File Id="F001_0250" Source="..\publish-sc\clrgc.dll" />
-        <File Id="F001_0251" Source="..\publish-sc\clrgcexp.dll" />
-        <File Id="F001_0252" Source="..\publish-sc\clrjit.dll" />
-        <File Id="F001_0253" Source="..\publish-sc\coreclr.dll" />
-        <File Id="F001_0254" Source="..\publish-sc\createdump.exe" />
-        <File Id="F001_0255" Source="..\publish-sc\e_sqlite3.dll" />
-        <File Id="F001_0256" Source="..\publish-sc\hostfxr.dll" />
-        <File Id="F001_0257" Source="..\publish-sc\hostpolicy.dll" />
-        <File Id="F001_0258" Source="..\publish-sc\mscordaccore.dll" />
-        <File Id="F001_0259" Source="..\publish-sc\mscordaccore_amd64_amd64_10.0.1226.42308.dll" />
-        <File Id="F001_0260" Source="..\publish-sc\mscordbi.dll" />
-        <File Id="F001_0261" Source="..\publish-sc\mscorlib.dll" />
-        <File Id="F001_0262" Source="..\publish-sc\mscorrc.dll" />
-        <File Id="F001_0263" Source="..\publish-sc\msquic.dll" />
-        <File Id="F001_0264" Source="..\publish-sc\netstandard.dll" />
-        <File Id="F001_0265" Source="..\publish-sc\vcruntime140_cor3.dll" />
-        <File Id="F001_0266" Source="..\publish-sc\wpfgfx_cor3.dll" />
+        <File Id="F001_0007" Source="..\publish-sc\Microsoft.ML.OnnxRuntime.dll" />
+        <File Id="F001_0008" Source="..\publish-sc\Microsoft.VisualBasic.Core.dll" />
+        <File Id="F001_0009" Source="..\publish-sc\Microsoft.VisualBasic.Forms.dll" />
+        <File Id="F001_0010" Source="..\publish-sc\Microsoft.VisualBasic.dll" />
+        <File Id="F001_0011" Source="..\publish-sc\Microsoft.Win32.Primitives.dll" />
+        <File Id="F001_0012" Source="..\publish-sc\Microsoft.Win32.Registry.AccessControl.dll" />
+        <File Id="F001_0013" Source="..\publish-sc\Microsoft.Win32.Registry.dll" />
+        <File Id="F001_0014" Source="..\publish-sc\Microsoft.Win32.SystemEvents.dll" />
+        <File Id="F001_0015" Source="..\publish-sc\NAudio.Asio.dll" />
+        <File Id="F001_0016" Source="..\publish-sc\NAudio.Core.dll" />
+        <File Id="F001_0017" Source="..\publish-sc\NAudio.Midi.dll" />
+        <File Id="F001_0018" Source="..\publish-sc\NAudio.Wasapi.dll" />
+        <File Id="F001_0019" Source="..\publish-sc\NAudio.WinForms.dll" />
+        <File Id="F001_0020" Source="..\publish-sc\NAudio.WinMM.dll" />
+        <File Id="F001_0021" Source="..\publish-sc\NAudio.dll" />
+        <File Id="F001_0022" Source="..\publish-sc\PenImc_cor3.dll" />
+        <File Id="F001_0023" Source="..\publish-sc\PresentationCore.dll" />
+        <File Id="F001_0024" Source="..\publish-sc\PresentationFramework-SystemCore.dll" />
+        <File Id="F001_0025" Source="..\publish-sc\PresentationFramework-SystemData.dll" />
+        <File Id="F001_0026" Source="..\publish-sc\PresentationFramework-SystemDrawing.dll" />
+        <File Id="F001_0027" Source="..\publish-sc\PresentationFramework-SystemXml.dll" />
+        <File Id="F001_0028" Source="..\publish-sc\PresentationFramework-SystemXmlLinq.dll" />
+        <File Id="F001_0029" Source="..\publish-sc\PresentationFramework.Aero.dll" />
+        <File Id="F001_0030" Source="..\publish-sc\PresentationFramework.Aero2.dll" />
+        <File Id="F001_0031" Source="..\publish-sc\PresentationFramework.AeroLite.dll" />
+        <File Id="F001_0032" Source="..\publish-sc\PresentationFramework.Classic.dll" />
+        <File Id="F001_0033" Source="..\publish-sc\PresentationFramework.Fluent.dll" />
+        <File Id="F001_0034" Source="..\publish-sc\PresentationFramework.Luna.dll" />
+        <File Id="F001_0035" Source="..\publish-sc\PresentationFramework.Royale.dll" />
+        <File Id="F001_0036" Source="..\publish-sc\PresentationFramework.dll" />
+        <File Id="F001_0037" Source="..\publish-sc\PresentationNative_cor3.dll" />
+        <File Id="F001_0038" Source="..\publish-sc\PresentationUI.dll" />
+        <File Id="F001_0039" Source="..\publish-sc\ReachFramework.dll" />
+        <File Id="F001_0040" Source="..\publish-sc\SQLitePCLRaw.batteries_v2.dll" />
+        <File Id="F001_0041" Source="..\publish-sc\SQLitePCLRaw.core.dll" />
+        <File Id="F001_0042" Source="..\publish-sc\SQLitePCLRaw.provider.e_sqlite3.dll" />
+        <File Id="F001_0043" Source="..\publish-sc\System.AppContext.dll" />
+        <File Id="F001_0044" Source="..\publish-sc\System.Buffers.dll" />
+        <File Id="F001_0045" Source="..\publish-sc\System.CodeDom.dll" />
+        <File Id="F001_0046" Source="..\publish-sc\System.Collections.Concurrent.dll" />
+        <File Id="F001_0047" Source="..\publish-sc\System.Collections.Immutable.dll" />
+        <File Id="F001_0048" Source="..\publish-sc\System.Collections.NonGeneric.dll" />
+        <File Id="F001_0049" Source="..\publish-sc\System.Collections.Specialized.dll" />
+        <File Id="F001_0050" Source="..\publish-sc\System.Collections.dll" />
+        <File Id="F001_0051" Source="..\publish-sc\System.ComponentModel.Annotations.dll" />
+        <File Id="F001_0052" Source="..\publish-sc\System.ComponentModel.DataAnnotations.dll" />
+        <File Id="F001_0053" Source="..\publish-sc\System.ComponentModel.EventBasedAsync.dll" />
+        <File Id="F001_0054" Source="..\publish-sc\System.ComponentModel.Primitives.dll" />
+        <File Id="F001_0055" Source="..\publish-sc\System.ComponentModel.TypeConverter.dll" />
+        <File Id="F001_0056" Source="..\publish-sc\System.ComponentModel.dll" />
+        <File Id="F001_0057" Source="..\publish-sc\System.Configuration.ConfigurationManager.dll" />
+        <File Id="F001_0058" Source="..\publish-sc\System.Configuration.dll" />
+        <File Id="F001_0059" Source="..\publish-sc\System.Console.dll" />
+        <File Id="F001_0060" Source="..\publish-sc\System.Core.dll" />
+        <File Id="F001_0061" Source="..\publish-sc\System.Data.Common.dll" />
+        <File Id="F001_0062" Source="..\publish-sc\System.Data.DataSetExtensions.dll" />
+        <File Id="F001_0063" Source="..\publish-sc\System.Data.dll" />
+        <File Id="F001_0064" Source="..\publish-sc\System.Design.dll" />
+        <File Id="F001_0065" Source="..\publish-sc\System.Diagnostics.Contracts.dll" />
+        <File Id="F001_0066" Source="..\publish-sc\System.Diagnostics.Debug.dll" />
+        <File Id="F001_0067" Source="..\publish-sc\System.Diagnostics.DiagnosticSource.dll" />
+        <File Id="F001_0068" Source="..\publish-sc\System.Diagnostics.EventLog.Messages.dll" />
+        <File Id="F001_0069" Source="..\publish-sc\System.Diagnostics.EventLog.dll" />
+        <File Id="F001_0070" Source="..\publish-sc\System.Diagnostics.FileVersionInfo.dll" />
+        <File Id="F001_0071" Source="..\publish-sc\System.Diagnostics.PerformanceCounter.dll" />
+        <File Id="F001_0072" Source="..\publish-sc\System.Diagnostics.Process.dll" />
+        <File Id="F001_0073" Source="..\publish-sc\System.Diagnostics.StackTrace.dll" />
+        <File Id="F001_0074" Source="..\publish-sc\System.Diagnostics.TextWriterTraceListener.dll" />
+        <File Id="F001_0075" Source="..\publish-sc\System.Diagnostics.Tools.dll" />
+        <File Id="F001_0076" Source="..\publish-sc\System.Diagnostics.TraceSource.dll" />
+        <File Id="F001_0077" Source="..\publish-sc\System.Diagnostics.Tracing.dll" />
+        <File Id="F001_0078" Source="..\publish-sc\System.DirectoryServices.dll" />
+        <File Id="F001_0079" Source="..\publish-sc\System.Drawing.Common.dll" />
+        <File Id="F001_0080" Source="..\publish-sc\System.Drawing.Design.dll" />
+        <File Id="F001_0081" Source="..\publish-sc\System.Drawing.Primitives.dll" />
+        <File Id="F001_0082" Source="..\publish-sc\System.Drawing.dll" />
+        <File Id="F001_0083" Source="..\publish-sc\System.Dynamic.Runtime.dll" />
+        <File Id="F001_0084" Source="..\publish-sc\System.Formats.Asn1.dll" />
+        <File Id="F001_0085" Source="..\publish-sc\System.Formats.Nrbf.dll" />
+        <File Id="F001_0086" Source="..\publish-sc\System.Formats.Tar.dll" />
+        <File Id="F001_0087" Source="..\publish-sc\System.Globalization.Calendars.dll" />
+        <File Id="F001_0088" Source="..\publish-sc\System.Globalization.Extensions.dll" />
+        <File Id="F001_0089" Source="..\publish-sc\System.Globalization.dll" />
+        <File Id="F001_0090" Source="..\publish-sc\System.IO.Compression.Brotli.dll" />
+        <File Id="F001_0091" Source="..\publish-sc\System.IO.Compression.FileSystem.dll" />
+        <File Id="F001_0092" Source="..\publish-sc\System.IO.Compression.Native.dll" />
+        <File Id="F001_0093" Source="..\publish-sc\System.IO.Compression.ZipFile.dll" />
+        <File Id="F001_0094" Source="..\publish-sc\System.IO.Compression.dll" />
+        <File Id="F001_0095" Source="..\publish-sc\System.IO.FileSystem.AccessControl.dll" />
+        <File Id="F001_0096" Source="..\publish-sc\System.IO.FileSystem.DriveInfo.dll" />
+        <File Id="F001_0097" Source="..\publish-sc\System.IO.FileSystem.Primitives.dll" />
+        <File Id="F001_0098" Source="..\publish-sc\System.IO.FileSystem.Watcher.dll" />
+        <File Id="F001_0099" Source="..\publish-sc\System.IO.FileSystem.dll" />
+        <File Id="F001_0100" Source="..\publish-sc\System.IO.IsolatedStorage.dll" />
+        <File Id="F001_0101" Source="..\publish-sc\System.IO.MemoryMappedFiles.dll" />
+        <File Id="F001_0102" Source="..\publish-sc\System.IO.Packaging.dll" />
+        <File Id="F001_0103" Source="..\publish-sc\System.IO.Pipelines.dll" />
+        <File Id="F001_0104" Source="..\publish-sc\System.IO.Pipes.AccessControl.dll" />
+        <File Id="F001_0105" Source="..\publish-sc\System.IO.Pipes.dll" />
+        <File Id="F001_0106" Source="..\publish-sc\System.IO.UnmanagedMemoryStream.dll" />
+        <File Id="F001_0107" Source="..\publish-sc\System.IO.dll" />
+        <File Id="F001_0108" Source="..\publish-sc\System.Linq.AsyncEnumerable.dll" />
+        <File Id="F001_0109" Source="..\publish-sc\System.Linq.Expressions.dll" />
+        <File Id="F001_0110" Source="..\publish-sc\System.Linq.Parallel.dll" />
+        <File Id="F001_0111" Source="..\publish-sc\System.Linq.Queryable.dll" />
+        <File Id="F001_0112" Source="..\publish-sc\System.Linq.dll" />
+        <File Id="F001_0113" Source="..\publish-sc\System.Memory.dll" />
+        <File Id="F001_0114" Source="..\publish-sc\System.Net.Http.Json.dll" />
+        <File Id="F001_0115" Source="..\publish-sc\System.Net.Http.dll" />
+        <File Id="F001_0116" Source="..\publish-sc\System.Net.HttpListener.dll" />
+        <File Id="F001_0117" Source="..\publish-sc\System.Net.Mail.dll" />
+        <File Id="F001_0118" Source="..\publish-sc\System.Net.NameResolution.dll" />
+        <File Id="F001_0119" Source="..\publish-sc\System.Net.NetworkInformation.dll" />
+        <File Id="F001_0120" Source="..\publish-sc\System.Net.Ping.dll" />
+        <File Id="F001_0121" Source="..\publish-sc\System.Net.Primitives.dll" />
+        <File Id="F001_0122" Source="..\publish-sc\System.Net.Quic.dll" />
+        <File Id="F001_0123" Source="..\publish-sc\System.Net.Requests.dll" />
+        <File Id="F001_0124" Source="..\publish-sc\System.Net.Security.dll" />
+        <File Id="F001_0125" Source="..\publish-sc\System.Net.ServerSentEvents.dll" />
+        <File Id="F001_0126" Source="..\publish-sc\System.Net.ServicePoint.dll" />
+        <File Id="F001_0127" Source="..\publish-sc\System.Net.Sockets.dll" />
+        <File Id="F001_0128" Source="..\publish-sc\System.Net.WebClient.dll" />
+        <File Id="F001_0129" Source="..\publish-sc\System.Net.WebHeaderCollection.dll" />
+        <File Id="F001_0130" Source="..\publish-sc\System.Net.WebProxy.dll" />
+        <File Id="F001_0131" Source="..\publish-sc\System.Net.WebSockets.Client.dll" />
+        <File Id="F001_0132" Source="..\publish-sc\System.Net.WebSockets.dll" />
+        <File Id="F001_0133" Source="..\publish-sc\System.Net.dll" />
+        <File Id="F001_0134" Source="..\publish-sc\System.Numerics.Vectors.dll" />
+        <File Id="F001_0135" Source="..\publish-sc\System.Numerics.dll" />
+        <File Id="F001_0136" Source="..\publish-sc\System.ObjectModel.dll" />
+        <File Id="F001_0137" Source="..\publish-sc\System.Printing.dll" />
+        <File Id="F001_0138" Source="..\publish-sc\System.Private.CoreLib.dll" />
+        <File Id="F001_0139" Source="..\publish-sc\System.Private.DataContractSerialization.dll" />
+        <File Id="F001_0140" Source="..\publish-sc\System.Private.Uri.dll" />
+        <File Id="F001_0141" Source="..\publish-sc\System.Private.Windows.Core.dll" />
+        <File Id="F001_0142" Source="..\publish-sc\System.Private.Windows.GdiPlus.dll" />
+        <File Id="F001_0143" Source="..\publish-sc\System.Private.Xml.Linq.dll" />
+        <File Id="F001_0144" Source="..\publish-sc\System.Private.Xml.dll" />
+        <File Id="F001_0145" Source="..\publish-sc\System.Reflection.DispatchProxy.dll" />
+        <File Id="F001_0146" Source="..\publish-sc\System.Reflection.Emit.ILGeneration.dll" />
+        <File Id="F001_0147" Source="..\publish-sc\System.Reflection.Emit.Lightweight.dll" />
+        <File Id="F001_0148" Source="..\publish-sc\System.Reflection.Emit.dll" />
+        <File Id="F001_0149" Source="..\publish-sc\System.Reflection.Extensions.dll" />
+        <File Id="F001_0150" Source="..\publish-sc\System.Reflection.Metadata.dll" />
+        <File Id="F001_0151" Source="..\publish-sc\System.Reflection.Primitives.dll" />
+        <File Id="F001_0152" Source="..\publish-sc\System.Reflection.TypeExtensions.dll" />
+        <File Id="F001_0153" Source="..\publish-sc\System.Reflection.dll" />
+        <File Id="F001_0154" Source="..\publish-sc\System.Resources.Extensions.dll" />
+        <File Id="F001_0155" Source="..\publish-sc\System.Resources.Reader.dll" />
+        <File Id="F001_0156" Source="..\publish-sc\System.Resources.ResourceManager.dll" />
+        <File Id="F001_0157" Source="..\publish-sc\System.Resources.Writer.dll" />
+        <File Id="F001_0158" Source="..\publish-sc\System.Runtime.CompilerServices.Unsafe.dll" />
+        <File Id="F001_0159" Source="..\publish-sc\System.Runtime.CompilerServices.VisualC.dll" />
+        <File Id="F001_0160" Source="..\publish-sc\System.Runtime.Extensions.dll" />
+        <File Id="F001_0161" Source="..\publish-sc\System.Runtime.Handles.dll" />
+        <File Id="F001_0162" Source="..\publish-sc\System.Runtime.InteropServices.JavaScript.dll" />
+        <File Id="F001_0163" Source="..\publish-sc\System.Runtime.InteropServices.RuntimeInformation.dll" />
+        <File Id="F001_0164" Source="..\publish-sc\System.Runtime.InteropServices.dll" />
+        <File Id="F001_0165" Source="..\publish-sc\System.Runtime.Intrinsics.dll" />
+        <File Id="F001_0166" Source="..\publish-sc\System.Runtime.Loader.dll" />
+        <File Id="F001_0167" Source="..\publish-sc\System.Runtime.Numerics.dll" />
+        <File Id="F001_0168" Source="..\publish-sc\System.Runtime.Serialization.Formatters.dll" />
+        <File Id="F001_0169" Source="..\publish-sc\System.Runtime.Serialization.Json.dll" />
+        <File Id="F001_0170" Source="..\publish-sc\System.Runtime.Serialization.Primitives.dll" />
+        <File Id="F001_0171" Source="..\publish-sc\System.Runtime.Serialization.Xml.dll" />
+        <File Id="F001_0172" Source="..\publish-sc\System.Runtime.Serialization.dll" />
+        <File Id="F001_0173" Source="..\publish-sc\System.Runtime.dll" />
+        <File Id="F001_0174" Source="..\publish-sc\System.Security.AccessControl.dll" />
+        <File Id="F001_0175" Source="..\publish-sc\System.Security.Claims.dll" />
+        <File Id="F001_0176" Source="..\publish-sc\System.Security.Cryptography.Algorithms.dll" />
+        <File Id="F001_0177" Source="..\publish-sc\System.Security.Cryptography.Cng.dll" />
+        <File Id="F001_0178" Source="..\publish-sc\System.Security.Cryptography.Csp.dll" />
+        <File Id="F001_0179" Source="..\publish-sc\System.Security.Cryptography.Encoding.dll" />
+        <File Id="F001_0180" Source="..\publish-sc\System.Security.Cryptography.OpenSsl.dll" />
+        <File Id="F001_0181" Source="..\publish-sc\System.Security.Cryptography.Pkcs.dll" />
+        <File Id="F001_0182" Source="..\publish-sc\System.Security.Cryptography.Primitives.dll" />
+        <File Id="F001_0183" Source="..\publish-sc\System.Security.Cryptography.ProtectedData.dll" />
+        <File Id="F001_0184" Source="..\publish-sc\System.Security.Cryptography.X509Certificates.dll" />
+        <File Id="F001_0185" Source="..\publish-sc\System.Security.Cryptography.Xml.dll" />
+        <File Id="F001_0186" Source="..\publish-sc\System.Security.Cryptography.dll" />
+        <File Id="F001_0187" Source="..\publish-sc\System.Security.Permissions.dll" />
+        <File Id="F001_0188" Source="..\publish-sc\System.Security.Principal.Windows.dll" />
+        <File Id="F001_0189" Source="..\publish-sc\System.Security.Principal.dll" />
+        <File Id="F001_0190" Source="..\publish-sc\System.Security.SecureString.dll" />
+        <File Id="F001_0191" Source="..\publish-sc\System.Security.dll" />
+        <File Id="F001_0192" Source="..\publish-sc\System.ServiceModel.Web.dll" />
+        <File Id="F001_0193" Source="..\publish-sc\System.ServiceProcess.dll" />
+        <File Id="F001_0194" Source="..\publish-sc\System.Text.Encoding.CodePages.dll" />
+        <File Id="F001_0195" Source="..\publish-sc\System.Text.Encoding.Extensions.dll" />
+        <File Id="F001_0196" Source="..\publish-sc\System.Text.Encoding.dll" />
+        <File Id="F001_0197" Source="..\publish-sc\System.Text.Encodings.Web.dll" />
+        <File Id="F001_0198" Source="..\publish-sc\System.Text.Json.dll" />
+        <File Id="F001_0199" Source="..\publish-sc\System.Text.RegularExpressions.dll" />
+        <File Id="F001_0200" Source="..\publish-sc\System.Threading.AccessControl.dll" />
+        <File Id="F001_0201" Source="..\publish-sc\System.Threading.Channels.dll" />
+        <File Id="F001_0202" Source="..\publish-sc\System.Threading.Overlapped.dll" />
+        <File Id="F001_0203" Source="..\publish-sc\System.Threading.Tasks.Dataflow.dll" />
+        <File Id="F001_0204" Source="..\publish-sc\System.Threading.Tasks.Extensions.dll" />
+        <File Id="F001_0205" Source="..\publish-sc\System.Threading.Tasks.Parallel.dll" />
+        <File Id="F001_0206" Source="..\publish-sc\System.Threading.Tasks.dll" />
+        <File Id="F001_0207" Source="..\publish-sc\System.Threading.Thread.dll" />
+        <File Id="F001_0208" Source="..\publish-sc\System.Threading.ThreadPool.dll" />
+        <File Id="F001_0209" Source="..\publish-sc\System.Threading.Timer.dll" />
+        <File Id="F001_0210" Source="..\publish-sc\System.Threading.dll" />
+        <File Id="F001_0211" Source="..\publish-sc\System.Transactions.Local.dll" />
+        <File Id="F001_0212" Source="..\publish-sc\System.Transactions.dll" />
+        <File Id="F001_0213" Source="..\publish-sc\System.ValueTuple.dll" />
+        <File Id="F001_0214" Source="..\publish-sc\System.Web.HttpUtility.dll" />
+        <File Id="F001_0215" Source="..\publish-sc\System.Web.dll" />
+        <File Id="F001_0216" Source="..\publish-sc\System.Windows.Controls.Ribbon.dll" />
+        <File Id="F001_0217" Source="..\publish-sc\System.Windows.Extensions.dll" />
+        <File Id="F001_0218" Source="..\publish-sc\System.Windows.Forms.Design.Editors.dll" />
+        <File Id="F001_0219" Source="..\publish-sc\System.Windows.Forms.Design.dll" />
+        <File Id="F001_0220" Source="..\publish-sc\System.Windows.Forms.Primitives.dll" />
+        <File Id="F001_0221" Source="..\publish-sc\System.Windows.Forms.dll" />
+        <File Id="F001_0222" Source="..\publish-sc\System.Windows.Input.Manipulations.dll" />
+        <File Id="F001_0223" Source="..\publish-sc\System.Windows.Presentation.dll" />
+        <File Id="F001_0224" Source="..\publish-sc\System.Windows.Primitives.dll" />
+        <File Id="F001_0225" Source="..\publish-sc\System.Windows.dll" />
+        <File Id="F001_0226" Source="..\publish-sc\System.Xaml.dll" />
+        <File Id="F001_0227" Source="..\publish-sc\System.Xml.Linq.dll" />
+        <File Id="F001_0228" Source="..\publish-sc\System.Xml.ReaderWriter.dll" />
+        <File Id="F001_0229" Source="..\publish-sc\System.Xml.Serialization.dll" />
+        <File Id="F001_0230" Source="..\publish-sc\System.Xml.XDocument.dll" />
+        <File Id="F001_0231" Source="..\publish-sc\System.Xml.XPath.XDocument.dll" />
+        <File Id="F001_0232" Source="..\publish-sc\System.Xml.XPath.dll" />
+        <File Id="F001_0233" Source="..\publish-sc\System.Xml.XmlDocument.dll" />
+        <File Id="F001_0234" Source="..\publish-sc\System.Xml.XmlSerializer.dll" />
+        <File Id="F001_0235" Source="..\publish-sc\System.Xml.dll" />
+        <File Id="F001_0236" Source="..\publish-sc\System.dll" />
+        <File Id="F001_0237" Source="..\publish-sc\UIAutomationClient.dll" />
+        <File Id="F001_0238" Source="..\publish-sc\UIAutomationClientSideProviders.dll" />
+        <File Id="F001_0239" Source="..\publish-sc\UIAutomationProvider.dll" />
+        <File Id="F001_0240" Source="..\publish-sc\UIAutomationTypes.dll" />
+        <File Id="F001_0241" Source="..\publish-sc\WEN.Audio.Contracts.dll" />
+        <File Id="F001_0242" Source="..\publish-sc\WEN.Audio.SDK.dll" />
+        <File Id="F001_0243" Source="..\publish-sc\WENSoundLibrary.App.deps.json" />
+        <File Id="F001_0244" Source="..\publish-sc\WENSoundLibrary.App.dll" />
+        <File Id="F001_0245" Source="..\publish-sc\WENSoundLibrary.App.exe" />
+        <File Id="F001_0246" Source="..\publish-sc\WENSoundLibrary.App.runtimeconfig.json" />
+        <File Id="F001_0247" Source="..\publish-sc\WENSoundLibrary.Core.dll" />
+        <File Id="F001_0248" Source="..\publish-sc\WindowsBase.dll" />
+        <File Id="F001_0249" Source="..\publish-sc\WindowsFormsIntegration.dll" />
+        <File Id="F001_0250" Source="..\publish-sc\clretwrc.dll" />
+        <File Id="F001_0251" Source="..\publish-sc\clrgc.dll" />
+        <File Id="F001_0252" Source="..\publish-sc\clrgcexp.dll" />
+        <File Id="F001_0253" Source="..\publish-sc\clrjit.dll" />
+        <File Id="F001_0254" Source="..\publish-sc\coreclr.dll" />
+        <File Id="F001_0255" Source="..\publish-sc\createdump.exe" />
+        <File Id="F001_0256" Source="..\publish-sc\e_sqlite3.dll" />
+        <File Id="F001_0257" Source="..\publish-sc\hostfxr.dll" />
+        <File Id="F001_0258" Source="..\publish-sc\hostpolicy.dll" />
+        <File Id="F001_0259" Source="..\publish-sc\mscordaccore.dll" />
+        <File Id="F001_0260" Source="..\publish-sc\mscordaccore_amd64_amd64_10.0.1226.42308.dll" />
+        <File Id="F001_0261" Source="..\publish-sc\mscordbi.dll" />
+        <File Id="F001_0262" Source="..\publish-sc\mscorlib.dll" />
+        <File Id="F001_0263" Source="..\publish-sc\mscorrc.dll" />
+        <File Id="F001_0264" Source="..\publish-sc\msquic.dll" />
+        <File Id="F001_0265" Source="..\publish-sc\netstandard.dll" />
+        <File Id="F001_0266" Source="..\publish-sc\onnxruntime.dll" />
+        <File Id="F001_0267" Source="..\publish-sc\onnxruntime.lib" />
+        <File Id="F001_0268" Source="..\publish-sc\onnxruntime_providers_shared.dll" />
+        <File Id="F001_0269" Source="..\publish-sc\onnxruntime_providers_shared.lib" />
+        <File Id="F001_0270" Source="..\publish-sc\vcruntime140_cor3.dll" />
+        <File Id="F001_0271" Source="..\publish-sc\wpfgfx_cor3.dll" />
         <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c001_Root" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_Root" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_Root" On="uninstall" />
       </Component>
     </ComponentGroup>
+    <ComponentGroup Id="AppFiles_Ai_Models" Directory="Dir_Ai_Models">
+      <Component Id="Comp_Ai_Models" Bitness="always64" Guid="69fd1ee1-51b4-5086-b58e-7ccd2fce5105">
+        <File Id="F002_0001" Source="..\publish-sc\Ai\Models\NOTICE.md" />
+        <File Id="F002_0002" Source="..\publish-sc\Ai\Models\yamnet.onnx" />
+        <File Id="F002_0003" Source="..\publish-sc\Ai\Models\yamnet_class_map.csv" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c002_Ai_Models" Type="integer" Value="1" KeyPath="yes" />
+        <RemoveFile Id="RF_Ai_Models" Name="*.*" On="uninstall" />
+        <RemoveFolder Id="RD_Ai_Models" On="uninstall" />
+      </Component>
+    </ComponentGroup>
     <ComponentGroup Id="AppFiles_Data_Migrations" Directory="Dir_Data_Migrations">
       <Component Id="Comp_Data_Migrations" Bitness="always64" Guid="f4d7cba4-00a1-5f1d-9c7a-12498e2cdf40">
-        <File Id="F002_0001" Source="..\publish-sc\Data\Migrations\0001_initial.sql" />
-        <File Id="F002_0002" Source="..\publish-sc\Data\Migrations\0002_global_name_index.sql" />
-        <File Id="F002_0003" Source="..\publish-sc\Data\Migrations\0003_facet_indexes.sql" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c002_Data_Migrations" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F003_0001" Source="..\publish-sc\Data\Migrations\0001_initial.sql" />
+        <File Id="F003_0002" Source="..\publish-sc\Data\Migrations\0002_global_name_index.sql" />
+        <File Id="F003_0003" Source="..\publish-sc\Data\Migrations\0003_facet_indexes.sql" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c003_Data_Migrations" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_Data_Migrations" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_Data_Migrations" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_cs" Directory="Dir_cs">
       <Component Id="Comp_cs" Bitness="always64" Guid="cca8a964-0f8b-5c4a-bd82-cfdccc26ed50">
-        <File Id="F003_0001" Source="..\publish-sc\cs\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F003_0002" Source="..\publish-sc\cs\PresentationCore.resources.dll" />
-        <File Id="F003_0003" Source="..\publish-sc\cs\PresentationFramework.resources.dll" />
-        <File Id="F003_0004" Source="..\publish-sc\cs\PresentationUI.resources.dll" />
-        <File Id="F003_0005" Source="..\publish-sc\cs\ReachFramework.resources.dll" />
-        <File Id="F003_0006" Source="..\publish-sc\cs\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F003_0007" Source="..\publish-sc\cs\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F003_0008" Source="..\publish-sc\cs\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F003_0009" Source="..\publish-sc\cs\System.Windows.Forms.resources.dll" />
-        <File Id="F003_0010" Source="..\publish-sc\cs\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F003_0011" Source="..\publish-sc\cs\System.Xaml.resources.dll" />
-        <File Id="F003_0012" Source="..\publish-sc\cs\UIAutomationClient.resources.dll" />
-        <File Id="F003_0013" Source="..\publish-sc\cs\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F003_0014" Source="..\publish-sc\cs\UIAutomationProvider.resources.dll" />
-        <File Id="F003_0015" Source="..\publish-sc\cs\UIAutomationTypes.resources.dll" />
-        <File Id="F003_0016" Source="..\publish-sc\cs\WindowsBase.resources.dll" />
-        <File Id="F003_0017" Source="..\publish-sc\cs\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c003_cs" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F004_0001" Source="..\publish-sc\cs\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F004_0002" Source="..\publish-sc\cs\PresentationCore.resources.dll" />
+        <File Id="F004_0003" Source="..\publish-sc\cs\PresentationFramework.resources.dll" />
+        <File Id="F004_0004" Source="..\publish-sc\cs\PresentationUI.resources.dll" />
+        <File Id="F004_0005" Source="..\publish-sc\cs\ReachFramework.resources.dll" />
+        <File Id="F004_0006" Source="..\publish-sc\cs\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F004_0007" Source="..\publish-sc\cs\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F004_0008" Source="..\publish-sc\cs\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F004_0009" Source="..\publish-sc\cs\System.Windows.Forms.resources.dll" />
+        <File Id="F004_0010" Source="..\publish-sc\cs\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F004_0011" Source="..\publish-sc\cs\System.Xaml.resources.dll" />
+        <File Id="F004_0012" Source="..\publish-sc\cs\UIAutomationClient.resources.dll" />
+        <File Id="F004_0013" Source="..\publish-sc\cs\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F004_0014" Source="..\publish-sc\cs\UIAutomationProvider.resources.dll" />
+        <File Id="F004_0015" Source="..\publish-sc\cs\UIAutomationTypes.resources.dll" />
+        <File Id="F004_0016" Source="..\publish-sc\cs\WindowsBase.resources.dll" />
+        <File Id="F004_0017" Source="..\publish-sc\cs\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c004_cs" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_cs" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_cs" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_de" Directory="Dir_de">
       <Component Id="Comp_de" Bitness="always64" Guid="e059a13e-43e3-5665-ab2a-58083244ebe7">
-        <File Id="F004_0001" Source="..\publish-sc\de\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F004_0002" Source="..\publish-sc\de\PresentationCore.resources.dll" />
-        <File Id="F004_0003" Source="..\publish-sc\de\PresentationFramework.resources.dll" />
-        <File Id="F004_0004" Source="..\publish-sc\de\PresentationUI.resources.dll" />
-        <File Id="F004_0005" Source="..\publish-sc\de\ReachFramework.resources.dll" />
-        <File Id="F004_0006" Source="..\publish-sc\de\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F004_0007" Source="..\publish-sc\de\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F004_0008" Source="..\publish-sc\de\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F004_0009" Source="..\publish-sc\de\System.Windows.Forms.resources.dll" />
-        <File Id="F004_0010" Source="..\publish-sc\de\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F004_0011" Source="..\publish-sc\de\System.Xaml.resources.dll" />
-        <File Id="F004_0012" Source="..\publish-sc\de\UIAutomationClient.resources.dll" />
-        <File Id="F004_0013" Source="..\publish-sc\de\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F004_0014" Source="..\publish-sc\de\UIAutomationProvider.resources.dll" />
-        <File Id="F004_0015" Source="..\publish-sc\de\UIAutomationTypes.resources.dll" />
-        <File Id="F004_0016" Source="..\publish-sc\de\WindowsBase.resources.dll" />
-        <File Id="F004_0017" Source="..\publish-sc\de\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c004_de" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F005_0001" Source="..\publish-sc\de\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F005_0002" Source="..\publish-sc\de\PresentationCore.resources.dll" />
+        <File Id="F005_0003" Source="..\publish-sc\de\PresentationFramework.resources.dll" />
+        <File Id="F005_0004" Source="..\publish-sc\de\PresentationUI.resources.dll" />
+        <File Id="F005_0005" Source="..\publish-sc\de\ReachFramework.resources.dll" />
+        <File Id="F005_0006" Source="..\publish-sc\de\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F005_0007" Source="..\publish-sc\de\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F005_0008" Source="..\publish-sc\de\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F005_0009" Source="..\publish-sc\de\System.Windows.Forms.resources.dll" />
+        <File Id="F005_0010" Source="..\publish-sc\de\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F005_0011" Source="..\publish-sc\de\System.Xaml.resources.dll" />
+        <File Id="F005_0012" Source="..\publish-sc\de\UIAutomationClient.resources.dll" />
+        <File Id="F005_0013" Source="..\publish-sc\de\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F005_0014" Source="..\publish-sc\de\UIAutomationProvider.resources.dll" />
+        <File Id="F005_0015" Source="..\publish-sc\de\UIAutomationTypes.resources.dll" />
+        <File Id="F005_0016" Source="..\publish-sc\de\WindowsBase.resources.dll" />
+        <File Id="F005_0017" Source="..\publish-sc\de\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c005_de" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_de" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_de" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_es" Directory="Dir_es">
       <Component Id="Comp_es" Bitness="always64" Guid="57eda845-6198-55bc-aec9-457fbb8d1843">
-        <File Id="F005_0001" Source="..\publish-sc\es\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F005_0002" Source="..\publish-sc\es\PresentationCore.resources.dll" />
-        <File Id="F005_0003" Source="..\publish-sc\es\PresentationFramework.resources.dll" />
-        <File Id="F005_0004" Source="..\publish-sc\es\PresentationUI.resources.dll" />
-        <File Id="F005_0005" Source="..\publish-sc\es\ReachFramework.resources.dll" />
-        <File Id="F005_0006" Source="..\publish-sc\es\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F005_0007" Source="..\publish-sc\es\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F005_0008" Source="..\publish-sc\es\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F005_0009" Source="..\publish-sc\es\System.Windows.Forms.resources.dll" />
-        <File Id="F005_0010" Source="..\publish-sc\es\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F005_0011" Source="..\publish-sc\es\System.Xaml.resources.dll" />
-        <File Id="F005_0012" Source="..\publish-sc\es\UIAutomationClient.resources.dll" />
-        <File Id="F005_0013" Source="..\publish-sc\es\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F005_0014" Source="..\publish-sc\es\UIAutomationProvider.resources.dll" />
-        <File Id="F005_0015" Source="..\publish-sc\es\UIAutomationTypes.resources.dll" />
-        <File Id="F005_0016" Source="..\publish-sc\es\WindowsBase.resources.dll" />
-        <File Id="F005_0017" Source="..\publish-sc\es\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c005_es" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F006_0001" Source="..\publish-sc\es\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F006_0002" Source="..\publish-sc\es\PresentationCore.resources.dll" />
+        <File Id="F006_0003" Source="..\publish-sc\es\PresentationFramework.resources.dll" />
+        <File Id="F006_0004" Source="..\publish-sc\es\PresentationUI.resources.dll" />
+        <File Id="F006_0005" Source="..\publish-sc\es\ReachFramework.resources.dll" />
+        <File Id="F006_0006" Source="..\publish-sc\es\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F006_0007" Source="..\publish-sc\es\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F006_0008" Source="..\publish-sc\es\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F006_0009" Source="..\publish-sc\es\System.Windows.Forms.resources.dll" />
+        <File Id="F006_0010" Source="..\publish-sc\es\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F006_0011" Source="..\publish-sc\es\System.Xaml.resources.dll" />
+        <File Id="F006_0012" Source="..\publish-sc\es\UIAutomationClient.resources.dll" />
+        <File Id="F006_0013" Source="..\publish-sc\es\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F006_0014" Source="..\publish-sc\es\UIAutomationProvider.resources.dll" />
+        <File Id="F006_0015" Source="..\publish-sc\es\UIAutomationTypes.resources.dll" />
+        <File Id="F006_0016" Source="..\publish-sc\es\WindowsBase.resources.dll" />
+        <File Id="F006_0017" Source="..\publish-sc\es\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c006_es" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_es" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_es" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_fr" Directory="Dir_fr">
       <Component Id="Comp_fr" Bitness="always64" Guid="b40deaa2-13f4-549d-af8f-cc9019872226">
-        <File Id="F006_0001" Source="..\publish-sc\fr\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F006_0002" Source="..\publish-sc\fr\PresentationCore.resources.dll" />
-        <File Id="F006_0003" Source="..\publish-sc\fr\PresentationFramework.resources.dll" />
-        <File Id="F006_0004" Source="..\publish-sc\fr\PresentationUI.resources.dll" />
-        <File Id="F006_0005" Source="..\publish-sc\fr\ReachFramework.resources.dll" />
-        <File Id="F006_0006" Source="..\publish-sc\fr\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F006_0007" Source="..\publish-sc\fr\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F006_0008" Source="..\publish-sc\fr\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F006_0009" Source="..\publish-sc\fr\System.Windows.Forms.resources.dll" />
-        <File Id="F006_0010" Source="..\publish-sc\fr\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F006_0011" Source="..\publish-sc\fr\System.Xaml.resources.dll" />
-        <File Id="F006_0012" Source="..\publish-sc\fr\UIAutomationClient.resources.dll" />
-        <File Id="F006_0013" Source="..\publish-sc\fr\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F006_0014" Source="..\publish-sc\fr\UIAutomationProvider.resources.dll" />
-        <File Id="F006_0015" Source="..\publish-sc\fr\UIAutomationTypes.resources.dll" />
-        <File Id="F006_0016" Source="..\publish-sc\fr\WindowsBase.resources.dll" />
-        <File Id="F006_0017" Source="..\publish-sc\fr\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c006_fr" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F007_0001" Source="..\publish-sc\fr\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F007_0002" Source="..\publish-sc\fr\PresentationCore.resources.dll" />
+        <File Id="F007_0003" Source="..\publish-sc\fr\PresentationFramework.resources.dll" />
+        <File Id="F007_0004" Source="..\publish-sc\fr\PresentationUI.resources.dll" />
+        <File Id="F007_0005" Source="..\publish-sc\fr\ReachFramework.resources.dll" />
+        <File Id="F007_0006" Source="..\publish-sc\fr\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F007_0007" Source="..\publish-sc\fr\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F007_0008" Source="..\publish-sc\fr\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F007_0009" Source="..\publish-sc\fr\System.Windows.Forms.resources.dll" />
+        <File Id="F007_0010" Source="..\publish-sc\fr\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F007_0011" Source="..\publish-sc\fr\System.Xaml.resources.dll" />
+        <File Id="F007_0012" Source="..\publish-sc\fr\UIAutomationClient.resources.dll" />
+        <File Id="F007_0013" Source="..\publish-sc\fr\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F007_0014" Source="..\publish-sc\fr\UIAutomationProvider.resources.dll" />
+        <File Id="F007_0015" Source="..\publish-sc\fr\UIAutomationTypes.resources.dll" />
+        <File Id="F007_0016" Source="..\publish-sc\fr\WindowsBase.resources.dll" />
+        <File Id="F007_0017" Source="..\publish-sc\fr\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c007_fr" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_fr" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_fr" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_it" Directory="Dir_it">
       <Component Id="Comp_it" Bitness="always64" Guid="c41628b5-87fb-5650-9542-bd21f6e3921f">
-        <File Id="F007_0001" Source="..\publish-sc\it\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F007_0002" Source="..\publish-sc\it\PresentationCore.resources.dll" />
-        <File Id="F007_0003" Source="..\publish-sc\it\PresentationFramework.resources.dll" />
-        <File Id="F007_0004" Source="..\publish-sc\it\PresentationUI.resources.dll" />
-        <File Id="F007_0005" Source="..\publish-sc\it\ReachFramework.resources.dll" />
-        <File Id="F007_0006" Source="..\publish-sc\it\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F007_0007" Source="..\publish-sc\it\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F007_0008" Source="..\publish-sc\it\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F007_0009" Source="..\publish-sc\it\System.Windows.Forms.resources.dll" />
-        <File Id="F007_0010" Source="..\publish-sc\it\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F007_0011" Source="..\publish-sc\it\System.Xaml.resources.dll" />
-        <File Id="F007_0012" Source="..\publish-sc\it\UIAutomationClient.resources.dll" />
-        <File Id="F007_0013" Source="..\publish-sc\it\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F007_0014" Source="..\publish-sc\it\UIAutomationProvider.resources.dll" />
-        <File Id="F007_0015" Source="..\publish-sc\it\UIAutomationTypes.resources.dll" />
-        <File Id="F007_0016" Source="..\publish-sc\it\WindowsBase.resources.dll" />
-        <File Id="F007_0017" Source="..\publish-sc\it\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c007_it" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F008_0001" Source="..\publish-sc\it\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F008_0002" Source="..\publish-sc\it\PresentationCore.resources.dll" />
+        <File Id="F008_0003" Source="..\publish-sc\it\PresentationFramework.resources.dll" />
+        <File Id="F008_0004" Source="..\publish-sc\it\PresentationUI.resources.dll" />
+        <File Id="F008_0005" Source="..\publish-sc\it\ReachFramework.resources.dll" />
+        <File Id="F008_0006" Source="..\publish-sc\it\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F008_0007" Source="..\publish-sc\it\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F008_0008" Source="..\publish-sc\it\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F008_0009" Source="..\publish-sc\it\System.Windows.Forms.resources.dll" />
+        <File Id="F008_0010" Source="..\publish-sc\it\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F008_0011" Source="..\publish-sc\it\System.Xaml.resources.dll" />
+        <File Id="F008_0012" Source="..\publish-sc\it\UIAutomationClient.resources.dll" />
+        <File Id="F008_0013" Source="..\publish-sc\it\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F008_0014" Source="..\publish-sc\it\UIAutomationProvider.resources.dll" />
+        <File Id="F008_0015" Source="..\publish-sc\it\UIAutomationTypes.resources.dll" />
+        <File Id="F008_0016" Source="..\publish-sc\it\WindowsBase.resources.dll" />
+        <File Id="F008_0017" Source="..\publish-sc\it\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c008_it" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_it" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_it" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_ja" Directory="Dir_ja">
       <Component Id="Comp_ja" Bitness="always64" Guid="42a2a993-37d9-5561-af78-31f310873e10">
-        <File Id="F008_0001" Source="..\publish-sc\ja\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F008_0002" Source="..\publish-sc\ja\PresentationCore.resources.dll" />
-        <File Id="F008_0003" Source="..\publish-sc\ja\PresentationFramework.resources.dll" />
-        <File Id="F008_0004" Source="..\publish-sc\ja\PresentationUI.resources.dll" />
-        <File Id="F008_0005" Source="..\publish-sc\ja\ReachFramework.resources.dll" />
-        <File Id="F008_0006" Source="..\publish-sc\ja\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F008_0007" Source="..\publish-sc\ja\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F008_0008" Source="..\publish-sc\ja\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F008_0009" Source="..\publish-sc\ja\System.Windows.Forms.resources.dll" />
-        <File Id="F008_0010" Source="..\publish-sc\ja\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F008_0011" Source="..\publish-sc\ja\System.Xaml.resources.dll" />
-        <File Id="F008_0012" Source="..\publish-sc\ja\UIAutomationClient.resources.dll" />
-        <File Id="F008_0013" Source="..\publish-sc\ja\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F008_0014" Source="..\publish-sc\ja\UIAutomationProvider.resources.dll" />
-        <File Id="F008_0015" Source="..\publish-sc\ja\UIAutomationTypes.resources.dll" />
-        <File Id="F008_0016" Source="..\publish-sc\ja\WindowsBase.resources.dll" />
-        <File Id="F008_0017" Source="..\publish-sc\ja\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c008_ja" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F009_0001" Source="..\publish-sc\ja\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F009_0002" Source="..\publish-sc\ja\PresentationCore.resources.dll" />
+        <File Id="F009_0003" Source="..\publish-sc\ja\PresentationFramework.resources.dll" />
+        <File Id="F009_0004" Source="..\publish-sc\ja\PresentationUI.resources.dll" />
+        <File Id="F009_0005" Source="..\publish-sc\ja\ReachFramework.resources.dll" />
+        <File Id="F009_0006" Source="..\publish-sc\ja\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F009_0007" Source="..\publish-sc\ja\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F009_0008" Source="..\publish-sc\ja\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F009_0009" Source="..\publish-sc\ja\System.Windows.Forms.resources.dll" />
+        <File Id="F009_0010" Source="..\publish-sc\ja\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F009_0011" Source="..\publish-sc\ja\System.Xaml.resources.dll" />
+        <File Id="F009_0012" Source="..\publish-sc\ja\UIAutomationClient.resources.dll" />
+        <File Id="F009_0013" Source="..\publish-sc\ja\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F009_0014" Source="..\publish-sc\ja\UIAutomationProvider.resources.dll" />
+        <File Id="F009_0015" Source="..\publish-sc\ja\UIAutomationTypes.resources.dll" />
+        <File Id="F009_0016" Source="..\publish-sc\ja\WindowsBase.resources.dll" />
+        <File Id="F009_0017" Source="..\publish-sc\ja\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c009_ja" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_ja" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_ja" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_ko" Directory="Dir_ko">
       <Component Id="Comp_ko" Bitness="always64" Guid="f84649f7-54d7-5a2e-8de3-8deaabaaac00">
-        <File Id="F009_0001" Source="..\publish-sc\ko\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F009_0002" Source="..\publish-sc\ko\PresentationCore.resources.dll" />
-        <File Id="F009_0003" Source="..\publish-sc\ko\PresentationFramework.resources.dll" />
-        <File Id="F009_0004" Source="..\publish-sc\ko\PresentationUI.resources.dll" />
-        <File Id="F009_0005" Source="..\publish-sc\ko\ReachFramework.resources.dll" />
-        <File Id="F009_0006" Source="..\publish-sc\ko\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F009_0007" Source="..\publish-sc\ko\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F009_0008" Source="..\publish-sc\ko\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F009_0009" Source="..\publish-sc\ko\System.Windows.Forms.resources.dll" />
-        <File Id="F009_0010" Source="..\publish-sc\ko\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F009_0011" Source="..\publish-sc\ko\System.Xaml.resources.dll" />
-        <File Id="F009_0012" Source="..\publish-sc\ko\UIAutomationClient.resources.dll" />
-        <File Id="F009_0013" Source="..\publish-sc\ko\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F009_0014" Source="..\publish-sc\ko\UIAutomationProvider.resources.dll" />
-        <File Id="F009_0015" Source="..\publish-sc\ko\UIAutomationTypes.resources.dll" />
-        <File Id="F009_0016" Source="..\publish-sc\ko\WindowsBase.resources.dll" />
-        <File Id="F009_0017" Source="..\publish-sc\ko\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c009_ko" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F010_0001" Source="..\publish-sc\ko\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F010_0002" Source="..\publish-sc\ko\PresentationCore.resources.dll" />
+        <File Id="F010_0003" Source="..\publish-sc\ko\PresentationFramework.resources.dll" />
+        <File Id="F010_0004" Source="..\publish-sc\ko\PresentationUI.resources.dll" />
+        <File Id="F010_0005" Source="..\publish-sc\ko\ReachFramework.resources.dll" />
+        <File Id="F010_0006" Source="..\publish-sc\ko\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F010_0007" Source="..\publish-sc\ko\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F010_0008" Source="..\publish-sc\ko\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F010_0009" Source="..\publish-sc\ko\System.Windows.Forms.resources.dll" />
+        <File Id="F010_0010" Source="..\publish-sc\ko\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F010_0011" Source="..\publish-sc\ko\System.Xaml.resources.dll" />
+        <File Id="F010_0012" Source="..\publish-sc\ko\UIAutomationClient.resources.dll" />
+        <File Id="F010_0013" Source="..\publish-sc\ko\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F010_0014" Source="..\publish-sc\ko\UIAutomationProvider.resources.dll" />
+        <File Id="F010_0015" Source="..\publish-sc\ko\UIAutomationTypes.resources.dll" />
+        <File Id="F010_0016" Source="..\publish-sc\ko\WindowsBase.resources.dll" />
+        <File Id="F010_0017" Source="..\publish-sc\ko\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c010_ko" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_ko" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_ko" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_pl" Directory="Dir_pl">
       <Component Id="Comp_pl" Bitness="always64" Guid="f0ad0806-8fc2-5772-8b4b-7dd3c1146963">
-        <File Id="F010_0001" Source="..\publish-sc\pl\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F010_0002" Source="..\publish-sc\pl\PresentationCore.resources.dll" />
-        <File Id="F010_0003" Source="..\publish-sc\pl\PresentationFramework.resources.dll" />
-        <File Id="F010_0004" Source="..\publish-sc\pl\PresentationUI.resources.dll" />
-        <File Id="F010_0005" Source="..\publish-sc\pl\ReachFramework.resources.dll" />
-        <File Id="F010_0006" Source="..\publish-sc\pl\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F010_0007" Source="..\publish-sc\pl\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F010_0008" Source="..\publish-sc\pl\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F010_0009" Source="..\publish-sc\pl\System.Windows.Forms.resources.dll" />
-        <File Id="F010_0010" Source="..\publish-sc\pl\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F010_0011" Source="..\publish-sc\pl\System.Xaml.resources.dll" />
-        <File Id="F010_0012" Source="..\publish-sc\pl\UIAutomationClient.resources.dll" />
-        <File Id="F010_0013" Source="..\publish-sc\pl\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F010_0014" Source="..\publish-sc\pl\UIAutomationProvider.resources.dll" />
-        <File Id="F010_0015" Source="..\publish-sc\pl\UIAutomationTypes.resources.dll" />
-        <File Id="F010_0016" Source="..\publish-sc\pl\WindowsBase.resources.dll" />
-        <File Id="F010_0017" Source="..\publish-sc\pl\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c010_pl" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F011_0001" Source="..\publish-sc\pl\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F011_0002" Source="..\publish-sc\pl\PresentationCore.resources.dll" />
+        <File Id="F011_0003" Source="..\publish-sc\pl\PresentationFramework.resources.dll" />
+        <File Id="F011_0004" Source="..\publish-sc\pl\PresentationUI.resources.dll" />
+        <File Id="F011_0005" Source="..\publish-sc\pl\ReachFramework.resources.dll" />
+        <File Id="F011_0006" Source="..\publish-sc\pl\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F011_0007" Source="..\publish-sc\pl\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F011_0008" Source="..\publish-sc\pl\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F011_0009" Source="..\publish-sc\pl\System.Windows.Forms.resources.dll" />
+        <File Id="F011_0010" Source="..\publish-sc\pl\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F011_0011" Source="..\publish-sc\pl\System.Xaml.resources.dll" />
+        <File Id="F011_0012" Source="..\publish-sc\pl\UIAutomationClient.resources.dll" />
+        <File Id="F011_0013" Source="..\publish-sc\pl\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F011_0014" Source="..\publish-sc\pl\UIAutomationProvider.resources.dll" />
+        <File Id="F011_0015" Source="..\publish-sc\pl\UIAutomationTypes.resources.dll" />
+        <File Id="F011_0016" Source="..\publish-sc\pl\WindowsBase.resources.dll" />
+        <File Id="F011_0017" Source="..\publish-sc\pl\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c011_pl" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_pl" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_pl" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_pt_BR" Directory="Dir_pt_BR">
       <Component Id="Comp_pt_BR" Bitness="always64" Guid="e477b513-8407-5c0d-ba42-1e8202f18473">
-        <File Id="F011_0001" Source="..\publish-sc\pt-BR\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F011_0002" Source="..\publish-sc\pt-BR\PresentationCore.resources.dll" />
-        <File Id="F011_0003" Source="..\publish-sc\pt-BR\PresentationFramework.resources.dll" />
-        <File Id="F011_0004" Source="..\publish-sc\pt-BR\PresentationUI.resources.dll" />
-        <File Id="F011_0005" Source="..\publish-sc\pt-BR\ReachFramework.resources.dll" />
-        <File Id="F011_0006" Source="..\publish-sc\pt-BR\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F011_0007" Source="..\publish-sc\pt-BR\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F011_0008" Source="..\publish-sc\pt-BR\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F011_0009" Source="..\publish-sc\pt-BR\System.Windows.Forms.resources.dll" />
-        <File Id="F011_0010" Source="..\publish-sc\pt-BR\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F011_0011" Source="..\publish-sc\pt-BR\System.Xaml.resources.dll" />
-        <File Id="F011_0012" Source="..\publish-sc\pt-BR\UIAutomationClient.resources.dll" />
-        <File Id="F011_0013" Source="..\publish-sc\pt-BR\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F011_0014" Source="..\publish-sc\pt-BR\UIAutomationProvider.resources.dll" />
-        <File Id="F011_0015" Source="..\publish-sc\pt-BR\UIAutomationTypes.resources.dll" />
-        <File Id="F011_0016" Source="..\publish-sc\pt-BR\WindowsBase.resources.dll" />
-        <File Id="F011_0017" Source="..\publish-sc\pt-BR\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c011_pt_BR" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F012_0001" Source="..\publish-sc\pt-BR\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F012_0002" Source="..\publish-sc\pt-BR\PresentationCore.resources.dll" />
+        <File Id="F012_0003" Source="..\publish-sc\pt-BR\PresentationFramework.resources.dll" />
+        <File Id="F012_0004" Source="..\publish-sc\pt-BR\PresentationUI.resources.dll" />
+        <File Id="F012_0005" Source="..\publish-sc\pt-BR\ReachFramework.resources.dll" />
+        <File Id="F012_0006" Source="..\publish-sc\pt-BR\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F012_0007" Source="..\publish-sc\pt-BR\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F012_0008" Source="..\publish-sc\pt-BR\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F012_0009" Source="..\publish-sc\pt-BR\System.Windows.Forms.resources.dll" />
+        <File Id="F012_0010" Source="..\publish-sc\pt-BR\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F012_0011" Source="..\publish-sc\pt-BR\System.Xaml.resources.dll" />
+        <File Id="F012_0012" Source="..\publish-sc\pt-BR\UIAutomationClient.resources.dll" />
+        <File Id="F012_0013" Source="..\publish-sc\pt-BR\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F012_0014" Source="..\publish-sc\pt-BR\UIAutomationProvider.resources.dll" />
+        <File Id="F012_0015" Source="..\publish-sc\pt-BR\UIAutomationTypes.resources.dll" />
+        <File Id="F012_0016" Source="..\publish-sc\pt-BR\WindowsBase.resources.dll" />
+        <File Id="F012_0017" Source="..\publish-sc\pt-BR\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c012_pt_BR" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_pt_BR" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_pt_BR" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_ru" Directory="Dir_ru">
       <Component Id="Comp_ru" Bitness="always64" Guid="913e1119-fde5-5684-a830-0b4955c647bd">
-        <File Id="F012_0001" Source="..\publish-sc\ru\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F012_0002" Source="..\publish-sc\ru\PresentationCore.resources.dll" />
-        <File Id="F012_0003" Source="..\publish-sc\ru\PresentationFramework.resources.dll" />
-        <File Id="F012_0004" Source="..\publish-sc\ru\PresentationUI.resources.dll" />
-        <File Id="F012_0005" Source="..\publish-sc\ru\ReachFramework.resources.dll" />
-        <File Id="F012_0006" Source="..\publish-sc\ru\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F012_0007" Source="..\publish-sc\ru\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F012_0008" Source="..\publish-sc\ru\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F012_0009" Source="..\publish-sc\ru\System.Windows.Forms.resources.dll" />
-        <File Id="F012_0010" Source="..\publish-sc\ru\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F012_0011" Source="..\publish-sc\ru\System.Xaml.resources.dll" />
-        <File Id="F012_0012" Source="..\publish-sc\ru\UIAutomationClient.resources.dll" />
-        <File Id="F012_0013" Source="..\publish-sc\ru\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F012_0014" Source="..\publish-sc\ru\UIAutomationProvider.resources.dll" />
-        <File Id="F012_0015" Source="..\publish-sc\ru\UIAutomationTypes.resources.dll" />
-        <File Id="F012_0016" Source="..\publish-sc\ru\WindowsBase.resources.dll" />
-        <File Id="F012_0017" Source="..\publish-sc\ru\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c012_ru" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F013_0001" Source="..\publish-sc\ru\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F013_0002" Source="..\publish-sc\ru\PresentationCore.resources.dll" />
+        <File Id="F013_0003" Source="..\publish-sc\ru\PresentationFramework.resources.dll" />
+        <File Id="F013_0004" Source="..\publish-sc\ru\PresentationUI.resources.dll" />
+        <File Id="F013_0005" Source="..\publish-sc\ru\ReachFramework.resources.dll" />
+        <File Id="F013_0006" Source="..\publish-sc\ru\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F013_0007" Source="..\publish-sc\ru\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F013_0008" Source="..\publish-sc\ru\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F013_0009" Source="..\publish-sc\ru\System.Windows.Forms.resources.dll" />
+        <File Id="F013_0010" Source="..\publish-sc\ru\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F013_0011" Source="..\publish-sc\ru\System.Xaml.resources.dll" />
+        <File Id="F013_0012" Source="..\publish-sc\ru\UIAutomationClient.resources.dll" />
+        <File Id="F013_0013" Source="..\publish-sc\ru\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F013_0014" Source="..\publish-sc\ru\UIAutomationProvider.resources.dll" />
+        <File Id="F013_0015" Source="..\publish-sc\ru\UIAutomationTypes.resources.dll" />
+        <File Id="F013_0016" Source="..\publish-sc\ru\WindowsBase.resources.dll" />
+        <File Id="F013_0017" Source="..\publish-sc\ru\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c013_ru" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_ru" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_ru" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_tr" Directory="Dir_tr">
       <Component Id="Comp_tr" Bitness="always64" Guid="bdf0c8b9-abb3-5141-b160-6e1aa94479ce">
-        <File Id="F013_0001" Source="..\publish-sc\tr\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F013_0002" Source="..\publish-sc\tr\PresentationCore.resources.dll" />
-        <File Id="F013_0003" Source="..\publish-sc\tr\PresentationFramework.resources.dll" />
-        <File Id="F013_0004" Source="..\publish-sc\tr\PresentationUI.resources.dll" />
-        <File Id="F013_0005" Source="..\publish-sc\tr\ReachFramework.resources.dll" />
-        <File Id="F013_0006" Source="..\publish-sc\tr\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F013_0007" Source="..\publish-sc\tr\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F013_0008" Source="..\publish-sc\tr\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F013_0009" Source="..\publish-sc\tr\System.Windows.Forms.resources.dll" />
-        <File Id="F013_0010" Source="..\publish-sc\tr\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F013_0011" Source="..\publish-sc\tr\System.Xaml.resources.dll" />
-        <File Id="F013_0012" Source="..\publish-sc\tr\UIAutomationClient.resources.dll" />
-        <File Id="F013_0013" Source="..\publish-sc\tr\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F013_0014" Source="..\publish-sc\tr\UIAutomationProvider.resources.dll" />
-        <File Id="F013_0015" Source="..\publish-sc\tr\UIAutomationTypes.resources.dll" />
-        <File Id="F013_0016" Source="..\publish-sc\tr\WindowsBase.resources.dll" />
-        <File Id="F013_0017" Source="..\publish-sc\tr\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c013_tr" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F014_0001" Source="..\publish-sc\tr\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F014_0002" Source="..\publish-sc\tr\PresentationCore.resources.dll" />
+        <File Id="F014_0003" Source="..\publish-sc\tr\PresentationFramework.resources.dll" />
+        <File Id="F014_0004" Source="..\publish-sc\tr\PresentationUI.resources.dll" />
+        <File Id="F014_0005" Source="..\publish-sc\tr\ReachFramework.resources.dll" />
+        <File Id="F014_0006" Source="..\publish-sc\tr\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F014_0007" Source="..\publish-sc\tr\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F014_0008" Source="..\publish-sc\tr\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F014_0009" Source="..\publish-sc\tr\System.Windows.Forms.resources.dll" />
+        <File Id="F014_0010" Source="..\publish-sc\tr\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F014_0011" Source="..\publish-sc\tr\System.Xaml.resources.dll" />
+        <File Id="F014_0012" Source="..\publish-sc\tr\UIAutomationClient.resources.dll" />
+        <File Id="F014_0013" Source="..\publish-sc\tr\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F014_0014" Source="..\publish-sc\tr\UIAutomationProvider.resources.dll" />
+        <File Id="F014_0015" Source="..\publish-sc\tr\UIAutomationTypes.resources.dll" />
+        <File Id="F014_0016" Source="..\publish-sc\tr\WindowsBase.resources.dll" />
+        <File Id="F014_0017" Source="..\publish-sc\tr\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c014_tr" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_tr" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_tr" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_zh_Hans" Directory="Dir_zh_Hans">
       <Component Id="Comp_zh_Hans" Bitness="always64" Guid="15c768bf-d600-5a96-8e44-1382d91bcbc6">
-        <File Id="F014_0001" Source="..\publish-sc\zh-Hans\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F014_0002" Source="..\publish-sc\zh-Hans\PresentationCore.resources.dll" />
-        <File Id="F014_0003" Source="..\publish-sc\zh-Hans\PresentationFramework.resources.dll" />
-        <File Id="F014_0004" Source="..\publish-sc\zh-Hans\PresentationUI.resources.dll" />
-        <File Id="F014_0005" Source="..\publish-sc\zh-Hans\ReachFramework.resources.dll" />
-        <File Id="F014_0006" Source="..\publish-sc\zh-Hans\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F014_0007" Source="..\publish-sc\zh-Hans\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F014_0008" Source="..\publish-sc\zh-Hans\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F014_0009" Source="..\publish-sc\zh-Hans\System.Windows.Forms.resources.dll" />
-        <File Id="F014_0010" Source="..\publish-sc\zh-Hans\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F014_0011" Source="..\publish-sc\zh-Hans\System.Xaml.resources.dll" />
-        <File Id="F014_0012" Source="..\publish-sc\zh-Hans\UIAutomationClient.resources.dll" />
-        <File Id="F014_0013" Source="..\publish-sc\zh-Hans\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F014_0014" Source="..\publish-sc\zh-Hans\UIAutomationProvider.resources.dll" />
-        <File Id="F014_0015" Source="..\publish-sc\zh-Hans\UIAutomationTypes.resources.dll" />
-        <File Id="F014_0016" Source="..\publish-sc\zh-Hans\WindowsBase.resources.dll" />
-        <File Id="F014_0017" Source="..\publish-sc\zh-Hans\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c014_zh_Hans" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F015_0001" Source="..\publish-sc\zh-Hans\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F015_0002" Source="..\publish-sc\zh-Hans\PresentationCore.resources.dll" />
+        <File Id="F015_0003" Source="..\publish-sc\zh-Hans\PresentationFramework.resources.dll" />
+        <File Id="F015_0004" Source="..\publish-sc\zh-Hans\PresentationUI.resources.dll" />
+        <File Id="F015_0005" Source="..\publish-sc\zh-Hans\ReachFramework.resources.dll" />
+        <File Id="F015_0006" Source="..\publish-sc\zh-Hans\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F015_0007" Source="..\publish-sc\zh-Hans\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F015_0008" Source="..\publish-sc\zh-Hans\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F015_0009" Source="..\publish-sc\zh-Hans\System.Windows.Forms.resources.dll" />
+        <File Id="F015_0010" Source="..\publish-sc\zh-Hans\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F015_0011" Source="..\publish-sc\zh-Hans\System.Xaml.resources.dll" />
+        <File Id="F015_0012" Source="..\publish-sc\zh-Hans\UIAutomationClient.resources.dll" />
+        <File Id="F015_0013" Source="..\publish-sc\zh-Hans\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F015_0014" Source="..\publish-sc\zh-Hans\UIAutomationProvider.resources.dll" />
+        <File Id="F015_0015" Source="..\publish-sc\zh-Hans\UIAutomationTypes.resources.dll" />
+        <File Id="F015_0016" Source="..\publish-sc\zh-Hans\WindowsBase.resources.dll" />
+        <File Id="F015_0017" Source="..\publish-sc\zh-Hans\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c015_zh_Hans" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_zh_Hans" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_zh_Hans" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_zh_Hant" Directory="Dir_zh_Hant">
       <Component Id="Comp_zh_Hant" Bitness="always64" Guid="7f2dae59-7ecf-5976-b8ab-65e072079a36">
-        <File Id="F015_0001" Source="..\publish-sc\zh-Hant\Microsoft.VisualBasic.Forms.resources.dll" />
-        <File Id="F015_0002" Source="..\publish-sc\zh-Hant\PresentationCore.resources.dll" />
-        <File Id="F015_0003" Source="..\publish-sc\zh-Hant\PresentationFramework.resources.dll" />
-        <File Id="F015_0004" Source="..\publish-sc\zh-Hant\PresentationUI.resources.dll" />
-        <File Id="F015_0005" Source="..\publish-sc\zh-Hant\ReachFramework.resources.dll" />
-        <File Id="F015_0006" Source="..\publish-sc\zh-Hant\System.Windows.Controls.Ribbon.resources.dll" />
-        <File Id="F015_0007" Source="..\publish-sc\zh-Hant\System.Windows.Forms.Design.resources.dll" />
-        <File Id="F015_0008" Source="..\publish-sc\zh-Hant\System.Windows.Forms.Primitives.resources.dll" />
-        <File Id="F015_0009" Source="..\publish-sc\zh-Hant\System.Windows.Forms.resources.dll" />
-        <File Id="F015_0010" Source="..\publish-sc\zh-Hant\System.Windows.Input.Manipulations.resources.dll" />
-        <File Id="F015_0011" Source="..\publish-sc\zh-Hant\System.Xaml.resources.dll" />
-        <File Id="F015_0012" Source="..\publish-sc\zh-Hant\UIAutomationClient.resources.dll" />
-        <File Id="F015_0013" Source="..\publish-sc\zh-Hant\UIAutomationClientSideProviders.resources.dll" />
-        <File Id="F015_0014" Source="..\publish-sc\zh-Hant\UIAutomationProvider.resources.dll" />
-        <File Id="F015_0015" Source="..\publish-sc\zh-Hant\UIAutomationTypes.resources.dll" />
-        <File Id="F015_0016" Source="..\publish-sc\zh-Hant\WindowsBase.resources.dll" />
-        <File Id="F015_0017" Source="..\publish-sc\zh-Hant\WindowsFormsIntegration.resources.dll" />
-        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c015_zh_Hant" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="F016_0001" Source="..\publish-sc\zh-Hant\Microsoft.VisualBasic.Forms.resources.dll" />
+        <File Id="F016_0002" Source="..\publish-sc\zh-Hant\PresentationCore.resources.dll" />
+        <File Id="F016_0003" Source="..\publish-sc\zh-Hant\PresentationFramework.resources.dll" />
+        <File Id="F016_0004" Source="..\publish-sc\zh-Hant\PresentationUI.resources.dll" />
+        <File Id="F016_0005" Source="..\publish-sc\zh-Hant\ReachFramework.resources.dll" />
+        <File Id="F016_0006" Source="..\publish-sc\zh-Hant\System.Windows.Controls.Ribbon.resources.dll" />
+        <File Id="F016_0007" Source="..\publish-sc\zh-Hant\System.Windows.Forms.Design.resources.dll" />
+        <File Id="F016_0008" Source="..\publish-sc\zh-Hant\System.Windows.Forms.Primitives.resources.dll" />
+        <File Id="F016_0009" Source="..\publish-sc\zh-Hant\System.Windows.Forms.resources.dll" />
+        <File Id="F016_0010" Source="..\publish-sc\zh-Hant\System.Windows.Input.Manipulations.resources.dll" />
+        <File Id="F016_0011" Source="..\publish-sc\zh-Hant\System.Xaml.resources.dll" />
+        <File Id="F016_0012" Source="..\publish-sc\zh-Hant\UIAutomationClient.resources.dll" />
+        <File Id="F016_0013" Source="..\publish-sc\zh-Hant\UIAutomationClientSideProviders.resources.dll" />
+        <File Id="F016_0014" Source="..\publish-sc\zh-Hant\UIAutomationProvider.resources.dll" />
+        <File Id="F016_0015" Source="..\publish-sc\zh-Hant\UIAutomationTypes.resources.dll" />
+        <File Id="F016_0016" Source="..\publish-sc\zh-Hant\WindowsBase.resources.dll" />
+        <File Id="F016_0017" Source="..\publish-sc\zh-Hant\WindowsFormsIntegration.resources.dll" />
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="c016_zh_Hant" Type="integer" Value="1" KeyPath="yes" />
         <RemoveFile Id="RF_zh_Hant" Name="*.*" On="uninstall" />
         <RemoveFolder Id="RD_zh_Hant" On="uninstall" />
+      </Component>
+    </ComponentGroup>
+    <ComponentGroup Id="AppFiles_Ai" Directory="Dir_Ai">
+      <Component Id="Comp_Ai" Bitness="always64" Guid="2d2400a2-f330-547d-b73c-cc7697caaa39">
+        <RegistryValue Root="HKCU" Key="Software\WEN\Sound Library\Components" Name="dir_Ai" Type="integer" Value="1" KeyPath="yes" />
+        <RemoveFile Id="RF_Ai" Name="*.*" On="uninstall" />
+        <RemoveFolder Id="RD_Ai" On="uninstall" />
       </Component>
     </ComponentGroup>
     <ComponentGroup Id="AppFiles_Data" Directory="Dir_Data">
