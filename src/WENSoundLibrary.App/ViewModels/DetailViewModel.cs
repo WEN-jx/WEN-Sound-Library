@@ -201,7 +201,7 @@ public sealed class DetailViewModel : ObservableObject
             SampleRateText = file.SampleRate is > 0 ? $"{file.SampleRate} Hz" : "--";
             ChannelsText = file.Channels is > 0 ? file.Channels.Value.ToString() : "--";
             BitDepthText = file.BitDepth is > 0 ? $"{file.BitDepth} bit" : "--";
-            BitrateText = file.Bitrate is > 0 ? $"{file.Bitrate} kbps" : "--";
+            BitrateText = file.Bitrate is > 0 ? $"{(file.Bitrate.Value / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} kbps" : "--";
             Codec = file.Codec ?? "--";
             HashState = file.HashStatus switch
             {

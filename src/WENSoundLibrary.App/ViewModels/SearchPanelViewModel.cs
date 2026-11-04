@@ -83,6 +83,10 @@ public sealed class SearchPanelViewModel : ObservableObject
         Formats =
         [
             new CheckOption("WAV", "wav"),
+            new CheckOption("AIFF", "aif,aiff,aifc"),
+            new CheckOption("FLAC", "flac"),
+            new CheckOption("OGG", "ogg,oga,opus"),
+            new CheckOption("M4A", "m4a,m4b,mp4"),
             new CheckOption("MP3", "mp3"),
             new CheckOption("其他", "other"),
         ];
@@ -249,7 +253,12 @@ public sealed class SearchPanelViewModel : ObservableObject
         var formats = new List<string>();
         foreach (var option in Formats.Where(f => f.IsChecked))
         {
-            formats.Add(option.Value ?? string.Empty);
+            // 一个筛选项可以对应多个扩展名（AIFF = .aif/.aiff/.aifc）。
+            foreach (var part in (option.Value ?? string.Empty)
+                         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                formats.Add(part);
+            }
         }
 
         var rates = new List<int>();

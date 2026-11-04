@@ -208,8 +208,9 @@ public sealed partial class AudioFileRepository
             var batch = new List<AudioFileSignature>(BatchSize);
             await using var cmd = _database.Connection.CreateCommand();
             cmd.CommandText =
-                "SELECT rowid, id, path, file_size, modified_time_ms FROM audio_files " +
-                "WHERE library_id = $l AND rowid > $r ORDER BY rowid LIMIT $n";
+                "SELECT rowid, id, path, file_size, modified_time_ms, " +
+                "CASE WHEN probe_status <> 0 OR duration_ms IS NULL THEN 1 ELSE 0 END " +
+                "FROM audio_files WHERE library_id = $l AND rowid > $r ORDER BY rowid LIMIT $n";
             cmd.Parameters.AddWithValue("$l", libraryId);
             cmd.Parameters.AddWithValue("$r", lastRowid);
             cmd.Parameters.AddWithValue("$n", BatchSize);
@@ -221,7 +222,8 @@ public sealed partial class AudioFileRepository
                     reader.GetString(1),
                     reader.GetString(2),
                     reader.GetInt64(3),
-                    reader.GetInt64(4)));
+                    reader.GetInt64(4),
+                    reader.GetInt64(5) != 0));
             }
 
             if (batch.Count == 0)

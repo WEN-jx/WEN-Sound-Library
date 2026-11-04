@@ -59,6 +59,9 @@
                 <!-- 4. 全局操作（去重：重新扫描/打开所在文件夹已在左侧导航面板与右键菜单，不在此重复） -->
                 <Button Content="＋ 音效库" Style="{StaticResource PrimaryButton}"
                         Command="{Binding AddLibraryCommand}" ToolTip="添加音效库根目录" />
+                <Button Content="✦ AI 识别" Style="{StaticResource ToolButton}"
+                        Command="{Binding AiClassifyCommand}"
+                        ToolTip="AI 识别与一键分类：先判环境声/音效，再落到 UCS 子类并按四段式命名（只跑选中项；未选中则整库）" />
                 <Button Content="⧉ 任务中心" Style="{StaticResource ToolButton}" Command="{Binding TaskCenterCommand}" ToolTip="任务中心（Ctrl+T）" />
 
                 <Border Width="1" Background="{StaticResource Border}" Margin="4,8" />

@@ -51,7 +51,7 @@ scanning logic — it calls Core services through interfaces.
 | Data | `.Data` | `SqliteDatabase`, `MigrationRunner`, transactions, repositories |
 | Models | `.Models` | Immutable records: `SoundLibrary`, `AudioFile`, `TagRecord`, `CategoryRecord`, `RenameHistoryEntry`, `TaskProjection`, `OutboxMessage`, ... |
 | Scan | `.Scan` | `LibraryScanner`, `ScanOptions`, `ScanProgress`, `ScanReport`, incremental signatures, sessions |
-| Audio | `.Audio` | `IAudioProbe` + WAV/MP3 probes, `ContentHasher`, `WaveformBuilder` |
+| Audio | `.Audio` | `IAudioProbe` + 五类容器探测器（WAV/MP3/**AIFF/FLAC/OGG/MP4-M4A**，`ProbeDispatcher` 按扩展名分派）, `ContentHasher`, `WaveformBuilder` |
 | Playback | `.Playback` | `IPlaybackEngine` (NAudio), decoupled from UI by events |
 | Search | `.Search` | `AudioSearchQuery`, `AudioSearchService` (FTS5 + filters + keyset paging) |
 | Tags | `.Tags` | `MetadataService` (tags/category/description/notes/favorite/display name, batch txn, source attribution) |

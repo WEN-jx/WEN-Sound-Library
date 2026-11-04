@@ -392,8 +392,10 @@ public sealed class LibraryScanner : ILibraryScanner
                 // 命中：签名一致→零写；不一致（或 Full 模式）→重探测更新。
                 matchedPaths.Add(sig.Path);
                 seenIds.Add(sig.Id);
+                // 文件没改但上次探测失败/元数据缺失时也要补探：
+                // 旧版本只认 .wav/.mp3，升级后新增格式的存量记录必须能自愈，而不是永久显示「--」。
                 var unchanged = entry.Size == sig.FileSize && entry.ModifiedMs == sig.ModifiedTimeMs;
-                if (!unchanged || !options.Incremental)
+                if (!unchanged || !options.Incremental || sig.NeedsProbe)
                 {
                     pendingRescans.Add(await ProbeAndBuildAsync(
                         sig.Id, library.Id, sig.Path, entry, session.Id, options.ComputeHash, fileErrors, ct));
@@ -658,7 +660,10 @@ public sealed class LibraryScanner : ILibraryScanner
             {
                 foreach (var file in Directory.EnumerateFiles(dir).OrderBy(p => p, StringComparer.Ordinal))
                 {
-                    files.Add(file);
+                    if (ShouldIndex(file))
+                    {
+                        files.Add(file);
+                    }
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -682,6 +687,28 @@ public sealed class LibraryScanner : ILibraryScanner
                 Walk(sub);
             }
         }
+    }
+
+    /// <summary>
+    /// 是否计入音效库：只收探测器支持的音频扩展名，并跳过 macOS AppleDouble（"._xxx"）与系统文件。
+    /// 旧版本把 .sfk/.txt/.pdf 等一并入库，既污染列表又永远探测失败；这里从入口挡掉。
+    /// </summary>
+    private static bool ShouldIndex(string path)
+    {
+        var name = Path.GetFileName(path);
+        if (name.StartsWith("._", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (name.Equals(".DS_Store", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("Thumbs.db", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return ProbeDispatcher.SupportedExtensions.Contains(Path.GetExtension(path));
     }
 
     /// <summary>由扫描结果整库重建 folders 投影（含空目录；缺失文件计入 missing_file_count）。</summary>

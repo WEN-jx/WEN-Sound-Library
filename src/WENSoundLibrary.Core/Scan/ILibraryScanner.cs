@@ -1,7 +1,7 @@
 namespace WENSoundLibrary.Core.Scan;
 
-/// <summary>音频格式探测输入规范（Core.Audio 实现）。</summary>
-public enum AudioFormat { Wav, Mp3, Other }
+/// <summary>音频容器格式规范（Core.Audio 实现）。</summary>
+public enum AudioFormat { Wav, Mp3, Aiff, Flac, Ogg, Mp4, Other }
 
 /// <summary>探测结果：成功字段可空（未知元数据），失败必须带 Error（禁止静默忽略，开发单 §3.2）。</summary>
 public sealed record ProbeResult(

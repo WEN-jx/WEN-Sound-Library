@@ -257,12 +257,15 @@ public sealed class LibraryScannerIntegrationTests
         var report = await ScanAsync(db, library.Id);
 
         Assert.True(report.Completed);
-        Assert.Equal(4, report.Added); // 2 正常 + 2 失败也建立记录（probe_status=Failed）
-        Assert.Equal(2, report.Errors);
+        // 2 正常 + 1 探测失败（zero.wav）仍建立记录；note.txt 不是音频，扫描入口即挡掉。
+        Assert.Equal(3, report.Added);
+        Assert.Equal(1, report.Errors);
         Assert.Contains(report.FileErrors, e => e.Path.EndsWith("zero.wav"));
-        Assert.Contains(report.FileErrors, e => e.Path.EndsWith("note.txt"));
+        Assert.DoesNotContain(report.FileErrors, e => e.Path.EndsWith("note.txt"));
 
         var repo = new AudioFileRepository(db);
+        Assert.Null(await repo.GetByPathAsync(
+            Path.Combine(harness.LibraryRoot, "note.txt"), CancellationToken.None));
         var zero = await repo.GetByPathAsync(
             Path.Combine(harness.LibraryRoot, "zero.wav"), CancellationToken.None);
         Assert.Equal(ProbeStatus.Failed, zero!.ProbeStatus);

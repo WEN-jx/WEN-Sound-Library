@@ -12,6 +12,24 @@ namespace WENSoundLibrary.Core.Audio;
 /// </summary>
 public sealed class WavProbe : IAudioProbe
 {
+    /// <summary>
+    /// WAV format tag → 编码名。除 PCM/浮点外，音效库里常见 ADPCM（tag=2）、
+    /// A-law/µ-law 与内嵌 MP3；这些容器同样能用 byteRate 算时长，不该整体判失败。
+    /// </summary>
+    private static readonly Dictionary<int, string> CodecNames = new()
+    {
+        [0x0001] = "pcm",
+        [0x0002] = "ADPCM",
+        [0x0003] = "float",
+        [0x0006] = "A-law",
+        [0x0007] = "µ-law",
+        [0x0011] = "IMA ADPCM",
+        [0x0050] = "MPEG",
+        [0x0055] = "MP3",
+        [0x00FF] = "AAC",
+        [0x0161] = "WMA",
+    };
+
     public AudioFormat Format => AudioFormat.Wav;
 
     public ProbeResult Probe(string path, long fileSize)
@@ -234,13 +252,8 @@ public sealed class WavProbe : IAudioProbe
             return ProbeResult.Fail(AudioFormat.Wav, "WAV 文件中缺少 fmt 块");
         }
 
-        if (formatTag is not (1 or 3 or 0xFFFE))
-        {
-            return ProbeResult.Fail(AudioFormat.Wav, $"不支持的 WAV 音频格式 tag={formatTag}");
-        }
-
         var effectiveTag = formatTag == 0xFFFE ? extensibleCode ?? 1 : formatTag;
-        if (effectiveTag is not (1 or 3))
+        if (!CodecNames.ContainsKey(effectiveTag))
         {
             return ProbeResult.Fail(AudioFormat.Wav, $"不支持的 WAV 音频格式 tag=0x{effectiveTag:X4}");
         }
@@ -276,7 +289,7 @@ public sealed class WavProbe : IAudioProbe
             return ProbeResult.Fail(AudioFormat.Wav, "无法计算时长：缺少 data 块且 byteRate 无效");
         }
 
-        var codec = effectiveTag == 1 ? "pcm" : "float";
+        var codec = CodecNames[effectiveTag];
         var bitrate = byteRate * 8;
 
         var meta = BuildMetaJson(bextDescription, infoTitle, infoArtist, infoProduct, infoComment,

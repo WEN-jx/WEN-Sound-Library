@@ -131,7 +131,8 @@ public sealed partial class AudioFileRepository
         var orderDirection = desc ? "DESC" : "ASC";
         var sql =
             "SELECT f.id, f.file_name, m.display_name, f.extension, f.path, f.file_size, " +
-            "f.duration_ms, f.sample_rate, f.channels, f.state, f.favorite, m.category_id, c.name " +
+            "f.duration_ms, f.sample_rate, f.channels, f.bit_depth, f.bitrate, f.codec, " +
+            "f.state, f.favorite, m.category_id, c.name " +
             "FROM audio_files f " +
             "LEFT JOIN file_user_meta m ON m.audio_file_id = f.id " +
             "LEFT JOIN categories c ON c.id = m.category_id " +
@@ -185,10 +186,13 @@ public sealed partial class AudioFileRepository
                     reader.IsDBNull(6) ? null : reader.GetInt64(6),
                     reader.IsDBNull(7) ? null : reader.GetInt32(7),
                     reader.IsDBNull(8) ? null : reader.GetInt32(8),
-                    (AudioFileState)reader.GetInt32(9),
-                    reader.GetInt64(10) != 0,
+                    reader.IsDBNull(9) ? null : reader.GetInt32(9),
+                    reader.IsDBNull(10) ? null : reader.GetInt32(10),
                     reader.IsDBNull(11) ? null : reader.GetString(11),
-                    reader.IsDBNull(12) ? null : reader.GetString(12),
+                    (AudioFileState)reader.GetInt32(12),
+                    reader.GetInt64(13) != 0,
+                    reader.IsDBNull(14) ? null : reader.GetString(14),
+                    reader.IsDBNull(15) ? null : reader.GetString(15),
                     Array.Empty<string>()));
             }
         }
@@ -342,7 +346,8 @@ public sealed partial class AudioFileRepository
         var whereClause = where.Count > 0 ? "WHERE " + string.Join(" AND ", where) + " " : string.Empty;
         cmd.CommandText =
             "SELECT f.id, f.file_name, m.display_name, f.extension, f.path, f.file_size, " +
-            "f.duration_ms, f.sample_rate, f.channels, f.state, f.favorite, m.category_id, c.name " +
+            "f.duration_ms, f.sample_rate, f.channels, f.bit_depth, f.bitrate, f.codec, " +
+            "f.state, f.favorite, m.category_id, c.name " +
             from +
             whereClause +
             $"ORDER BY {OrderByClause(query.SortField)} {direction}, f.id {direction} " +
@@ -364,10 +369,13 @@ public sealed partial class AudioFileRepository
                     reader.IsDBNull(6) ? null : reader.GetInt64(6),
                     reader.IsDBNull(7) ? null : reader.GetInt32(7),
                     reader.IsDBNull(8) ? null : reader.GetInt32(8),
-                    (AudioFileState)reader.GetInt32(9),
-                    reader.GetInt64(10) != 0,
+                    reader.IsDBNull(9) ? null : reader.GetInt32(9),
+                    reader.IsDBNull(10) ? null : reader.GetInt32(10),
                     reader.IsDBNull(11) ? null : reader.GetString(11),
-                    reader.IsDBNull(12) ? null : reader.GetString(12),
+                    (AudioFileState)reader.GetInt32(12),
+                    reader.GetInt64(13) != 0,
+                    reader.IsDBNull(14) ? null : reader.GetString(14),
+                    reader.IsDBNull(15) ? null : reader.GetString(15),
                     Array.Empty<string>()));
             }
         }
@@ -789,11 +797,19 @@ public sealed partial class AudioFileRepository
 
         if (dimension != "Formats" && query.Formats is { Count: > 0 })
         {
-            // 格式大小写归一（统一补前导点后小写比较）。
+            // 格式大小写归一（统一补前导点后小写比较）；"other" 表示「已知格式之外」。
             var names = new List<string>(query.Formats.Count);
+            var includesOther = false;
             for (var i = 0; i < query.Formats.Count; i++)
             {
-                var ext = query.Formats[i].Trim().ToLowerInvariant();
+                var raw = query.Formats[i].Trim();
+                if (raw.Equals("other", StringComparison.OrdinalIgnoreCase))
+                {
+                    includesOther = true;
+                    continue;
+                }
+
+                var ext = raw.ToLowerInvariant();
                 if (ext.Length > 0 && ext[0] != '.')
                 {
                     ext = "." + ext;
@@ -803,7 +819,18 @@ public sealed partial class AudioFileRepository
                 cmd.Parameters.AddWithValue("$e" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), ext);
             }
 
-            where.Add($"lower(f.extension) IN ({string.Join(',', names)})");
+            var inClause = names.Count > 0 ? $"lower(f.extension) IN ({string.Join(',', names)})" : null;
+            if (includesOther)
+            {
+                var known = string.Join(",", WENSoundLibrary.Core.Audio.ProbeDispatcher.SupportedExtensions
+                    .Select(e => "'" + e + "'"));
+                var otherClause = $"lower(f.extension) NOT IN ({known})";
+                where.Add(inClause is null ? otherClause : $"({inClause} OR {otherClause})");
+            }
+            else if (inClause is not null)
+            {
+                where.Add(inClause);
+            }
         }
 
         if (query.MinDurationMs.HasValue)

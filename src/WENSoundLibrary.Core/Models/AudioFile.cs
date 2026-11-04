@@ -42,4 +42,7 @@ public sealed record AudioFileSignature(
     string Id,
     string Path,
     long FileSize,
-    long ModifiedTimeMs);
+    long ModifiedTimeMs,
+
+    /// <summary>上次探测失败或关键字段缺失（如升级后新支持的容器格式）：与文件是否改动无关，扫描时应补探。</summary>
+    bool NeedsProbe = false);

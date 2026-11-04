@@ -19,6 +19,9 @@ public sealed class AudioRowItem : ObservableObject
         Format = item.Extension.TrimStart('.').ToUpperInvariant();
         SampleRateText = item.SampleRate is > 0 ? $"{item.SampleRate} Hz" : "--";
         ChannelsText = item.Channels is > 0 ? item.Channels.Value.ToString() : "--";
+        BitDepthText = item.BitDepth is > 0 ? $"{item.BitDepth} bit" : "--";
+        BitrateText = item.Bitrate is > 0 ? $"{(item.Bitrate.Value / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} kbps" : "--";
+        CodecText = string.IsNullOrWhiteSpace(item.Codec) ? "--" : item.Codec!.ToUpperInvariant();
         Favorite = item.Favorite;
         StateBadge = StateBadgeOf(item.State);
         _categoryText = string.IsNullOrWhiteSpace(item.CategoryName) ? "未分类" : item.CategoryName;
@@ -36,6 +39,9 @@ public sealed class AudioRowItem : ObservableObject
     public string Format { get; }
     public string SampleRateText { get; }
     public string ChannelsText { get; }
+    public string BitDepthText { get; }
+    public string BitrateText { get; }
+    public string CodecText { get; }
     public string TagsText { get; }
     public string StateBadge { get; }
 
