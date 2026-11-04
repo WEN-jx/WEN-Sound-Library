@@ -365,7 +365,9 @@ public sealed class YamnetClassifier : IAudioClassifier
             {
                 var label = _labels![x.Index];
                 var (category, zh) = AudioSetUcsMapper.Map(label);
-                return new AiPrediction(label, zh, category.CatId, x.Score);
+                // V5：在 V4 的内置分类之上再解析 UCS 官方两级分类（大类关键词 → 子类）。
+                var soundClass = UcsResolver.Resolve(label, zh, category.CatId);
+                return new AiPrediction(label, zh, soundClass.CatId, x.Score, soundClass);
             })
             .ToList();
     }

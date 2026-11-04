@@ -17,7 +17,10 @@ public sealed class FileLog : IAppLog, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(logsDirectory);
         Directory.CreateDirectory(logsDirectory);
         var path = Path.Combine(logsDirectory, $"app-{DateTime.Now:yyyyMMdd}.log");
-        _writer = new StreamWriter(File.Open(path, FileMode.Append, FileAccess.Write, FileShare.Read))
+
+        // FileShare.ReadWrite：允许同机其他进程（第二个实例、日志查看器、诊断工具）
+        // 同时读/追加。此前只给 Read，第二个实例一启动就 IOException 弹“初始化失败”。
+        _writer = new StreamWriter(File.Open(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite))
         {
             AutoFlush = true,
         };

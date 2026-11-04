@@ -20,7 +20,7 @@ Platform 1.0 provides identity, events and cross-app task infrastructure only.
 | UI | WPF + MVVM | Native Windows desktop, virtualization for 100k+ rows |
 | Storage | SQLite (Microsoft.Data.Sqlite, bundled e_sqlite3 **with FTS5**), WAL mode | Zero-config, fast, indexable, well understood |
 | Audio decode | NAudio | Mature, WAV/MP3 on Windows, sample-accurate seek |
-| AI classify | Microsoft.ML.OnnxRuntime + YAMNet ONNX (AudioSet 521 类, Apache 2.0, 随包分发) | V4「AI 识别」：离线 CPU 推理，无 Python、不联网 |
+| AI classify | Microsoft.ML.OnnxRuntime + YAMNet ONNX (AudioSet 521 类, Apache 2.0, 随包分发) + UCS 8.2.1 官方分类表 (CC0) | V4/V5「AI 识别」：离线 CPU 推理，无 Python、不联网 |
 | Platform | Official `WEN.Audio.SDK` (vendored, see src/vendor/NOTICE.md) | Spec: must use official SDK/protocol |
 | Tests | xunit | Standard .NET test stack |
 
@@ -56,7 +56,7 @@ scanning logic — it calls Core services through interfaces.
 | Search | `.Search` | `AudioSearchQuery`, `AudioSearchService` (FTS5 + filters + keyset paging) |
 | Tags | `.Tags` | `MetadataService` (tags/category/description/notes/favorite/display name, batch txn, source attribution) |
 | Rename | `.Rename` | `RenameRuleEngine`, `RenamePlanner`, `RenameExecutor` (preview → confirm → execute → history → undo) |
-| Ai | `.Ai` | V4 AI 识别：`IAudioClassifier` + `YamnetClassifier` (ONNX；解码→16k 单声道→**峰值保持聚合**，Silence 仅兜底), `AudioSetUcsMapper` (521 类全覆盖→UCS), `AiOrganizeService` (识别→UCS 分类/命名预览→复用 Organize/Rename 执行链，AI 标签只增不删) |
+| Ai | `.Ai` | V4/V5 AI 识别：`IAudioClassifier` + `YamnetClassifier` (ONNX；解码→16k 单声道→**峰值保持聚合**，Silence 仅兜底), `AudioSetUcsMapper` (521 类全覆盖→内置分类), **V5** `UcsOfficialCatalog` (UCS 8.2.1 官方 82 大类 / 752 子类 + 大类关键词表), `SoundTaxonomy` (一级：环境声/音效/人声/动物/音乐/机械与交通), `UcsResolver` (标签 → 大类 → 子类的两段式解析), `AiOrganizeService` (识别→两级分类→UCS 四段式命名预览→复用 Organize/Rename 执行链，AI 标签只增不删) |
 | Folders | `.Folders` | folder projection queries (counts, empty, missing, moved) |
 | Platform | `.Platform` | `PlatformGateway`, `PlatformSyncService`, `EventProcessor`, `OutboxWorker`, `OrganizeTaskClient` |
 | Backup | `.Backup` | `BackupService` (VACUUM INTO), `BackupManifest` |

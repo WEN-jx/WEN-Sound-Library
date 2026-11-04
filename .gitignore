@@ -50,3 +50,6 @@ outputs/_smoke_raw.bin
 
 # 调试用坐标截图（临时采集，不纳入版本库）
 outputs/d*.png
+
+# 发布目录的历史备份（构建产物，不进仓库）
+publish-sc-*/

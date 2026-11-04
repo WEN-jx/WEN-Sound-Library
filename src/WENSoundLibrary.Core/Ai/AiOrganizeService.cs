@@ -41,16 +41,23 @@ public sealed class AiOrganizeService
     /// <summary>
     /// 识别 + 生成命名预览（零副作用；不写库不改文件）。
     /// </summary>
+    /// <param name="audioFileIds">只识别这些文件（“识别所选”）；为 null 时识别整库。</param>
     public async Task<LibraryAnalysis> AnalyzeAsync(
         string libraryId,
         AiClassifyOptions options,
         IProgress<AiProgress>? progress,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IReadOnlySet<string>? audioFileIds = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(libraryId);
         ArgumentNullException.ThrowIfNull(options);
 
-        var files = await LoadFilesAsync(libraryId, ct);
+        var allFiles = await LoadFilesAsync(libraryId, ct);
+        var files = audioFileIds is null || audioFileIds.Count == 0
+            ? allFiles
+            : allFiles.Where(f => audioFileIds.Contains(f.Id)).ToList();
+
+        var libraryName = await GetLibraryNameAsync(libraryId, ct) ?? libraryId;
         var rows = new List<NamingFileRow>(files.Count);
         var usedVariations = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
         var classifierAvailable = _classifier.IsAvailable;
@@ -94,8 +101,10 @@ public sealed class AiOrganizeService
                 recognized++;
             }
 
-            // 分类：AI Top 标签映射；识别失败/无命中回退按路径推断，最后 MIS。
-            var (category, description) = BuildCategoryAndDescription(file, folderName, top, options);
+            // 分类：AI Top 标签 → UCS 两级分类；识别失败/无命中按路径推断，最后 MIS。
+            var soundClass = ResolveSoundClass(file, top);
+            var category = ToUcsCategory(soundClass);
+            var description = BuildDescriptionText(file, folderName, top, soundClass, options);
             var key = $"{folderPath}\u001f{category.CatId}\u001f{description.ToLowerInvariant()}";
             if (!usedVariations.TryGetValue(key, out var used))
             {
@@ -110,7 +119,9 @@ public sealed class AiOrganizeService
             }
 
             used.Add(variation);
-            var newBase = UcsNaming.BuildFileName(category, description, variation);
+            // V5：UCS 8.2.1 官方四段式 CatID_FXName_CreatorID_SourceID（变体序号写在 FXName 末）。
+            var newBase = UcsNaming.BuildUcsFileName(
+                category.CatId, description, options.CreatorId, libraryName, variation);
             var extension = string.IsNullOrWhiteSpace(file.Extension) ? ".wav" : file.Extension;
             var newFileName = newBase + extension;
             var targetPath = Path.Combine(folderPath, newFileName);
@@ -154,7 +165,11 @@ public sealed class AiOrganizeService
                 conflict,
                 top?.LabelEn,
                 top?.LabelZh,
-                top?.Score ?? 0));
+                top?.Score ?? 0,
+                soundClass.FamilyZh,
+                soundClass.CategoryZh,
+                soundClass.SubZh,
+                soundClass.CatId));
         }
 
         var summary = classifierAvailable
@@ -223,16 +238,19 @@ public sealed class AiOrganizeService
         foreach (var row in rows)
         {
             ct.ThrowIfCancellationRequested();
-            var names = new List<string>(2);
-            if (!string.IsNullOrWhiteSpace(row.AiLabelEn))
+            // 标签顺序即优先级：一级（环境声/音效）→ 二级（水流）→ AI 原始标签。
+            var names = new List<string>(4);
+            AddTag(names, row.AiFamilyZh);
+            AddTag(names, row.AiSubZh);
+            if (!string.IsNullOrWhiteSpace(row.AiLabelZh))
             {
-                names.Add(row.AiLabelEn!.Split(',')[0].Trim());
+                AddTag(names, row.AiLabelZh);
             }
 
-            if (!string.IsNullOrWhiteSpace(row.AiLabelZh) &&
-                !string.Equals(row.AiLabelZh, row.AiLabelEn, StringComparison.Ordinal))
+            if (!string.IsNullOrWhiteSpace(row.AiLabelEn) &&
+                !string.Equals(row.AiLabelEn, row.AiLabelZh, StringComparison.OrdinalIgnoreCase))
             {
-                names.Add(row.AiLabelZh!.Trim());
+                AddTag(names, row.AiLabelEn!.Split(',')[0].Trim());
             }
 
             if (names.Count == 0)
@@ -282,36 +300,89 @@ public sealed class AiOrganizeService
         return tagged;
     }
 
-    private static (UcsCategory Category, string Description) BuildCategoryAndDescription(
-        AiFileContext file, string folderName, AiPrediction? top, AiClassifyOptions options)
+    /// <summary>把标签去重后加入列表（忽略大小写与首尾空白）。</summary>
+    private static void AddTag(List<string> names, string? value)
     {
-        // 识别成功：AI 标签映射 UCS 分类 + 生成描述。
-        if (top is not null)
+        if (string.IsNullOrWhiteSpace(value))
         {
-            var (category, _) = AudioSetUcsMapper.Map(top.LabelEn);
-            var description = options.UseAiLabelAsDescription
-                ? ToShortLabel(top.LabelEn)
-                : UcsNaming.BuildDescription(
-                    string.IsNullOrWhiteSpace(file.DisplayName) ? file.FileName : file.DisplayName,
-                    folderName,
-                    out _);
-            return (category, description);
+            return;
         }
 
-        // 兜底：路径/文件名推断（识别失败或未命中时仍能给出可用命名）。
-        var fallback = UcsCatalog.InferFromPath(file.Path)
-                       ?? UcsCatalog.InferFromText(file.FileName)
-                       ?? UcsCatalog.ByCatId("MIS")!;
-        var original = string.IsNullOrWhiteSpace(file.DisplayName) ? file.FileName : file.DisplayName!;
-        return (fallback, UcsNaming.BuildDescription(original, folderName, out _));
+        var tag = value.Trim();
+        if (tag.Length == 0)
+        {
+            return;
+        }
+
+        if (!names.Contains(tag, StringComparer.OrdinalIgnoreCase))
+        {
+            names.Add(tag);
+        }
     }
 
-    /// <summary>"Whoosh, swoosh, swish" → "Whoosh"；"Child speech, kid speaking" → "Child speech"。</summary>
-    private static string ToShortLabel(string labelEn)
+    /// <summary>
+    /// 解析单个文件的两级分类：
+    /// 识别成功 → 先用 AI 标签走 UCS 官方大类/子类；识别失败 → 用路径/文件名推断内置分类再落到 UCS 大类。
+    /// </summary>
+    private static AiSoundClass ResolveSoundClass(AiFileContext file, AiPrediction? top)
     {
-        var primary = labelEn.Split(',')[0].Trim();
-        return primary.Length == 0 ? labelEn.Trim() : primary;
+        if (top is not null)
+        {
+            return top.SoundClass
+                   ?? UcsResolver.Resolve(top.LabelEn, top.LabelZh, top.UcsCatId);
+        }
+
+        var fallback = InferCategoryFromPath(file);
+        return UcsResolver.Resolve(null, null, fallback.CatId);
     }
+
+    /// <summary>把两级分类变成 LibraryOrganizer 需要的 UcsCategory（CatId 落库为分类 id）。</summary>
+    private static UcsCategory ToUcsCategory(AiSoundClass soundClass)
+    {
+        var official = UcsOfficialCatalog.ByCatId(soundClass.CatId);
+        if (official is not null)
+        {
+            return new UcsCategory(
+                official.CatId,
+                official.SubEn,
+                official.SubZh,
+                [official.SubEn, official.SubZh, official.CategoryEn, official.CategoryZh]);
+        }
+
+        return UcsCatalog.ByCatId(soundClass.CatId)
+               ?? UcsCatalog.ByCatId("MIS")
+               ?? new UcsCategory("MIS", "Miscellaneous", "其他", []);
+    }
+
+    /// <summary>UCS 的 FXName 段：优先 AI 中文标签，其次原文件名描述。</summary>
+    private static string BuildDescriptionText(
+        AiFileContext file,
+        string folderName,
+        AiPrediction? top,
+        AiSoundClass soundClass,
+        AiClassifyOptions options)
+    {
+        if (options.UseAiLabelAsDescription && top is not null && !string.IsNullOrWhiteSpace(top.LabelZh))
+        {
+            return top.LabelZh.Trim();
+        }
+
+        var original = string.IsNullOrWhiteSpace(file.DisplayName) ? file.FileName : file.DisplayName!;
+        var description = UcsNaming.BuildDescription(original, folderName, out _);
+        if (!string.IsNullOrWhiteSpace(description) &&
+            !string.Equals(description, "Sound", StringComparison.Ordinal))
+        {
+            return description;
+        }
+
+        // 文件名没有可用信息时，退到二级分类名，保证 FXName 段不为空。
+        return string.IsNullOrWhiteSpace(soundClass.SubZh) ? "Sound" : soundClass.SubZh;
+    }
+
+    private static UcsCategory InferCategoryFromPath(AiFileContext file)
+        => UcsCatalog.InferFromPath(file.Path)
+           ?? UcsCatalog.InferFromText(file.FileName)
+           ?? UcsCatalog.ByCatId("MIS")!;
 
     private async Task<IReadOnlyList<AiFileContext>> LoadFilesAsync(string libraryId, CancellationToken ct)
     {

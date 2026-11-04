@@ -597,4 +597,89 @@ public static class UcsNaming
         variation = suffix ?? Math.Max(1, fallbackVariation);
         return BuildFileName(category, description, variation);
     }
+
+    /// <summary>UCS 官方四段式的默认署名（CreatorID）。用户可在界面改。</summary>
+    public const string DefaultCreatorId = "WEN";
+
+    /// <summary>
+    /// 生成 UCS 8.2.1 官方四段式文件名（不含扩展名）：
+    /// <c>CatID_FXName_CreatorID_SourceID</c>。
+    ///
+    /// 规范要点（universalcategorysystem.com）：
+    /// - CatID 必须原样使用官方表里的写法，大写/大小写都不得改动；
+    /// - 下划线 <c>_</c> 只能用于分隔四个字段，字段内部不得出现下划线；
+    /// - FXName 是"看一眼就知道是什么"的短描述（建议 25 字符内），变体序号写在 FXName 末尾。
+    /// </summary>
+    public static string BuildUcsFileName(
+        string catId,
+        string fxName,
+        string? creatorId,
+        string? sourceId,
+        int variation)
+    {
+        var cat = SanitizeBlock(catId, 24);
+        if (cat.Length == 0)
+        {
+            cat = "MIS";
+        }
+
+        var desc = SanitizeBlock(fxName, 60);
+        if (desc.Length == 0)
+        {
+            desc = "Sound";
+        }
+
+        var v = Math.Clamp(variation, 1, 99);
+        var creator = SanitizeBlock(creatorId, 24);
+        if (creator.Length == 0)
+        {
+            creator = DefaultCreatorId;
+        }
+
+        var source = SanitizeBlock(sourceId, 32);
+        if (source.Length == 0)
+        {
+            source = "Library";
+        }
+
+        return $"{cat}_{desc} {v:00}_{creator}_{source}";
+    }
+
+    /// <summary>UCS 字段清洗：去掉非法字符与下划线（下划线是保留的分隔符），压缩空白。</summary>
+    public static string SanitizeBlock(string? text, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return string.Empty;
+        }
+
+        var invalid = Path.GetInvalidFileNameChars();
+        var builder = new StringBuilder(text.Length);
+        var lastWasSpace = true;
+        foreach (var raw in text.Normalize(NormalizationForm.FormKC))
+        {
+            var ch = raw == '_' || Array.IndexOf(invalid, raw) >= 0 ? ' ' : raw;
+            if (char.IsWhiteSpace(ch))
+            {
+                if (!lastWasSpace)
+                {
+                    builder.Append(' ');
+                    lastWasSpace = true;
+                }
+
+                continue;
+            }
+
+            builder.Append(ch);
+            lastWasSpace = false;
+        }
+
+        var result = builder.ToString().Trim();
+        if (result.Length > maxLength)
+        {
+            result = result[..maxLength].Trim();
+        }
+
+        return result;
+    }
 }

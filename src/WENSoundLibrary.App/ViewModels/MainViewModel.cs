@@ -634,18 +634,16 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 打开「AI 识别与一键分类」对话框（V4）：库定位逻辑与库整理一致。
+    /// 打开「AI 识别与一键分类」对话框（V5）：把主列表的当前选中项一起带进去，
+    /// 这样用户可以先框选几条素材再“只识别所选”，不必每次都跑整库。
     /// </summary>
     private async void OpenAiClassifyDialog()
     {
+        var selection = CurrentSelection();
         var libraryId = Nav.SelectedNode?.LibraryId;
-        if (string.IsNullOrWhiteSpace(libraryId))
+        if (string.IsNullOrWhiteSpace(libraryId) && selection.Count > 0)
         {
-            var selection = CurrentSelection();
-            if (selection.Count > 0)
-            {
-                libraryId = await ResolveLibraryIdAsync(selection);
-            }
+            libraryId = await ResolveLibraryIdAsync(selection);
         }
 
         if (string.IsNullOrWhiteSpace(libraryId))
@@ -654,7 +652,7 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
 
-        var vm = new AiClassifyDialogViewModel(_host, libraryId);
+        var vm = new AiClassifyDialogViewModel(_host, libraryId, selection.Select(r => r.Id).ToList());
         var dialog = new Views.Dialogs.AiClassifyDialog
         {
             DataContext = vm,

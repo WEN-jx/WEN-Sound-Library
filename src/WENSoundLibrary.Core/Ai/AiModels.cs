@@ -5,13 +5,22 @@ using WENSoundLibrary.Core.Models;
 /// <summary>单条 AI 识别预测。</summary>
 /// <param name="LabelEn">AudioSet 英文标签（yamnet_class_map.display_name）。</param>
 /// <param name="LabelZh">中文标签（内置映射；无映射时与英文相同）。</param>
-/// <param name="UcsCatId">映射到的内置 UCS 风格分类 ID（见 UcsCatalog）。</param>
+/// <param name="UcsCatId">UCS CatID：优先官方表（如 <c>WATRFlow</c>），官方表不可用时回退内置分类代码（如 <c>WAT</c>）。</param>
 /// <param name="Score">0..1 置信度（AudioSet 分数均值）。</param>
+/// <param name="SoundClass">两级分类结论（一级声音家族 + 二级 UCS 大类/子类）；V4 老调用方可能为 null。</param>
 public sealed record AiPrediction(
     string LabelEn,
     string LabelZh,
     string UcsCatId,
-    float Score);
+    float Score,
+    AiSoundClass? SoundClass = null)
+{
+    /// <summary>一级分类（环境声/音效/人声/动物/音乐/机械与交通）。</summary>
+    public string FamilyZh => SoundClass?.FamilyZh ?? "未识别";
+
+    /// <summary>二级分类展示（如 <c>水 · 水流</c>）。</summary>
+    public string PathLabel => SoundClass?.PathLabel ?? "—";
+}
 
 /// <summary>单个文件的 AI 识别结果。</summary>
 public sealed record AiFileClassification(
@@ -32,11 +41,17 @@ public sealed record AiFileClassification(
 public sealed record AiProgress(int Done, int Total, string CurrentName);
 
 /// <summary>AI 识别选项。</summary>
+/// <param name="MinScore">标签的最低置信度（0..1），低于该值丢弃。</param>
+/// <param name="MaxLabels">每个文件保留的候选标签数。</param>
+/// <param name="UseAiLabelAsDescription">true=新名描述取 AI 标签；false=沿用原文件名描述。</param>
+/// <param name="CreatorId">UCS 四段式的 CreatorID（署名，默认 WEN）。</param>
 public sealed record AiClassifyOptions(
     float MinScore = 0.25f,
     int MaxLabels = 3,
     /// <summary>UCS 新名的描述来源：true=AI 标签（统一命名格式）；false=沿用原文件名描述。</summary>
-    bool UseAiLabelAsDescription = true)
+    bool UseAiLabelAsDescription = true,
+    /// <summary>UCS 四段式的 CreatorID：录音师/声音设计师/厂牌缩写。</summary>
+    string CreatorId = "WEN")
 {
     public static AiClassifyOptions Default { get; } = new();
 }

@@ -36,6 +36,15 @@ public sealed class AiNamingRow : ObservableObject
 
     public string CategoryLabel => Row.CategoryLabel;
 
+    /// <summary>一级分类：环境声 / 音效 / 人声 / 动物 / 音乐 / 机械与交通。</summary>
+    public string FamilyLabel => Row.AiFamilyLabel;
+
+    /// <summary>二级分类：UCS 大类 · 子类（例如 水 · 水流）。</summary>
+    public string PathLabel => Row.AiPathLabelText;
+
+    /// <summary>UCS CatID（官方表可用时形如 WATRFlow）。</summary>
+    public string CatIdLabel => string.IsNullOrWhiteSpace(Row.AiCatId) ? "—" : Row.AiCatId!;
+
     public string OldName => Row.OldName;
 
     public string NewName => Row.NewFileName;
@@ -57,6 +66,7 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
 {
     private readonly AppHost _host;
     private readonly string? _initialLibraryId;
+    private readonly IReadOnlyList<string> _initialSelectionIds;
     private OrganizeLibraryOption? _selectedLibrary;
     private LibraryAnalysis? _analysis;
     private bool _isBusy;
@@ -65,23 +75,42 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
     private bool _changePhysicalFile;
     private bool _applyTags = true;
     private string _minScoreText = "0.25";
+    private string _creatorIdText = "WEN";
     private bool _useAiLabelAsDescription = true;
     private string _summaryText = "选择音效库后点击“AI 识别”。";
     private string _statusText = string.Empty;
     private string _conflictText = string.Empty;
 
-    public AiClassifyDialogViewModel(AppHost host, string? initialLibraryId)
+    public AiClassifyDialogViewModel(AppHost host, string? initialLibraryId, IReadOnlyList<string>? initialSelectionIds = null)
     {
         _host = host;
         _initialLibraryId = initialLibraryId;
-        ClassifyCommand = new RelayCommand(ClassifyAsync, () => SelectedLibrary is not null && !IsBusy);
+        _initialSelectionIds = initialSelectionIds ?? [];
+        ClassifyCommand = new RelayCommand(() => ClassifyAsync(null), () => SelectedLibrary is not null && !IsBusy);
+        ClassifySelectedCommand = new RelayCommand(
+            () => ClassifyAsync(SelectedFileIds()),
+            () => SelectedLibrary is not null && !IsBusy && HasInitialSelection);
         ApplyCommand = new RelayCommand(ApplyAsync, () => _analysis is not null && !IsBusy);
         SelectAllCommand = new RelayCommand(() => SetAllSelected(true), () => Rows.Count > 0 && !IsBusy);
         SelectNoneCommand = new RelayCommand(() => SetAllSelected(false), () => Rows.Count > 0 && !IsBusy);
         EngineText = _host.AiOrganizer.Classifier.IsAvailable
-            ? "引擎就绪：YAMNet ONNX（AudioSet 521 类，离线 CPU 推理）"
+            ? $"引擎就绪：YAMNet ONNX（AudioSet 521 类）+ UCS {UcsOfficialCatalog.Version} 官方分类表（{UcsOfficialCatalog.Count} 个子类），全部离线 CPU 推理"
             : $"引擎不可用：{_host.AiOrganizer.Classifier.UnavailableReason}";
+        if (!UcsOfficialCatalog.IsAvailable)
+        {
+            EngineText += $"；UCS 官方分类表未加载（{UcsOfficialCatalog.LoadError}），已降级为内置分类。";
+        }
     }
+
+    /// <summary>打开对话框时主列表里已选中的文件（用于“识别所选”）。</summary>
+    public bool HasInitialSelection => _initialSelectionIds.Count > 0;
+
+    public string ClassifySelectedText => HasInitialSelection
+        ? $"AI 识别所选（{_initialSelectionIds.Count}）"
+        : "AI 识别所选";
+
+    private IReadOnlySet<string>? SelectedFileIds()
+        => _initialSelectionIds.Count == 0 ? null : _initialSelectionIds.ToHashSet(StringComparer.Ordinal);
 
     public ObservableCollectionX<OrganizeLibraryOption> Libraries { get; } = new();
     public ObservableCollectionX<AiNamingRow> Rows { get; } = new();
@@ -96,9 +125,11 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
             if (SetProperty(ref _selectedLibrary, value))
             {
                 ClassifyCommand.RaiseCanExecuteChanged();
+                ClassifySelectedCommand.RaiseCanExecuteChanged();
                 if (value is not null)
                 {
-                    _ = ClassifyAsync();
+                    // 打开对话框时主列表已选中文件 → 只识别所选；否则识别整库（沿用 V4 行为）。
+                    _ = ClassifyAsync(SelectedFileIds());
                 }
             }
         }
@@ -112,6 +143,7 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
             if (SetProperty(ref _isBusy, value))
             {
                 ClassifyCommand.RaiseCanExecuteChanged();
+                ClassifySelectedCommand.RaiseCanExecuteChanged();
                 ApplyCommand.RaiseCanExecuteChanged();
                 SelectAllCommand.RaiseCanExecuteChanged();
                 SelectNoneCommand.RaiseCanExecuteChanged();
@@ -124,6 +156,13 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
     {
         get => _minScoreText;
         set => SetProperty(ref _minScoreText, value);
+    }
+
+    /// <summary>UCS 四段式的 CreatorID（署名段）。</summary>
+    public string CreatorIdText
+    {
+        get => _creatorIdText;
+        set => SetProperty(ref _creatorIdText, value);
     }
 
     /// <summary>true=新文件名描述用 AI 标签（统一格式）；false=沿用原文件名描述。</summary>
@@ -182,6 +221,7 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
     }
 
     public RelayCommand ClassifyCommand { get; }
+    public RelayCommand ClassifySelectedCommand { get; }
     public RelayCommand ApplyCommand { get; }
     public RelayCommand SelectAllCommand { get; }
     public RelayCommand SelectNoneCommand { get; }
@@ -219,10 +259,11 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
             minScore = Math.Clamp(parsed, 0.01f, 0.99f);
         }
 
-        return new AiClassifyOptions(minScore, 3, UseAiLabelAsDescription);
+        var creatorId = string.IsNullOrWhiteSpace(CreatorIdText) ? UcsNaming.DefaultCreatorId : CreatorIdText.Trim();
+        return new AiClassifyOptions(minScore, 3, UseAiLabelAsDescription, creatorId);
     }
 
-    private async Task ClassifyAsync()
+    private async Task ClassifyAsync(IReadOnlySet<string>? audioFileIds)
     {
         if (SelectedLibrary is null || IsBusy)
         {
@@ -238,7 +279,7 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
                 StatusText = $"AI 识别中 {p.Done}/{p.Total}：{p.CurrentName}";
             });
             _analysis = await _host.AiOrganizer.AnalyzeAsync(
-                SelectedLibrary.Id, BuildOptions(), progress, CancellationToken.None);
+                SelectedLibrary.Id, BuildOptions(), progress, CancellationToken.None, audioFileIds);
 
             Rows.Clear();
             foreach (var row in _analysis.Files)

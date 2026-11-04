@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:conv="clr-namespace:WENSoundLibrary.App.Converters"
-        Title="AI 识别与一键分类（UCS 命名）" Height="760" Width="1120"
+        Title="AI 识别与一键分类（UCS 8.2.1）" Height="800" Width="1280"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
     <Window.Resources>
@@ -19,8 +19,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock Text="AI 识别：声音类型初筛 + UCS 一键分类/重命名" FontWeight="SemiBold" FontSize="15" />
-            <TextBlock Text="用内置 YAMNet 模型（AudioSet 521 类，Apache 2.0）离线识别每个文件的声音类型（风声/草声/水声/脚步/whoosh/鼓……），映射到 UCS 分类并生成统一命名预览。预览零副作用。"
+            <TextBlock Text="AI 识别：两级分类（环境声/音效 → UCS 子类）+ 一键 UCS 命名" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="内置 YAMNet（AudioSet 521 类，Apache 2.0）+ UCS 8.2.1 官方分类表，全部离线 CPU 推理：先判「这是环境声还是音效」，再落到官方 CatID（如 水·水流 → WATRFlow），最后按 CatID_FXName_CreatorID_SourceID 生成文件名。预览零副作用。"
                        Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,0" />
             <TextBlock Text="{Binding EngineText}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,2,0,0" />
         </StackPanel>
@@ -32,7 +32,12 @@
                       SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}"
                       DisplayMemberPath="Name"
                       IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
-            <Button Content="AI 识别" Command="{Binding ClassifyCommand}" Padding="14,3" Margin="10,0,0,0" />
+            <Button Content="{Binding ClassifySelectedText}" Command="{Binding ClassifySelectedCommand}" Padding="14,3" Margin="10,0,0,0"
+                    ToolTip="只识别主界面当前选中的音频文件" />
+            <Button Content="AI 识别整库" Command="{Binding ClassifyCommand}" Padding="14,3" Margin="8,0,0,0" />
+            <TextBlock Text="署名" Style="{StaticResource DimText}" VerticalAlignment="Center" Margin="12,0,0,0" />
+            <TextBox Width="72" Margin="6,0,0,0" Text="{Binding CreatorIdText, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="UCS 文件名第三段 CreatorID（录音师/声音设计师/厂牌缩写）" />
             <TextBlock Text="置信度阈值" Style="{StaticResource DimText}" VerticalAlignment="Center" Margin="14,0,0,0" />
             <TextBox Width="52" Margin="6,0,0,0" Text="{Binding MinScoreText, UpdateSourceTrigger=PropertyChanged}" />
         </StackPanel>
@@ -86,12 +91,14 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="AI 识别结果" Binding="{Binding AiLabel}" Width="220" IsReadOnly="True" />
-                <DataGridTextColumn Header="置信度" Binding="{Binding ScoreText}" Width="64" IsReadOnly="True" />
-                <DataGridTextColumn Header="UCS 分类" Binding="{Binding CategoryLabel}" Width="150" IsReadOnly="True" />
+                <DataGridTextColumn Header="一级（环境声/音效）" Binding="{Binding FamilyLabel}" Width="118" IsReadOnly="True" />
+                <DataGridTextColumn Header="二级（UCS 大类 · 子类）" Binding="{Binding PathLabel}" Width="150" IsReadOnly="True" />
+                <DataGridTextColumn Header="CatID" Binding="{Binding CatIdLabel}" Width="96" IsReadOnly="True" />
+                <DataGridTextColumn Header="AI 标签" Binding="{Binding AiLabel}" Width="170" IsReadOnly="True" />
+                <DataGridTextColumn Header="置信度" Binding="{Binding ScoreText}" Width="58" IsReadOnly="True" />
                 <DataGridTextColumn Header="原文件名" Binding="{Binding OldName}" Width="*" IsReadOnly="True" />
-                <DataGridTextColumn Header="新文件名" Binding="{Binding NewName}" Width="*" IsReadOnly="True" />
-                <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="110" IsReadOnly="True" />
+                <DataGridTextColumn Header="新文件名（UCS）" Binding="{Binding NewName}" Width="*" IsReadOnly="True" />
+                <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="100" IsReadOnly="True" />
             </DataGrid.Columns>
         </DataGrid>
 

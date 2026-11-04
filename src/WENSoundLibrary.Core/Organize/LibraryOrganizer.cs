@@ -49,13 +49,38 @@ public sealed record NamingFileRow(
     // AI 识别扩展字段（V4）：普通整理流程为 null。
     string? AiLabelEn = null,
     string? AiLabelZh = null,
-    float AiScore = 0)
+    float AiScore = 0,
+    // AI 两级分类扩展字段（V5）：一级声音家族 / 二级 UCS 大类、子类 / 官方 CatID。
+    string? AiFamilyZh = null,
+    string? AiCategoryZh = null,
+    string? AiSubZh = null,
+    string? AiCatId = null)
 {
     public string OldName => string.IsNullOrWhiteSpace(DisplayName) ? FileName : DisplayName;
     public string CategoryLabel => Category.Label;
     public string FolderLabel => string.IsNullOrWhiteSpace(FolderName) ? FolderPath : FolderName;
     public bool CanSelect => NeedsChange && string.IsNullOrEmpty(ConflictReason);
     public bool HasAi => !string.IsNullOrWhiteSpace(AiLabelEn);
+
+    /// <summary>一级分类展示（环境声/音效/人声/动物/音乐/机械与交通）；无 AI 结果时为 “—”。</summary>
+    public string AiFamilyLabel => string.IsNullOrWhiteSpace(AiFamilyZh) ? "—" : AiFamilyZh!;
+
+    /// <summary>二级分类展示（水 · 水流）；无 AI 结果时为 “—”。</summary>
+    public string AiPathLabelText
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(AiSubZh))
+            {
+                return "—";
+            }
+
+            return string.IsNullOrWhiteSpace(AiCategoryZh) ||
+                   string.Equals(AiCategoryZh, AiSubZh, StringComparison.Ordinal)
+                ? AiSubZh!
+                : $"{AiCategoryZh} · {AiSubZh}";
+        }
+    }
 }
 
 /// <summary>一次库整理分析结果（零副作用）。</summary>
