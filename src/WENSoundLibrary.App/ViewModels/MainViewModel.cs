@@ -3,6 +3,7 @@ using System.Windows;
 using Microsoft.Win32;
 using WENSoundLibrary.App.Infrastructure;
 using WENSoundLibrary.App.ViewModels.Dialogs;
+using WENSoundLibrary.Core.Audio;
 using WENSoundLibrary.Core.Import;
 using WENSoundLibrary.Core.Models;
 using WENSoundLibrary.Core.Platform;
@@ -47,6 +48,7 @@ public sealed class MainViewModel : ObservableObject
         List.StopPlaybackRequested += (_, _) => Player.StopCommand.Execute(null);
         List.RenameRequested += (_, _) => OpenRenameDialog();
         List.BatchEditRequested += (_, _) => OpenBatchEditDialog();
+        List.ComputeInfoRequested += (_, _) => ComputeInfoAsync();
         Player.StatusMessage += (_, message) => Status.Show(message);
         host.PlatformStateChanged += OnPlatformStateChanged;
         host.PlatformNotice += OnPlatformNotice;
@@ -60,6 +62,7 @@ public sealed class MainViewModel : ObservableObject
         RenameCommand = new RelayCommand(OpenRenameDialog);
         OrganizeCommand = new RelayCommand(OpenOrganizeDialog);
         AiClassifyCommand = new RelayCommand(OpenAiClassifyDialog);
+        ComputeInfoCommand = new RelayCommand(ComputeInfoAsync);
         TaskCenterCommand = new RelayCommand(OpenTaskCenterDialog);
         SettingsCommand = new RelayCommand(OpenSettingsDialog);
         AboutCommand = new RelayCommand(OpenAboutDialog);
@@ -87,6 +90,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand RenameCommand { get; }
     public RelayCommand OrganizeCommand { get; }
     public RelayCommand AiClassifyCommand { get; }
+    public RelayCommand ComputeInfoCommand { get; }
     public RelayCommand TaskCenterCommand { get; }
     public RelayCommand SettingsCommand { get; }
     public RelayCommand AboutCommand { get; }
@@ -674,6 +678,84 @@ public sealed class MainViewModel : ObservableObject
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 「⨍ 计算信息」（V7）：重新探测技术元数据（时长/采样率/声道/位深/码率/编码）并写回数据库。
+    /// 作用范围：有勾选/选中 → 只算选中项；未选中且左侧选中了某个音效库 → 补算该库缺失项
+    /// （上次探测失败或字段为空的记录，自愈语义）；两者都没有 → 提示先选择。
+    /// 只读文件头，绝不修改音频文件本身；进度与取消复用扫描那条状态栏通道。
+    /// </summary>
+    private async void ComputeInfoAsync()
+    {
+        if (Status.Scanning)
+        {
+            Status.Show("已有扫描 / 计算任务在进行。");
+            return;
+        }
+
+        var selection = CurrentSelection();
+        var libraryId = Nav.SelectedNode?.LibraryId;
+        var scopeLabel = string.Empty;
+
+        _scanCts = new CancellationTokenSource();
+        CancelScanCommand.RaiseCanExecuteChanged();
+
+        var progress = new Progress<ProbeComputeProgress>(Status.UpdateCompute);
+        ProbeComputeReport report;
+        try
+        {
+            if (selection.Count > 0)
+            {
+                var ids = selection.Select(r => r.Id).ToList();
+                scopeLabel = $"已选 {ids.Count:N0} 个文件";
+                Status.StartCompute(ids.Count, scopeLabel);
+                report = await Task.Run(
+                    () => _host.ProbeCompute.ComputeByIdsAsync(ids, progress, _scanCts.Token),
+                    _scanCts.Token);
+            }
+            else if (!string.IsNullOrWhiteSpace(libraryId))
+            {
+                var libraries = await _host.LibraryService.ListLibrariesAsync();
+                scopeLabel = libraries.FirstOrDefault(l => l.Id == libraryId)?.Name ?? libraryId;
+                Status.StartCompute(0, $"「{scopeLabel}」缺失项");
+                report = await Task.Run(
+                    () => _host.ProbeCompute.ComputeByLibraryAsync(libraryId, onlyMissing: true, progress, _scanCts.Token),
+                    _scanCts.Token);
+            }
+            else
+            {
+                CancelScanCommand.RaiseCanExecuteChanged();
+                Status.Show("请先勾选 / 选择文件，或在左侧选择一个音效库。");
+                return;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Status.CancelCompute();
+            return;
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "技术信息计算失败");
+            Status.CancelCompute();
+            return;
+        }
+        finally
+        {
+            CancelScanCommand.RaiseCanExecuteChanged();
+        }
+
+        Status.EndCompute(report);
+
+        // 就地刷新已加载行（保留勾选与滚动位置）；只有“算选中项”才可能整表重载。
+        List.ApplyProbeResults(report.Results);
+
+        var summary = report.Failed == 0
+            ? $"技术信息计算完成：{scopeLabel}，成功 {report.Computed:N0} 个。"
+            : $"技术信息计算完成：{scopeLabel}，成功 {report.Computed:N0}，失败 {report.Failed:N0}" +
+              (report.Errors.Count > 0 ? $"（首个原因：{report.Errors[0].Error}）" : string.Empty);
+        Status.Show(summary);
     }
 
     private void OpenTaskCenterDialog()

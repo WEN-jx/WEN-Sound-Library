@@ -85,6 +85,9 @@ public sealed class AppHost : IDisposable
 
     /// <summary>AI 识别 + 一键 UCS 分类/重命名（V4；模型缺失时自动降级为文件名推断）。</summary>
     public AiOrganizeService AiOrganizer { get; private set; } = null!;
+
+    /// <summary>技术信息重算（V7：按勾选/按库补探，只读文件头写回六项元数据）。</summary>
+    public ProbeComputeService ProbeCompute { get; private set; } = null!;
     public IBackupService Backup { get; private set; } = null!;
     public IPlaybackEngine Player { get; private set; } = null!;
     public IWaveformBuilder Waveforms { get; } = new WaveformBuilder();
@@ -129,6 +132,7 @@ public sealed class AppHost : IDisposable
         Rename = new RenameEngine(Database, Clock, _log);
         Organizer = new LibraryOrganizer(Database, Metadata, LibraryService, Rename);
         AiOrganizer = new AiOrganizeService(Database, new YamnetClassifier(), Organizer);
+        ProbeCompute = new ProbeComputeService(AudioFileRepo, Clock);
         Backup = new BackupService(Database, Clock);
         Player = new NAudioPlaybackEngine();
 
@@ -161,6 +165,7 @@ public sealed class AppHost : IDisposable
         Services.RegisterInstance(Rename);
         Services.RegisterInstance(Organizer);
         Services.RegisterInstance(AiOrganizer);
+        Services.RegisterInstance(ProbeCompute);
         Services.RegisterInstance(Backup);
         Services.RegisterInstance(Player);
         Services.RegisterInstance(Waveforms);

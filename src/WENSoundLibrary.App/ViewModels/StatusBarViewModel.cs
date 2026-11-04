@@ -108,6 +108,38 @@ public sealed class StatusBarViewModel : ObservableObject
         ScanText = "扫描已取消";
     }
 
+    // ---- 技术信息重算（V7：与扫描共用同一条进度展示，取消也复用 CancelScanCommand）----
+
+    public void StartCompute(int total, string scopeLabel)
+    {
+        Scanning = true;
+        ScanFraction = 0;
+        ScanText = total > 0
+            ? $"正在计算技术信息（{scopeLabel}，共 {total:N0} 个文件，界面可继续操作）…"
+            : $"正在计算技术信息（{scopeLabel}）…";
+    }
+
+    public void UpdateCompute(WENSoundLibrary.Core.Audio.ProbeComputeProgress progress)
+    {
+        ScanFraction = progress.Total <= 0 ? 0 : Math.Clamp((double)progress.Done / progress.Total, 0, 1);
+        ScanText = progress.Total <= 0
+            ? $"计算中：{progress.Done:N0} 个文件"
+            : $"计算中：{progress.Done:N0}/{progress.Total:N0}";
+    }
+
+    public void EndCompute(WENSoundLibrary.Core.Audio.ProbeComputeReport report)
+    {
+        Scanning = false;
+        ScanFraction = 1;
+        ScanText = $"计算完成：成功 {report.Computed:N0}，失败 {report.Failed:N0}";
+    }
+
+    public void CancelCompute()
+    {
+        Scanning = false;
+        ScanText = "计算已取消";
+    }
+
     public void StartImport(int libraryCount)
     {
         Scanning = true;

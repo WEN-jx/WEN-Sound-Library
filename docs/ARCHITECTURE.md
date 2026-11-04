@@ -51,7 +51,7 @@ scanning logic — it calls Core services through interfaces.
 | Data | `.Data` | `SqliteDatabase`, `MigrationRunner`, transactions, repositories |
 | Models | `.Models` | Immutable records: `SoundLibrary`, `AudioFile`, `TagRecord`, `CategoryRecord`, `RenameHistoryEntry`, `TaskProjection`, `OutboxMessage`, ... |
 | Scan | `.Scan` | `LibraryScanner`, `ScanOptions`, `ScanProgress`, `ScanReport`, incremental signatures, sessions |
-| Audio | `.Audio` | `IAudioProbe` + 五类容器探测器（WAV/MP3/**AIFF/FLAC/OGG/MP4-M4A**，`ProbeDispatcher` 按扩展名分派）, `ContentHasher`, `WaveformBuilder` |
+| Audio | `.Audio` | `IAudioProbe` + 五类容器探测器（WAV/MP3/**AIFF/FLAC/OGG/MP4-M4A**，`ProbeDispatcher` 按扩展名分派）, `ContentHasher`, `WaveformBuilder`, **V7** `ProbeComputeService`（按 id / 按库补探，重算六项技术元数据写回，只读文件头） |
 | Playback | `.Playback` | `IPlaybackEngine` (NAudio), decoupled from UI by events |
 | Search | `.Search` | `AudioSearchQuery`, `AudioSearchService` (FTS5 + filters + keyset paging) |
 | Tags | `.Tags` | `MetadataService` (tags/category/description/notes/favorite/display name, batch txn, source attribution) |
@@ -207,6 +207,10 @@ MainWindow = [ Left: library/folder nav + favorites ]
 Keyboard: Space = play/pause, ↑/↓ = move, Enter = audition, `/` = focus search,
 `F` = favorite, `Ctrl+F` = search, `Delete` = remove from view (never deletes files).
 All bulk operations must show a preview + explicit confirmation.
+
+V7 additions：素材列表行首勾选框（与 ListView 选择双向同步，表头复选框 = 全选/全不选当前已加载行），
+工具栏「⨍ 计算信息」（重算勾选/选中项的技术信息；未选中时补算当前音效库缺失项）与右键
+「计算技术信息」共用 `MainViewModel.ComputeInfoAsync` → `ProbeComputeService`，进度与取消复用扫描状态栏通道。
 
 ## 9. Performance envelope (must hold; verified in Stage 7 with SYNTHETIC data)
 

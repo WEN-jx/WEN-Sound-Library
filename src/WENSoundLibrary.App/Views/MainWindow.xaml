@@ -62,6 +62,9 @@
                 <Button Content="✦ AI 识别" Style="{StaticResource ToolButton}"
                         Command="{Binding AiClassifyCommand}"
                         ToolTip="AI 识别与一键分类：先判环境声/音效，再落到 UCS 子类并按四段式命名（只跑选中项；未选中则整库）" />
+                <Button Content="⨍ 计算信息" Style="{StaticResource ToolButton}"
+                        Command="{Binding ComputeInfoCommand}"
+                        ToolTip="计算技术信息（时长/采样率/声道/位深/码率/编码）：只算勾选/选中项；未选中时补算当前音效库的缺失项。只读文件头，不修改文件本身" />
                 <Button Content="⧉ 任务中心" Style="{StaticResource ToolButton}" Command="{Binding TaskCenterCommand}" ToolTip="任务中心（Ctrl+T）" />
 
                 <Border Width="1" Background="{StaticResource Border}" Margin="4,8" />
@@ -80,11 +83,13 @@
                         <MenuItem Header="批量重命名…" Command="{Binding RenameCommand}" InputGestureText="Ctrl+R" />
                         <MenuItem Header="库整理与 UCS 命名…" Command="{Binding OrganizeCommand}" InputGestureText="Ctrl+Shift+R" />
                         <MenuItem Header="AI 识别与一键分类…" Command="{Binding AiClassifyCommand}" />
+                        <MenuItem Header="计算技术信息…" Command="{Binding ComputeInfoCommand}"
+                                  ToolTip="重新探测选中文件（未选中时补算当前音效库缺失项）的时长/采样率/声道/位深/码率/编码" />
                         <Separator />
                         <MenuItem Header="重新扫描当前音效库" Command="{Binding Nav.RescanCommand}" />
                         <MenuItem Header="在资源管理器中打开当前目录" Command="{Binding OpenCurrentFolderCommand}" />
                         <MenuItem Header="显示 / 隐藏详情面板" Command="{Binding ToggleDetailCollapseCommand}" InputGestureText="Ctrl+D" />
-                        <MenuItem Header="取消当前扫描 / 导入" Command="{Binding CancelScanCommand}" />
+                        <MenuItem Header="取消当前扫描 / 计算 / 导入" Command="{Binding CancelScanCommand}" />
                         <Separator />
                         <MenuItem Header="设置…" Command="{Binding SettingsCommand}" />
                         <MenuItem Header="关于本软件…" Command="{Binding AboutCommand}" />

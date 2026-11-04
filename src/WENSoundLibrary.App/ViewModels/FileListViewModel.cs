@@ -34,16 +34,53 @@ public sealed class AudioRowItem : ObservableObject
     public string DisplayName { get; }
     public string FileName { get; }
     public string Path { get; }
-    public string DurationText { get; }
+    public string DurationText
+    {
+        get => _durationText;
+        private set => SetProperty(ref _durationText, value);
+    }
+
     public string SizeText { get; }
     public string Format { get; }
-    public string SampleRateText { get; }
-    public string ChannelsText { get; }
-    public string BitDepthText { get; }
-    public string BitrateText { get; }
-    public string CodecText { get; }
+    public string SampleRateText
+    {
+        get => _sampleRateText;
+        private set => SetProperty(ref _sampleRateText, value);
+    }
+
+    public string ChannelsText
+    {
+        get => _channelsText;
+        private set => SetProperty(ref _channelsText, value);
+    }
+
+    public string BitDepthText
+    {
+        get => _bitDepthText;
+        private set => SetProperty(ref _bitDepthText, value);
+    }
+
+    public string BitrateText
+    {
+        get => _bitrateText;
+        private set => SetProperty(ref _bitrateText, value);
+    }
+
+    public string CodecText
+    {
+        get => _codecText;
+        private set => SetProperty(ref _codecText, value);
+    }
+
     public string TagsText { get; }
     public string StateBadge { get; }
+
+    private string _durationText = "--";
+    private string _sampleRateText = "--";
+    private string _channelsText = "--";
+    private string _bitDepthText = "--";
+    private string _bitrateText = "--";
+    private string _codecText = "--";
 
     private string _categoryText = "未分类";
 
@@ -65,12 +102,31 @@ public sealed class AudioRowItem : ObservableObject
         set => SetProperty(ref _favorite, value);
     }
 
-    private bool _selected;
+    private bool _checked;
 
-    public bool IsRowSelected
+    /// <summary>行首勾选框状态（V7：与 ListView 选择双向同步，勾选即选中，供批量操作使用）。</summary>
+    public bool IsChecked
     {
-        get => _selected;
-        set => SetProperty(ref _selected, value);
+        get => _checked;
+        set => SetProperty(ref _checked, value);
+    }
+
+    /// <summary>
+    /// 用重新探测回写的技术信息就地刷新本行（V7「计算信息」）：保留勾选与滚动位置，不整表重查。
+    /// </summary>
+    public void RefreshTechnicalInfo(
+        double? durationMs, int? sampleRate, int? channels, int? bitDepth, int? bitrate, string? codec)
+    {
+        DurationText = durationMs is > 0
+            ? Converters.MsToTimeTextConverter.Format((long)Math.Round(durationMs.Value))
+            : "--";
+        SampleRateText = sampleRate is > 0 ? $"{sampleRate} Hz" : "--";
+        ChannelsText = channels is > 0 ? channels.Value.ToString() : "--";
+        BitDepthText = bitDepth is > 0 ? $"{bitDepth} bit" : "--";
+        BitrateText = bitrate is > 0
+            ? $"{(bitrate.Value / 1000.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} kbps"
+            : "--";
+        CodecText = string.IsNullOrWhiteSpace(codec) ? "--" : codec!.ToUpperInvariant();
     }
 
     public static string StateBadgeOf(AudioFileState state) => state switch
@@ -119,6 +175,7 @@ public sealed class FileListViewModel : ObservableObject
         ShowDetailCommand = new RelayCommand<AudioRowItem>(ShowDetail);
         RequestRenameCommand = new RelayCommand<AudioRowItem>(_ => RenameRequested?.Invoke(this, EventArgs.Empty));
         RequestBatchEditCommand = new RelayCommand<AudioRowItem>(_ => BatchEditRequested?.Invoke(this, EventArgs.Empty));
+        RequestComputeInfoCommand = new RelayCommand<AudioRowItem>(_ => ComputeInfoRequested?.Invoke(this, EventArgs.Empty));
         LoadMoreCommand = new RelayCommand(LoadMoreAsync, () => _nextCursor is not null && !_loading);
     }
 
@@ -176,6 +233,9 @@ public sealed class FileListViewModel : ObservableObject
 
     /// <summary>右键“编辑标签 / 分类…”：由 MainViewModel 打开批量编辑对话框。</summary>
     public RelayCommand<AudioRowItem> RequestBatchEditCommand { get; }
+
+    /// <summary>右键“计算技术信息”：由 MainViewModel 对当前勾选/选中项重算六项元数据。</summary>
+    public RelayCommand<AudioRowItem> RequestComputeInfoCommand { get; }
     public RelayCommand LoadMoreCommand { get; }
 
     /// <summary>请求停止试听。</summary>
@@ -186,6 +246,53 @@ public sealed class FileListViewModel : ObservableObject
 
     /// <summary>请求打开批量编辑对话框。</summary>
     public event EventHandler? BatchEditRequested;
+
+    /// <summary>请求对当前勾选/选中项计算技术信息（右键菜单）。</summary>
+    public event EventHandler? ComputeInfoRequested;
+
+    /// <summary>表头全选框点击请求（true=全选当前已加载行 / false=全不选）；由视图执行 ListView 选择。</summary>
+    public event EventHandler<bool>? SelectAllRequested;
+
+    private bool? _allChecked;
+
+    /// <summary>表头全选框三态：true=已加载行全选 / false=全不选 / null=部分选中（显示 indeterminate）。</summary>
+    public bool? AllChecked
+    {
+        get => _allChecked;
+        private set => SetProperty(ref _allChecked, value);
+    }
+
+    /// <summary>表头全选框点击：未全选 → 全选；已全选 → 全不选。</summary>
+    public void ToggleSelectAll()
+    {
+        if (Items.Count == 0)
+        {
+            return;
+        }
+
+        SelectAllRequested?.Invoke(this, AllChecked != true);
+    }
+
+    /// <summary>按 Items 中各行勾选状态重算表头三态。</summary>
+    private void UpdateAllChecked()
+    {
+        if (Items.Count == 0)
+        {
+            AllChecked = false;
+            return;
+        }
+
+        var checkedCount = 0;
+        foreach (var row in Items)
+        {
+            if (row.IsChecked)
+            {
+                checkedCount++;
+            }
+        }
+
+        AllChecked = checkedCount == 0 ? false : checkedCount == Items.Count ? true : null;
+    }
 
     // ---- 空状态（§11：无库 / 无结果 / 加载中必须有明确引导，不留空白列表）----
     private bool _emptyNoLibrary;
@@ -254,6 +361,7 @@ public sealed class FileListViewModel : ObservableObject
         SelectedItems.Clear();
         SelectedItem = null;
         SelectionSummary = string.Empty;
+        AllChecked = false;
         _nextCursor = null;
         _criteria = query;
         EmptyLoading = true;
@@ -310,6 +418,12 @@ public sealed class FileListViewModel : ObservableObject
             }
 
             _nextCursor = page.NextCursor;
+
+            // 续页新行默认未勾选：原为“全选”时降级为部分选中，表头三态保持准确。
+            if (AllChecked == true)
+            {
+                UpdateAllChecked();
+            }
         }
         catch (OperationCanceledException)
         {
@@ -325,27 +439,71 @@ public sealed class FileListViewModel : ObservableObject
         }
     }
 
-    /// <summary>UI 选择同步（ListView.SelectionChanged 调代码后端）。</summary>
+    /// <summary>UI 选择同步（ListView.SelectionChanged 调代码后端）：同步行首勾选框与表头全选三态。</summary>
     public void SyncSelection(IEnumerable<AudioRowItem> current)
     {
+        var selected = current.ToList();
+        var selectedIds = selected.Count > 0
+            ? selected.Select(r => r.Id).ToHashSet(StringComparer.Ordinal)
+            : [];
+
+        foreach (var row in Items)
+        {
+            var next = selectedIds.Contains(row.Id);
+            if (row.IsChecked != next)
+            {
+                row.IsChecked = next;
+            }
+        }
+
         SelectedItems.Clear();
-        foreach (var row in current)
+        foreach (var row in selected)
         {
             SelectedItems.Add(row);
         }
 
-        var selected = SelectedItems.LastOrDefault();
-        SelectedItem = selected;
+        var last = selected.LastOrDefault();
+        SelectedItem = last;
         SelectionSummary = SelectedItems.Count switch
         {
             0 => string.Empty,
-            1 => $"已选：{selected!.DisplayName}",
+            1 => $"已选：{last!.DisplayName}",
             _ => $"已选 {SelectedItems.Count} 项",
         };
 
-        if (selected is not null)
+        UpdateAllChecked();
+
+        if (last is not null)
         {
-            SelectionChanged?.Invoke(this, selected);
+            SelectionChanged?.Invoke(this, last);
+        }
+    }
+
+    /// <summary>
+    /// 「计算信息」回写后就地刷新已加载行（V7）：只更新技术信息六列的文本，
+    /// 不动勾选/选中/滚动位置；未加载的行下次查询时自然带新值。
+    /// </summary>
+    public void ApplyProbeResults(IReadOnlyList<WENSoundLibrary.Core.Audio.ProbeComputeFileResult> results)
+    {
+        if (results.Count == 0)
+        {
+            return;
+        }
+
+        var byId = new Dictionary<string, WENSoundLibrary.Core.Audio.ProbeComputeFileResult>(StringComparer.Ordinal);
+        foreach (var result in results)
+        {
+            byId[result.Id] = result;
+        }
+
+        foreach (var row in Items)
+        {
+            if (byId.TryGetValue(row.Id, out var result))
+            {
+                row.RefreshTechnicalInfo(
+                    result.DurationMs, result.SampleRate, result.Channels,
+                    result.BitDepth, result.Bitrate, result.Codec);
+            }
         }
     }
 

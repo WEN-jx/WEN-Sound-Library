@@ -20,7 +20,7 @@
                         ToolTip="选择要显示的列（本窗口内可随时切换）"
                         Click="OnColumnButtonClick" />
                 <TextBlock Style="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                           Text="双击试听 · Ctrl/Shift 多选 · 空格 播放/暂停 · Enter 试听 · ↑↓ 上/下一首 · F 收藏 · / 或 Ctrl+F 搜索"
+                           Text="行首方框勾选（可多选）· 双击试听 · Ctrl/Shift 多选 · 空格 播放/暂停 · Enter 试听 · ↑↓ 上/下一首 · F 收藏 · / 或 Ctrl+F 搜索"
                            Visibility="{Binding Ui.ShowHintBar, Converter={StaticResource BoolVisible}}" />
             </DockPanel>
         </Border>
@@ -107,6 +107,10 @@
                         <MenuItem Header="编辑标签 / 分类…" InputGestureText="Ctrl+E"
                                   Command="{Binding PlacementTarget.DataContext.RequestBatchEditCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="计算技术信息（时长 / 位深 / 码率 / 编码…）"
+                                  Command="{Binding PlacementTarget.DataContext.RequestComputeInfoCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="重新探测选中文件的技术信息并写回库（只读文件头，不修改文件本身）" />
                         <MenuItem Header="查看详细信息"
                                   Command="{Binding PlacementTarget.DataContext.ShowDetailCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
@@ -114,6 +118,25 @@
                 </ListView.ContextMenu>
                 <ListView.View>
                     <GridView>
+                        <!-- 行首勾选列（V7）：勾选与 ListView 选择双向同步；表头复选框 = 全选/全不选当前已加载行 -->
+                        <GridViewColumn x:Name="ColCheck" Width="36">
+                            <GridViewColumn.Header>
+                                <!-- 表头不继承 ListView 的 DataContext，需显式回溯到 ListView 取 VM -->
+                                <CheckBox DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                          Click="OnHeaderCheckClick"
+                                          IsChecked="{Binding AllChecked, Mode=OneWay}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          ToolTip="全选 / 全不选（当前已加载的行）" />
+                            </GridViewColumn.Header>
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              Click="OnRowCheckClick"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              ToolTip="勾选 / 取消勾选（可多选，用于批量操作）" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
                         <GridViewColumn x:Name="ColStar" Width="32" Header="★">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>

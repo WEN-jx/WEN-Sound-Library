@@ -6,6 +6,7 @@ using System.Windows.Media;
 using WENSoundLibrary.App.Infrastructure;
 using WENSoundLibrary.App.ViewModels;
 using Brush = System.Windows.Media.Brush;
+using CheckBox = System.Windows.Controls.CheckBox;
 using ContextMenu = System.Windows.Controls.ContextMenu;
 using Control = System.Windows.Controls.Control;
 using ListViewItem = System.Windows.Controls.ListViewItem;
@@ -23,6 +24,7 @@ public partial class FileListView
         InitializeComponent();
         FileList.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnScrollChanged));
         Loaded += OnLoaded;
+        DataContextChanged += (_, _) => AttachViewModel(Vm);
     }
 
     private FileListViewModel? Vm => DataContext as FileListViewModel;
@@ -43,6 +45,9 @@ public partial class FileListView
         ["format"] = ColFormat,
         ["samplerate"] = ColSampleRate,
         ["channels"] = ColChannels,
+        ["bitdepth"] = ColBitDepth,
+        ["bitrate"] = ColBitrate,
+        ["codec"] = ColCodec,
         ["size"] = ColSize,
         ["state"] = ColState,
         ["tags"] = ColTags,
@@ -55,6 +60,8 @@ public partial class FileListView
         ApplyColumnVisibility();
         StretchNameColumn();
         FileList.SizeChanged += (_, _) => StretchNameColumn();
+
+        AttachViewModel(Vm);
 
         if (Vm?.Ui is { } ui && !_columnsAppliedFromSettings)
         {
@@ -69,6 +76,58 @@ public partial class FileListView
             };
         }
     }
+
+    private FileListViewModel? _attachedVm;
+
+    /// <summary>订阅列表 VM 的“全选/全不选”请求（DataContext 变化时重挂）。</summary>
+    private void AttachViewModel(FileListViewModel? vm)
+    {
+        if (ReferenceEquals(_attachedVm, vm))
+        {
+            return;
+        }
+
+        if (_attachedVm is not null)
+        {
+            _attachedVm.SelectAllRequested -= OnSelectAllRequested;
+        }
+
+        _attachedVm = vm;
+        if (vm is not null)
+        {
+            vm.SelectAllRequested += OnSelectAllRequested;
+        }
+    }
+
+    /// <summary>VM 请求全选/全不选：执行真正的 ListView 选择，SelectionChanged 会回同步勾选框。</summary>
+    private void OnSelectAllRequested(object? sender, bool selectAll)
+    {
+        if (selectAll)
+        {
+            FileList.SelectAll();
+        }
+        else
+        {
+            FileList.UnselectAll();
+        }
+    }
+
+    /// <summary>行首勾选框点击：只改这一行的选中状态（加法语义，不动其他已选行）。</summary>
+    private void OnRowCheckClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox box || box.DataContext is not AudioRowItem row)
+        {
+            return;
+        }
+
+        if (FileList.ItemContainerGenerator.ContainerFromItem(row) is ListViewItem container)
+        {
+            container.IsSelected = box.IsChecked == true;
+        }
+    }
+
+    /// <summary>表头全选框点击：未全选 → 全选；已全选 → 全不选（决策在 VM，动作在本视图）。</summary>
+    private void OnHeaderCheckClick(object sender, RoutedEventArgs e) => Vm?.ToggleSelectAll();
 
     /// <summary>
     /// 让"显示名 / 文件名"列吸收多余宽度：窗口变宽时名称列变宽（不浪费空白），
@@ -113,7 +172,7 @@ public partial class FileListView
         }
 
         var map = ColumnMap;
-        var ordered = new List<GridViewColumn> { ColStar, ColName };
+        var ordered = new List<GridViewColumn> { ColCheck, ColStar, ColName };
         foreach (var (key, _) in UiSettings.Columns)
         {
             var visible = Vm?.Ui?.IsColumnVisible(key) ?? true;
