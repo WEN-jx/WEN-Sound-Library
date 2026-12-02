@@ -52,7 +52,11 @@ public sealed class SettingsDialogViewModel : ObservableObject
     private string _fileSummary = "读取中…";
     private string _categorySummary = "读取中…";
     private string _indexHealthSummary = "检查中…";
+    private string _dataRoot = string.Empty;
+    private string _dataUsageSummary = "统计中…";
+    private string _dataRootHint = string.Empty;
     private int _unsupportedCount;
+    private bool _isDataBusy;
 
     public SettingsDialogViewModel(AppHost host, UiSettings ui, int initialTabIndex = 0)
     {
@@ -62,9 +66,10 @@ public sealed class SettingsDialogViewModel : ObservableObject
 
         var asm = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
         VersionText = asm is null ? "未知版本" : $"{asm.Major}.{asm.Minor}.{asm.Build}";
-        DataRoot = host.RootDirectory;
+        _dataRoot = host.RootDirectory;
         DatabasePath = host.DatabasePath;
         LogsPath = host.LogsDirectory;
+        UpdateDataRootHint();
 
         DensityOptions = UiSettings.DensityOptions;
         ColumnToggles = [.. UiSettings.Columns.Select(c => new ColumnToggle(ui, c.Key, c.Label))];
@@ -81,9 +86,14 @@ public sealed class SettingsDialogViewModel : ObservableObject
         });
         RefreshIndexHealthCommand = new RelayCommand(() => _ = LoadIndexHealthAsync());
         CleanUnsupportedCommand = new RelayCommand(() => _ = CleanUnsupportedAsync());
+        ChangeDataRootCommand = new RelayCommand(() => _ = ChangeDataRootAsync(), () => !IsDataBusy);
+        ResetDataRootCommand = new RelayCommand(() => _ = ResetDataRootAsync(), () => !IsDataBusy && IsCustomRoot);
+        ClearLogsCommand = new RelayCommand(ClearLogs, () => !IsDataBusy);
+        RefreshUsageCommand = new RelayCommand(RefreshUsage);
 
         _ = LoadSummaryAsync();
         _ = LoadIndexHealthAsync();
+        RefreshUsage();
     }
 
     public UiSettings Ui { get; }
@@ -92,9 +102,60 @@ public sealed class SettingsDialogViewModel : ObservableObject
     public IReadOnlyList<ColumnToggle> ColumnToggles { get; }
 
     public string VersionText { get; }
-    public string DataRoot { get; }
+
+    /// <summary>当前数据根目录（可在本页更改，改后重启生效）。</summary>
+    public string DataRoot
+    {
+        get => _dataRoot;
+        private set
+        {
+            if (SetProperty(ref _dataRoot, value))
+            {
+                OnPropertyChanged(nameof(IsCustomRoot));
+                UpdateDataRootHint();
+            }
+        }
+    }
+
     public string DatabasePath { get; }
+
     public string LogsPath { get; }
+
+    /// <summary>数据占用统计（数据库 / 日志 / 合计 + 所在磁盘可用空间）。</summary>
+    public string DataUsageSummary
+    {
+        get => _dataUsageSummary;
+        private set => SetProperty(ref _dataUsageSummary, value);
+    }
+
+    /// <summary>存储位置下方的一句提示（默认位置 / 自定义位置的不同说明）。</summary>
+    public string DataRootHint
+    {
+        get => _dataRootHint;
+        private set => SetProperty(ref _dataRootHint, value);
+    }
+
+    /// <summary>是否已把数据放在非默认目录（决定「恢复默认位置」是否可用）。</summary>
+    public bool IsCustomRoot =>
+        !string.Equals(
+            _dataRoot.TrimEnd(System.IO.Path.DirectorySeparatorChar),
+            DataRootLocator.DefaultRoot.TrimEnd(System.IO.Path.DirectorySeparatorChar),
+            StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>搬迁 / 清理日志进行中：禁用相关按钮，避免重复点击。</summary>
+    public bool IsDataBusy
+    {
+        get => _isDataBusy;
+        private set
+        {
+            if (SetProperty(ref _isDataBusy, value))
+            {
+                ChangeDataRootCommand.RaiseCanExecuteChanged();
+                ResetDataRootCommand.RaiseCanExecuteChanged();
+                ClearLogsCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
 
     public IReadOnlyList<string> DensityOptions { get; }
 
@@ -102,6 +163,10 @@ public sealed class SettingsDialogViewModel : ObservableObject
     public RelayCommand ResetDefaultsCommand { get; }
     public RelayCommand RefreshIndexHealthCommand { get; }
     public RelayCommand CleanUnsupportedCommand { get; }
+    public RelayCommand ChangeDataRootCommand { get; }
+    public RelayCommand ResetDataRootCommand { get; }
+    public RelayCommand ClearLogsCommand { get; }
+    public RelayCommand RefreshUsageCommand { get; }
 
     /// <summary>本次设置窗口里是否真的清理过索引——主窗口据此决定要不要重新加载列表与导航计数。</summary>
     public bool IndexCleaned { get; private set; }
@@ -272,6 +337,244 @@ public sealed class SettingsDialogViewModel : ObservableObject
         {
             AppReports.Report(ex, "清理垃圾索引失败");
             IndexHealthSummary = $"清理失败：{ex.Message}";
+        }
+    }
+
+    // ================= 存储位置（V9） =================
+
+    /// <summary>刷新占用统计与磁盘可用空间。</summary>
+    private void RefreshUsage()
+    {
+        try
+        {
+            var (db, logs, total) = DataRootLocator.MeasureUsage(_host.RootDirectory);
+            var drive = string.Empty;
+            try
+            {
+                var rootPath = System.IO.Path.GetPathRoot(_host.RootDirectory);
+                if (!string.IsNullOrEmpty(rootPath))
+                {
+                    var info = new System.IO.DriveInfo(rootPath);
+                    drive = $"　｜　{info.Name.TrimEnd('\\')} 可用 {DataRootLocator.FormatSize(info.AvailableFreeSpace)}";
+                }
+            }
+            catch
+            {
+                // 盘符信息取不到就只显示占用
+            }
+
+            DataUsageSummary =
+                $"数据库 {DataRootLocator.FormatSize(db)}　·　日志 {DataRootLocator.FormatSize(logs)}　·　" +
+                $"合计 {DataRootLocator.FormatSize(total)}{drive}";
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "统计数据目录占用失败");
+            DataUsageSummary = "统计失败";
+        }
+    }
+
+    private void UpdateDataRootHint()
+    {
+        DataRootHint = IsCustomRoot
+            ? "数据存放在自定义位置。素材文件本身不受影响；移动硬盘未连接时会自动退回默认目录并提示。"
+            : "默认位置在系统盘的用户目录下。素材库较大时可改到其他磁盘（例如 D:\\），不占系统盘空间。";
+    }
+
+    private async Task ChangeDataRootAsync()
+    {
+        var picked = PickFolder(_host.RootDirectory);
+        if (string.IsNullOrWhiteSpace(picked))
+        {
+            return;
+        }
+
+        var targetDb = DataRootLocator.DatabaseOf(picked);
+        if (System.IO.File.Exists(targetDb))
+        {
+            // 目标目录已有一个库：不覆盖、不合并，只问要不要直接切过去。
+            var use = System.Windows.MessageBox.Show(
+                $"这个文件夹里已经有一个素材库：\n{targetDb}\n\n" +
+                "要直接切换到它吗？\n当前库不会被删除，随时可以切回来。",
+                "该位置已有素材库",
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Question);
+            if (use != System.Windows.MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            ApplyOutcome(DataRootMigrator.UseExisting(_host.RootDirectory, picked));
+            return;
+        }
+
+        var confirm = System.Windows.MessageBox.Show(
+            $"将把数据库与日志复制到：\n{picked}\n\n" +
+            "· 素材音频文件不会被移动或删除\n" +
+            "· 旧位置的文件会保留，确认新位置正常后可自行删除\n" +
+            "· 复制完成后应用会自动重启\n\n是否继续？",
+            "更改数据存放位置",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question);
+        if (confirm != System.Windows.MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        await RunMigrationAsync(
+            "正在生成数据库快照…",
+            (progress, ct) => DataRootMigrator.MigrateAsync(_host, picked, progress, ct));
+    }
+
+    private async Task ResetDataRootAsync()
+    {
+        var confirm = System.Windows.MessageBox.Show(
+            $"将把数据搬回默认位置：\n{DataRootLocator.DefaultRoot}\n\n" +
+            "当前自定义位置的文件会保留，确认无误后可自行删除。\n复制完成后应用会自动重启。\n\n是否继续？",
+            "恢复默认数据位置",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question);
+        if (confirm != System.Windows.MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        await RunMigrationAsync(
+            "正在生成数据库快照…",
+            (progress, ct) => DataRootMigrator.ResetToDefaultAsync(_host, progress, ct));
+    }
+
+    private async Task RunMigrationAsync(
+        string initialStatus,
+        Func<IProgress<string>?, System.Threading.CancellationToken, Task<DataRootMigrationOutcome>> action)
+    {
+        IsDataBusy = true;
+        DataUsageSummary = initialStatus;
+        try
+        {
+            var progress = new Progress<string>(text => DataUsageSummary = text);
+            var outcome = await action(progress, System.Threading.CancellationToken.None);
+            ApplyOutcome(outcome);
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "更改数据位置失败");
+            DataUsageSummary = $"更改失败：{ex.Message}";
+        }
+        finally
+        {
+            IsDataBusy = false;
+            RefreshUsage();
+        }
+    }
+
+    private void ApplyOutcome(DataRootMigrationOutcome outcome)
+    {
+        if (!outcome.Success)
+        {
+            DataUsageSummary = outcome.Message.Replace("\n", " ");
+            System.Windows.MessageBox.Show(
+                outcome.Message, "更改数据位置", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+            return;
+        }
+
+        var restart = System.Windows.MessageBox.Show(
+            outcome.Message + "\n\n现在重启应用？",
+            "更改数据位置",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Information);
+        if (restart == System.Windows.MessageBoxResult.Yes)
+        {
+            RestartApplication();
+        }
+        else
+        {
+            DataRoot = outcome.NewRoot ?? DataRoot;
+            DataUsageSummary = "已保存新位置，下次启动生效。";
+        }
+    }
+
+    /// <summary>选择文件夹（用系统对话框，支持任意磁盘与网络位置）。</summary>
+    private static string? PickFolder(string startPath)
+    {
+        try
+        {
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog
+            {
+                Description = "选择数据存放位置（建议单独建一个空文件夹，例如 D:\\WEN Sound Library）",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = true,
+                SelectedPath = System.IO.Directory.Exists(startPath) ? startPath : string.Empty,
+            };
+            return dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK
+                ? dialog.SelectedPath
+                : null;
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "选择文件夹失败");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 搬迁后自动重启：先拉起新进程（带 --restart 等旧实例释放单实例锁），再关闭当前进程。
+    /// 用 dotnet run 启动时没有可执行文件路径，退回“请手动重新打开”的提示。
+    /// </summary>
+    private static void RestartApplication()
+    {
+        var exe = Environment.ProcessPath;
+        var canLaunch = !string.IsNullOrEmpty(exe) &&
+                        !string.Equals(System.IO.Path.GetFileNameWithoutExtension(exe), "dotnet", StringComparison.OrdinalIgnoreCase);
+        if (canLaunch)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe!)
+                {
+                    UseShellExecute = true,
+                    WorkingDirectory = AppContext.BaseDirectory,
+                    Arguments = "--restart",
+                });
+            }
+            catch (Exception ex)
+            {
+                AppReports.Report(ex, "自动重启失败");
+                canLaunch = false;
+            }
+        }
+
+        if (!canLaunch)
+        {
+            System.Windows.MessageBox.Show(
+                "数据位置已切换，请手动重新打开应用。", "更改数据位置",
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+        }
+
+        System.Windows.Application.Current?.Shutdown();
+    }
+
+    private void ClearLogs()
+    {
+        var confirm = System.Windows.MessageBox.Show(
+            "将删除日志目录里的历史日志文件。\n正在写入的当前日志会保留。\n\n素材与数据库不受影响，是否继续？",
+            "清理日志",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question);
+        if (confirm != System.Windows.MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            var freed = DataRootMigrator.ClearLogs(_host.RootDirectory);
+            RefreshUsage();
+            DataUsageSummary += $"　（已清理日志 {DataRootLocator.FormatSize(freed)}）";
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "清理日志失败");
         }
     }
 

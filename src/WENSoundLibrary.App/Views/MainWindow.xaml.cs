@@ -67,6 +67,12 @@ public partial class MainWindow
         {
             RestoreWindowGeometry();
             await _vm.InitializeAsync();
+
+            // 数据目录不可用（移动硬盘没插等）时退回默认目录，这里如实告知，不弹窗打断。
+            if (!string.IsNullOrWhiteSpace(App.StartupNotice))
+            {
+                _vm.Status.Show(App.StartupNotice);
+            }
         };
 
         // 托盘：关闭 / 最小化默认收进后台继续运行（音效库类工具的标准行为）。

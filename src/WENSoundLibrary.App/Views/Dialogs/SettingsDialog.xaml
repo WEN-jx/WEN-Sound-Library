@@ -4,6 +4,9 @@
         Title="设置" Height="560" Width="620" MinHeight="420" MinWidth="520"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVisible" />
+    </Window.Resources>
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -127,12 +130,27 @@
                                        FontFamily="{StaticResource FontMono}" FontSize="11" />
                         </Grid>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                            <Button Content="打开数据目录" Padding="12,3"
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="更改位置…" Padding="12,3"
+                                    Command="{Binding ChangeDataRootCommand}"
+                                    ToolTip="把数据库与日志复制到其他磁盘（例如 D:\），不占系统盘；素材文件不动" />
+                            <Button Content="打开数据目录" Padding="12,3" Margin="8,0,0,0"
                                     Command="{Binding OpenFolderCommand}" CommandParameter="{Binding DataRoot}" />
                             <Button Content="打开日志目录" Padding="12,3" Margin="8,0,0,0"
                                     Command="{Binding OpenFolderCommand}" CommandParameter="{Binding LogsPath}" />
+                            <Button Content="清理日志" Padding="12,3" Margin="8,0,0,0"
+                                    Command="{Binding ClearLogsCommand}"
+                                    ToolTip="删除历史日志文件（当前正在写入的那个保留）" />
+                            <Button Content="恢复默认位置" Padding="12,3" Margin="8,0,0,0"
+                                    Command="{Binding ResetDataRootCommand}"
+                                    Visibility="{Binding IsCustomRoot, Converter={StaticResource BoolVisible}}"
+                                    ToolTip="把数据搬回 %LOCALAPPDATA%\WEN Sound Library" />
                         </StackPanel>
+
+                        <TextBlock Text="{Binding DataUsageSummary}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   FontFamily="{StaticResource FontMono}" FontSize="11" />
+                        <TextBlock Text="{Binding DataRootHint}" Style="{StaticResource FaintText}" TextWrapping="Wrap"
+                                   Margin="0,6,0,0" />
 
                         <Border Height="1" Background="{StaticResource Border}" Margin="0,16,0,14" />
 

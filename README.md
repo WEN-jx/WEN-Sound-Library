@@ -43,6 +43,8 @@ WAV、MP3、AIFF、FLAC，它负责让你**在 3 秒内找到并试听那一条*
 | **库整理** | 分析目录结构 → 给出建议分类与名称 → 勾选后批量应用（可选同步写入 UCS 分类 / 物理改名） |
 | **任务中心** | 交给 WEN Sound Cleaner 的整理任务统一跟踪状态（待整理 / 执行中 / 部分成功 / 已完成 / 失败…） |
 | **备份 / 恢复** | 数据库 `VACUUM INTO` 快照，可校验后恢复 |
+| **后台常驻** | 关闭 / 最小化默认收进系统托盘继续运行（扫描、计算不中断）；双击恢复，窗口位置与大小记忆 |
+| **数据位置可改** | 设置 → 数据与信息 →「更改位置…」，把索引与日志搬到任意磁盘（D:\、移动硬盘），不占系统盘；盘不在时自动退回默认目录 |
 | **平台联动（可选）** | 检测到 WEN Audio Platform 时注册自身、同步资产 ID 与用户元数据；未安装则全部本地功能照常可用 |
 
 ---
@@ -157,9 +159,11 @@ WENSoundLibrary.App.exe --smoke --data-root=...     # 无界面自检：建库/�
 %LOCALAPPDATA%\WEN Sound Library\
   data\library.db        # SQLite（WAL），全部索引与元数据
   logs\app-YYYYMMDD.log  # 运行日志，按天切分
+  data-root.txt          # 可选：数据位置改到其他磁盘后，这里记一行目标路径
 ```
 
-设置 → 数据与信息 里有「打开数据目录 / 打开日志目录」两个按钮。
+设置 → 数据与信息 里有「更改位置… / 打开数据目录 / 打开日志目录 / 清理日志」，
+可把索引与日志搬到任意磁盘（素材音频文件不动）；自定义位置的盘不在时会自动退回默认目录。
 
 **隐私**
 
@@ -228,6 +232,7 @@ WEN Sound Library/Project/
 | [`docs/PLATFORM_INTEGRATION.md`](docs/PLATFORM_INTEGRATION.md) | 与 WEN Audio Platform 的协议与降级策略 |
 | [`docs/USER_DATA_PROTECTION.md`](docs/USER_DATA_PROTECTION.md) | 用户数据保护承诺 |
 | [`docs/CLEANER_WORKFLOW.md`](docs/CLEANER_WORKFLOW.md) | 与 Sound Cleaner 的整理任务协作流程 |
+| [`docs/COMPETITIVE_ANALYSIS.md`](docs/COMPETITIVE_ANALYSIS.md) | 与 SoundSeeker / SoundQ / Soundly 的差异化分析 |
 | [`docs/stage-reports/`](docs/stage-reports/) | 每个阶段（V1…V7）的验收报告与偏差记录 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 版本更新说明 |
 
@@ -235,8 +240,8 @@ WEN Sound Library/Project/
 
 ## 13. 版本
 
-当前版本 **1.7.0**。版本号与功能阶段对应：V4 = 1.4.0、V5 = 1.5.0、V6 = 1.6.0、V7 = 1.7.0，
-逐版变更见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **1.9.0**。版本号与功能阶段对应：V4 = 1.4.0、V5 = 1.5.0、V6 = 1.6.0、V7 = 1.7.0、
+V8 = 1.8.0、V9 = 1.9.0，逐版变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 

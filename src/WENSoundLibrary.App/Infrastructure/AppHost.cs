@@ -23,7 +23,8 @@ namespace WENSoundLibrary.App;
 /// <summary>
 /// 服务装配（Infrastructure/AppHost.cs）：
 /// DB 路径（默认 %LOCALAPPDATA%\WEN Sound Library\data\library.db，目录自动建；
-/// 构造函数可选 dataRootOverride 用于独立测试部署，不传时与默认行为一致）、
+/// 构造函数可选 dataRootOverride：命令行测试部署或用户在设置里改过的位置，
+/// 由 <see cref="DataRootLocator"/> 解析后传入，不传时与默认行为一致）、
 /// 打开+迁移、全部服务实例、启动 OutboxWorker/Platform（尽力而为，失败不阻止启动）。
 /// </summary>
 public sealed class AppHost : IDisposable

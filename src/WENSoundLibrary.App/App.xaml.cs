@@ -8,7 +8,9 @@ namespace WENSoundLibrary.App;
 /// <summary>
 /// 应用入口：无 StartupUri；OnStartup 构建 AppHost（DI 装配）并显示主窗口。
 /// 支持 --smoke：只完成初始化（建库/迁移/服务装配/Platform 尽力启动）后打印 SMOKE OK 并退出（码 0）。
-/// 支持 --data-root=<目录>：将数据/日志根目录重定向到指定目录（独立测试部署用，不传时为默认路径）。
+/// 支持 --data-root=<目录>：把数据/日志根目录重定向到指定目录（测试部署用，优先于用户设置）。
+/// 支持 --migrate-data=<目录>|default：不开界面直接把数据搬到指定位置，成功后退出（排障/脚本迁移）。
+/// 支持 --restart：数据搬迁后自动重启时使用，先等旧实例释放单实例锁再接管。
 /// 铁律：Platform 不可用不得阻止启动（AppHost 内已尽力而为）。
 /// 注意：初始化在后台线程执行，避免与 UI Dispatcher 形成“同步阻塞等异步”死锁；
 /// 完成后经 Dispatcher 回贴 UI 线程创建窗口。
@@ -22,6 +24,12 @@ public partial class App : System.Windows.Application
     private bool _ownsSingleInstance;
 
     private AppHost? _host;
+
+    /// <summary>
+    /// 启动时需要告知用户的情况（例如原数据目录所在磁盘未连接，已退回默认目录）。
+    /// 主窗口加载完成后显示在状态栏，不弹窗打断启动。
+    /// </summary>
+    public static string? StartupNotice { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -37,21 +45,32 @@ public partial class App : System.Windows.Application
 
         var smoke = e.Args.Any(a => string.Equals(a, "--smoke", StringComparison.OrdinalIgnoreCase));
 
+        // 数据搬迁后自动重启时带 --restart：等旧进程释放单实例互斥体，避免新实例
+        // 误判为“已经在运行”而立刻退出（旧进程还在做退出清理的那一两秒）。
+        var restart = e.Args.Any(a => string.Equals(a, "--restart", StringComparison.OrdinalIgnoreCase));
+
         // 单实例守卫：重复双击不再启动第二个进程。
         // 此前第二个实例会与已在运行的那个争用日志文件/SQLite，抛 IOException 后弹「初始化失败」，
         // 用户看到的就是“打开就报错”。现在改为唤起已有窗口后安静退出。
-        if (!smoke && !TryAcquireSingleInstance())
+        if (!smoke && !TryAcquireSingleInstance(waitForExisting: restart))
         {
             ActivateRunningInstance();
             Shutdown();
             return;
         }
 
-        // 独立测试部署：--data-root=<目录> 将数据/日志根目录重定向到指定目录
-        // （默认不传时为 %LOCALAPPDATA%\WEN Sound Library，行为与历史版本一致）。
-        var dataRoot = e.Args
+        // 数据根目录：--data-root=<目录> 优先（独立测试部署），其次用户设置的位置，
+        // 最后才是默认的 %LOCALAPPDATA%\WEN Sound Library。
+        var cliDataRoot = e.Args
             .FirstOrDefault(a => a.StartsWith("--data-root=", StringComparison.OrdinalIgnoreCase))
             is string dataRootArg ? dataRootArg["--data-root=".Length..].Trim() : null;
+        var dataRoot = DataRootLocator.Resolve(cliDataRoot, out var rootNotice);
+        StartupNotice = rootNotice;
+
+        // 支持 --migrate-data=<目录>|default：不开界面直接把数据搬到指定位置（排障/脚本迁移用）。
+        var migrateTarget = e.Args
+            .FirstOrDefault(a => a.StartsWith("--migrate-data=", StringComparison.OrdinalIgnoreCase))
+            is string migrateArg ? migrateArg["--migrate-data=".Length..].Trim() : null;
 
         _ = Task.Run(async () =>
         {
@@ -61,9 +80,9 @@ public partial class App : System.Windows.Application
                 host = new AppHost(dataRoot);
                 // 只做初始化与迁移：不建窗口、不进入消息循环，headless 安全。
                 await host.InitializeAsync();
-                if (dataRoot is not null)
+                if (!string.Equals(host.RootDirectory, DataRootLocator.DefaultRoot, StringComparison.OrdinalIgnoreCase))
                 {
-                    host.Log.Info($"使用独立数据目录：{host.RootDirectory}");
+                    host.Log.Info($"使用自定义数据目录：{host.RootDirectory}");
                 }
             }
             catch (Exception ex)
@@ -83,6 +102,17 @@ public partial class App : System.Windows.Application
             }
 
             _host = host;
+
+            if (migrateTarget is not null)
+            {
+                var outcome = string.Equals(migrateTarget, "default", StringComparison.OrdinalIgnoreCase)
+                    ? await DataRootMigrator.ResetToDefaultAsync(host)
+                    : await DataRootMigrator.MigrateAsync(host, migrateTarget);
+                Console.WriteLine(outcome.Message);
+                await host.ShutdownAsync();
+                Environment.Exit(outcome.Success ? 0 : 3);
+                return;
+            }
 
             if (smoke)
             {
@@ -121,10 +151,29 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>尝试取得单实例所有权；已被占用时返回 false。</summary>
-    private bool TryAcquireSingleInstance()
+    /// <param name="waitForExisting">
+    /// true = 旧实例正在退出（数据搬迁后的自动重启），先等它释放互斥体再接管，最多等 15 秒。
+    /// </param>
+    private bool TryAcquireSingleInstance(bool waitForExisting = false)
     {
         try
         {
+            if (waitForExisting)
+            {
+                // 用不持有的方式打开命名互斥体，再轮询等待旧进程释放。
+                _singleInstanceMutex = new Mutex(initiallyOwned: false, SingleInstanceMutexName);
+                for (var attempt = 0; attempt < 75; attempt++)
+                {
+                    if (_singleInstanceMutex.WaitOne(200))
+                    {
+                        _ownsSingleInstance = true;
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
             _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out var createdNew);
             _ownsSingleInstance = createdNew;
             return createdNew;
