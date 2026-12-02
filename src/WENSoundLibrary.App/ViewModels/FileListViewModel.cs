@@ -171,6 +171,7 @@ public sealed class FileListViewModel : ObservableObject
         OpenInExplorerCommand = new RelayCommand<AudioRowItem>(OpenInExplorer);
         OpenFileCommand = new RelayCommand<AudioRowItem>(row => ShellOpen(row, null));
         OpenWithCommand = new RelayCommand<AudioRowItem>(row => ShellOpen(row, "openas"));
+        OpenInEditorCommand = new RelayCommand<AudioRowItem>(OpenInEditor);
         ShowPropertiesCommand = new RelayCommand<AudioRowItem>(row => ShellOpen(row, "properties"));
         ShowDetailCommand = new RelayCommand<AudioRowItem>(ShowDetail);
         RequestRenameCommand = new RelayCommand<AudioRowItem>(_ => RenameRequested?.Invoke(this, EventArgs.Empty));
@@ -225,6 +226,9 @@ public sealed class FileListViewModel : ObservableObject
     public RelayCommand<AudioRowItem> OpenInExplorerCommand { get; }
     public RelayCommand<AudioRowItem> OpenFileCommand { get; }
     public RelayCommand<AudioRowItem> OpenWithCommand { get; }
+
+    /// <summary>右键"用外部编辑器打开"（V10）：交给 Audition / RX / Audacity 等，补上"处理"这一环。</summary>
+    public RelayCommand<AudioRowItem> OpenInEditorCommand { get; }
     public RelayCommand<AudioRowItem> ShowPropertiesCommand { get; }
     public RelayCommand<AudioRowItem> ShowDetailCommand { get; }
 
@@ -659,6 +663,37 @@ public sealed class FileListViewModel : ObservableObject
         {
             AppReports.Report(ex, "打开文件失败");
             OpenInExplorerFailed?.Invoke(this, $"打开文件失败：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 用外部编辑器打开选中文件。未指定时自动用探测到的第一个（Audition &gt; RX &gt; Sound Forge…），
+    /// 一个都没装则提示去哪设置，绝不悄悄失败。
+    /// </summary>
+    private void OpenInEditor(AudioRowItem? row)
+    {
+        var targets = TargetsOf(row).Select(r => r.Path).ToArray();
+        if (targets.Length == 0)
+        {
+            return;
+        }
+
+        var editor = Ui.ExternalEditor;
+        if (string.IsNullOrWhiteSpace(editor))
+        {
+            editor = ExternalEditorCatalog.Detect().FirstOrDefault()?.Path ?? string.Empty;
+        }
+
+        if (string.IsNullOrWhiteSpace(editor))
+        {
+            OpenInExplorerFailed?.Invoke(
+                this, "未找到外部编辑器：可在 设置 → 播放与交互 → 外部编辑器 指定（Audition / RX / Audacity / Sound Forge…）");
+            return;
+        }
+
+        if (!ExternalEditorCatalog.TryOpen(editor, targets, out var error))
+        {
+            OpenInExplorerFailed?.Invoke(this, $"用编辑器打开失败：{error}");
         }
     }
 

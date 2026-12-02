@@ -17,6 +17,18 @@ public static class DataRootLocator
     public const string RootFolderName = "WEN Sound Library";
     public const string PointerFileName = "data-root.txt";
 
+    /// <summary>
+    /// 便携模式标记：exe 同目录放一个 portable.txt，数据就落在 exe 目录下的 Data\。
+    /// 适合放 U 盘 / 移动硬盘带走，插到别的机器上不需要重新建库（前提是素材盘符一致或用相对结构）。
+    /// </summary>
+    public const string PortableMarkerName = "portable.txt";
+
+    /// <summary>便携模式下的数据根目录（exe 同目录的 Data）。</summary>
+    public static string PortableRoot => Path.Combine(AppContext.BaseDirectory, "Data");
+
+    /// <summary>当前是否以便携模式启动。</summary>
+    public static bool IsPortable => File.Exists(Path.Combine(AppContext.BaseDirectory, PortableMarkerName));
+
     /// <summary>默认根目录（同时是指针文件的固定存放位置）。</summary>
     public static string DefaultRoot =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), RootFolderName);
@@ -83,7 +95,7 @@ public static class DataRootLocator
 
     /// <summary>
     /// 解析本次启动实际使用的根目录。
-    /// 优先级：命令行 --data-root= &gt; 指针文件（须可用） &gt; 默认目录。
+    /// 优先级：命令行 --data-root= &gt; 便携标记 portable.txt（固定 exe 目录下 Data） &gt; 指针文件（须可用） &gt; 默认目录。
     /// </summary>
     /// <param name="cliOverride">命令行覆盖（测试部署用），可为 null。</param>
     /// <param name="notice">需要提示用户的情况（例如原目录所在磁盘未连接）。</param>
@@ -94,6 +106,14 @@ public static class DataRootLocator
         if (!string.IsNullOrWhiteSpace(cliOverride))
         {
             return Path.GetFullPath(cliOverride.Trim());
+        }
+
+        // 便携模式优先于指针：U 盘里的 portable.txt 就是要"数据跟着 exe 走"，
+        // 此时宿主机的指针（指向 C 盘）不该生效。
+        if (IsPortable)
+        {
+            notice = $"便携模式：数据保存在 {PortableRoot}";
+            return Path.GetFullPath(PortableRoot);
         }
 
         var pointer = ReadPointer();

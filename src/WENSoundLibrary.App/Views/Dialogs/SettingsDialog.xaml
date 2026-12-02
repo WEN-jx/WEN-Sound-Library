@@ -78,6 +78,55 @@
                               IsChecked="{Binding Ui.AuditionOnArrow, Mode=TwoWay}" Margin="0,0,0,8" />
                     <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="22,0,0,0"
                                Text="关闭后，↑ / ↓ 只在列表中移动选择，不播放声音；需要试听时按 Enter 或双击。" />
+
+                    <Border Height="1" Background="{StaticResource Border}" Margin="0,14,0,12" />
+
+                    <TextBlock Text="外部编辑器" FontWeight="Bold" />
+                    <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                               Text="素材右键「用外部编辑器打开」时启动，用于降噪、修尾音、改长度。程序只负责打开，不会改动素材本身。" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" VerticalAlignment="Center"
+                                 Text="{Binding ExternalEditorPath, UpdateSourceTrigger=LostFocus}"
+                                 ToolTip="可执行文件完整路径（留空 = 自动使用探测到的第一个）" />
+                        <Button Grid.Column="1" Content="浏览…" Padding="12,3" Margin="8,0,0,0"
+                                Command="{Binding ChooseEditorCommand}" />
+                        <Button Grid.Column="2" Content="清除" Padding="12,3" Margin="8,0,0,0"
+                                Command="{Binding ClearEditorCommand}"
+                                ToolTip="清空后恢复为自动探测" />
+                    </Grid>
+
+                    <TextBlock Text="{Binding EditorHint}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+            </TabItem>
+
+            <!-- ================= AI 识别 ================= -->
+            <TabItem Header="AI 识别">
+                <StackPanel Margin="4,12,4,4">
+                    <TextBlock Text="识别模型" FontWeight="Bold" />
+                    <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="AI 识别完全在本机 CPU 上运行，不上传任何音频。换模型后下一次识别立即生效，不用重启软件。" />
+
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="模型" Style="{StaticResource DimText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox Width="280" VerticalAlignment="Center"
+                                  ItemsSource="{Binding AiModelNames}"
+                                  SelectedIndex="{Binding AiModelIndex, Mode=TwoWay}" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding AiModelSummary}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                    <TextBlock Text="{Binding AiModelStatus}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+                    <Border Height="1" Background="{StaticResource Border}" Margin="0,16,0,12" />
+
+                    <TextBlock Text="怎么选" FontWeight="Bold" />
+                    <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="CED-mini 是较新的 AudioSet 模型（527 类，mAP 0.454），同类素材判断更准，适合几秒到十秒的短音效，超过 10 秒只识别开头；YAMNet（521 类，mAP 0.306）更轻量、单次能读 120 秒，长环境声更合适。两者共用同一套 UCS 分类、命名与写回规则，切换不会改变已整理好的数据。" />
                 </StackPanel>
             </TabItem>
 

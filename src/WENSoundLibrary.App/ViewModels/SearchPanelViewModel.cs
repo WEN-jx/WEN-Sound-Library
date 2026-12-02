@@ -1,6 +1,7 @@
 using System.Windows.Threading;
 using WENSoundLibrary.App.Infrastructure;
 using WENSoundLibrary.Core.Models;
+using WENSoundLibrary.Core.Search;
 
 namespace WENSoundLibrary.App.ViewModels;
 
@@ -61,6 +62,7 @@ public sealed class SearchPanelViewModel : ObservableObject
     private bool _onlyFavorites;
     private string _sortLabel = "文件名 A→Z";
     private long _resultCount;
+    private string _synonymHint = string.Empty;
 
     public SearchPanelViewModel()
     {
@@ -231,6 +233,37 @@ public sealed class SearchPanelViewModel : ObservableObject
     {
         get => _resultCount;
         set => SetProperty(ref _resultCount, value);
+    }
+
+    /// <summary>
+    /// 中文术语自动扩展的提示（"已按英文术语检索：rain、drizzle"）；空串表示没发生扩展，提示行隐藏。
+    /// </summary>
+    public string SynonymHint
+    {
+        get => _synonymHint;
+        private set
+        {
+            if (SetProperty(ref _synonymHint, value))
+            {
+                OnPropertyChanged(nameof(HasSynonymHint));
+            }
+        }
+    }
+
+    public bool HasSynonymHint => _synonymHint.Length > 0;
+
+    /// <summary>
+    /// 若本次检索把中文词扩展成了英文术语，就在结果计数下方说明——
+    /// 否则用户会以为"结果怎么变多了/不准了"，反而怀疑检索坏了。
+    /// </summary>
+    public void SetSynonymHint(string? queryText)
+    {
+        var expansions = SearchTermExpander.Explain(queryText);
+        SynonymHint = expansions.Count == 0
+            ? string.Empty
+            : "已按英文术语检索：" + string.Join(
+                "；",
+                expansions.Select(x => $"{x.Term} → {string.Join("、", x.Synonyms)}"));
     }
 
     /// <summary>当前排序字段（列头箭头回填用）。</summary>

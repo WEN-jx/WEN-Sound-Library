@@ -133,7 +133,26 @@ public static class SearchTextParser
             terms[^1] += "*";
         }
 
-        return terms;
+        // 中文术语 → UCS 词典里的英文同义词（"雨" 也能搜到 Rainy Morning.wav）。
+        // 词典没命中就原样返回，检索行为与旧版一致。
+        return terms.Select(ExpandTerm).ToList();
+    }
+
+    /// <summary>
+    /// 对单个检索词做同义词扩展。中文词生成 <c>("雨" OR rain OR drizzle)</c>；
+    /// 英文词、词典无命中的词原样返回（前缀 <c>*</c> 保留）。
+    /// 中文不做前缀查询：汉字没有词形变化，<c>*</c> 只会拖慢查询。
+    /// </summary>
+    private static string ExpandTerm(string term)
+    {
+        var hasPrefix = term.EndsWith('*');
+        var bare = hasPrefix ? term[..^1] : term;
+        if (!SearchTermExpander.ContainsChinese(bare))
+        {
+            return term;
+        }
+
+        return SearchTermExpander.BuildOrExpression(bare) ?? bare;
     }
 
     /// <summary>

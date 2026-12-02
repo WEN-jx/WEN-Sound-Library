@@ -271,6 +271,7 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             Search.ResultCount = await _host.Search.CountAsync(query, System.Threading.CancellationToken.None);
+            Search.SetSynonymHint(query.Text);
         }
         catch (Exception ex)
         {

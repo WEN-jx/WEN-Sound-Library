@@ -20,7 +20,7 @@
                         ToolTip="选择要显示的列（本窗口内可随时切换）"
                         Click="OnColumnButtonClick" />
                 <TextBlock Style="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                           Text="行首方框勾选（可多选）· 双击试听 · Ctrl/Shift 多选 · 空格 播放/暂停 · Enter 试听 · ↑↓ 上/下一首 · F 收藏 · / 或 Ctrl+F 搜索"
+                           Text="行首方框勾选（可多选）· 双击试听 · 拖到 DAW / 资源管理器 · Ctrl/Shift 多选 · 空格 播放/暂停 · Enter 试听 · ↑↓ 上/下一首 · F 收藏 · / 或 Ctrl+F 搜索"
                            Visibility="{Binding Ui.ShowHintBar, Converter={StaticResource BoolVisible}}" />
             </DockPanel>
         </Border>
@@ -38,6 +38,8 @@
                       BorderThickness="0"
                       MouseDoubleClick="OnMouseDoubleClick"
                       SelectionChanged="OnSelectionChanged"
+                      PreviewMouseLeftButtonDown="OnPreviewMouseLeftButtonDown"
+                      PreviewMouseMove="OnPreviewMouseMove"
                       PreviewMouseRightButtonDown="OnPreviewMouseRightButtonDown">
                 <ListView.ItemContainerStyle>
                     <!-- 行高由 设置 → 外观 → 素材列表行高 控制（紧凑/标准/宽松） -->
@@ -85,6 +87,10 @@
                         <MenuItem Header="打开方式…"
                                   Command="{Binding PlacementTarget.DataContext.OpenWithCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <MenuItem Header="用外部编辑器打开"
+                                  Command="{Binding PlacementTarget.DataContext.OpenInEditorCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  ToolTip="交给 Audition / iZotope RX / Audacity / Sound Forge 等（可在 设置 → 播放与交互 指定）" />
                         <MenuItem Header="文件属性…"
                                   Command="{Binding PlacementTarget.DataContext.ShowPropertiesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                   CommandParameter="{Binding PlacementTarget.DataContext.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />

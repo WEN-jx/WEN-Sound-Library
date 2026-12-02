@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -332,6 +333,84 @@ public partial class FileListView
         if (Vm?.SelectedItem is { } row)
         {
             Vm.AuditionCommand.Execute(row);
+        }
+    }
+
+    // ---- 拖到 DAW / 资源管理器（V10）----
+
+    private System.Windows.Point _dragOrigin;
+    private bool _dragArmed;
+
+    /// <summary>
+    /// 记录按下位置，供 <see cref="OnPreviewMouseMove"/> 判断是否越过了系统拖拽阈值。
+    /// 点在勾选框上时不武装拖拽——否则想勾选却会因为手抖把一整批文件拖出去。
+    /// </summary>
+    private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragArmed = false;
+        if (e.OriginalSource is not DependencyObject source)
+        {
+            return;
+        }
+
+        if (FindAncestor<CheckBox>(source) is not null ||
+            FindAncestor<System.Windows.Controls.Primitives.ButtonBase>(source) is not null)
+        {
+            return;
+        }
+
+        if (FindAncestor<ListViewItem>(source) is null)
+        {
+            return;
+        }
+
+        _dragOrigin = e.GetPosition(FileList);
+        _dragArmed = true;
+    }
+
+    /// <summary>
+    /// 把选中行以 FileDrop 拖出去：Premiere / Reaper / Audition / 资源管理器都能直接接收。
+    /// 只给文件路径，不做自定义格式——兼容性最好，也不需要各 DAW 装插件。
+    /// </summary>
+    private void OnPreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_dragArmed || e.LeftButton != MouseButtonState.Pressed || Vm is null)
+        {
+            return;
+        }
+
+        var now = e.GetPosition(FileList);
+        if (Math.Abs(now.X - _dragOrigin.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(now.Y - _dragOrigin.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        _dragArmed = false;
+
+        var paths = Vm.SelectedOrEmpty()
+            .Select(r => r.Path)
+            .Where(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (paths.Length == 0)
+        {
+            return;
+        }
+
+        // WinForms 也定义了同名类型（本程序用 WinForms NotifyIcon 做托盘），必须全限定到 WPF 版本。
+        var data = new System.Windows.DataObject();
+        data.SetData(System.Windows.DataFormats.FileDrop, paths);
+        // 纯文本兜底：拖到不支持文件拖放的输入框（聊天、笔记）时至少能黏出路径。
+        data.SetData(System.Windows.DataFormats.UnicodeText, string.Join(Environment.NewLine, paths));
+
+        try
+        {
+            DragDrop.DoDragDrop(FileList, data, System.Windows.DragDropEffects.Copy);
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "拖拽文件失败");
         }
     }
 

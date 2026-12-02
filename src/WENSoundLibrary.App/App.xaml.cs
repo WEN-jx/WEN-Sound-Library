@@ -45,6 +45,26 @@ public partial class App : System.Windows.Application
 
         var smoke = e.Args.Any(a => string.Equals(a, "--smoke", StringComparison.OrdinalIgnoreCase));
 
+        // 排障：只打印探测到的外部音频编辑器就退出（不建库、不建窗口）。
+        if (e.Args.Any(a => string.Equals(a, "--detect-editors", StringComparison.OrdinalIgnoreCase)))
+        {
+            var editors = Infrastructure.ExternalEditorCatalog.Detect();
+            if (editors.Count == 0)
+            {
+                Console.WriteLine("未探测到外部编辑器");
+            }
+            else
+            {
+                foreach (var editor in editors)
+                {
+                    Console.WriteLine($"{editor.Name}\t{editor.Path}");
+                }
+            }
+
+            Shutdown(0);
+            return;
+        }
+
         // 数据搬迁后自动重启时带 --restart：等旧进程释放单实例互斥体，避免新实例
         // 误判为“已经在运行”而立刻退出（旧进程还在做退出清理的那一两秒）。
         var restart = e.Args.Any(a => string.Equals(a, "--restart", StringComparison.OrdinalIgnoreCase));

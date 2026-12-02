@@ -20,7 +20,7 @@
 
         <StackPanel Grid.Row="0">
             <TextBlock Text="AI 识别：两级分类（环境声/音效 → UCS 子类）+ 一键 UCS 命名" FontWeight="SemiBold" FontSize="15" />
-            <TextBlock Text="内置 YAMNet（AudioSet 521 类，Apache 2.0）+ UCS 8.2.1 官方分类表，全部离线 CPU 推理：先判「这是环境声还是音效」，再落到官方 CatID（如 水·水流 → WATRFlow），最后按 CatID_FXName_CreatorID_SourceID 生成文件名。预览零副作用。"
+            <TextBlock Text="内置音频分类模型（可在 设置 → AI 识别 切换）+ UCS 8.2.1 官方分类表，全部离线 CPU 推理：先判「这是环境声还是音效」，再落到官方 CatID（如 水·水流 → WATRFlow），最后按 CatID_FXName_CreatorID_SourceID 生成文件名。预览零副作用。"
                        Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,0" />
             <TextBlock Text="{Binding EngineText}" Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,2,0,0" />
         </StackPanel>

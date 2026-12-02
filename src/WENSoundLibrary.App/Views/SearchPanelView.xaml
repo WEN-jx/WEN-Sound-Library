@@ -1,7 +1,11 @@
 <UserControl x:Class="WENSoundLibrary.App.Views.SearchPanelView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:WENSoundLibrary.App.Converters"
              Background="{StaticResource Panel}">
+    <UserControl.Resources>
+        <conv:BoolToVisibleConverter x:Key="BoolVisible" />
+    </UserControl.Resources>
     <!--
       筛选行（§6：搜索词与排序已在顶部工具栏；此处为多维筛选 chips + 结果计数）。
       UI 3.0 修复：原来所有 chip 排在一行固定不换行，窗口 ≤1280 时"位深 / 时长 / 仅收藏"
@@ -12,8 +16,12 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+        <WrapPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
             <!-- 每组（标签 + 取值）作为一个整体，换行时不会被拆散 -->
             <StackPanel Orientation="Horizontal" Margin="0,1,10,1">
                 <TextBlock Text="格式" Style="{StaticResource DimText}" Margin="0,0,4,0" VerticalAlignment="Center" />
@@ -68,8 +76,18 @@
         </WrapPanel>
 
         <!-- 结果计数（§6：支持结果数量显示） -->
-        <TextBlock Grid.Column="1" Margin="12,0,4,0" TextAlignment="Right" VerticalAlignment="Center">
+        <TextBlock Grid.Row="0" Grid.Column="1" Margin="12,0,4,0" TextAlignment="Right" VerticalAlignment="Center">
             <Run Text="结果 " /><Run Text="{Binding ResultCount, Mode=OneWay}" /><Run Text=" 项" />
         </TextBlock>
+
+        <!--
+          中文检索会额外带上 UCS 里的英文术语（"雨" → rain / drizzle）。
+          不说明的话用户只会看到"结果变多了"，以为检索不准，所以这里明示扩展了什么。
+        -->
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="2,3,4,0"
+                   Text="{Binding SynonymHint}" ToolTip="{Binding SynonymHint}"
+                   Style="{StaticResource DimText}" FontSize="11"
+                   TextTrimming="CharacterEllipsis"
+                   Visibility="{Binding HasSynonymHint, Converter={StaticResource BoolVisible}}" />
     </Grid>
 </UserControl>

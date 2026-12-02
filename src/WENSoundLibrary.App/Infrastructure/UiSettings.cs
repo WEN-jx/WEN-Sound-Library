@@ -20,6 +20,7 @@ public sealed class UiSettings : ObservableObject
     private const string KeyMinimizeToTray = "ui.minimizeToTray";
     private const string KeyTrayHintShown = "ui.trayHintShown";
     private const string KeyWindowGeometry = "ui.windowGeometry";
+    private const string KeyExternalEditor = "ui.externalEditor";
 
     /// <summary>
     /// 素材列表可隐藏的列（★ 与 显示名 为主列，始终显示）。
@@ -54,6 +55,7 @@ public sealed class UiSettings : ObservableObject
     private bool _minimizeToTray = true;
     private bool _trayHintShown;
     private string _windowGeometry = string.Empty;
+    private string _externalEditor = string.Empty;
 
     public UiSettings(SettingsRepository? repo = null)
     {
@@ -124,6 +126,11 @@ public sealed class UiSettings : ObservableObject
             {
                 _windowGeometry = geometry ?? string.Empty;
             }
+
+            if (all.TryGetValue(KeyExternalEditor, out var editor))
+            {
+                _externalEditor = editor ?? string.Empty;
+            }
         }
         catch (Exception ex)
         {
@@ -143,6 +150,7 @@ public sealed class UiSettings : ObservableObject
         OnPropertyChanged(nameof(CloseToTray));
         OnPropertyChanged(nameof(MinimizeToTray));
         OnPropertyChanged(nameof(WindowGeometry));
+        OnPropertyChanged(nameof(ExternalEditor));
     }
 
     /// <summary>行高档位（0 紧凑 / 1 标准 / 2 宽松）。</summary>
@@ -276,6 +284,23 @@ public sealed class UiSettings : ObservableObject
             if (SetProperty(ref _windowGeometry, normalized))
             {
                 Persist(KeyWindowGeometry, normalized);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 外部音频编辑器（Audition / RX / Audacity / Sound Forge…）的可执行文件路径。
+    /// 空字符串 = 未指定，此时「用编辑器打开」回落到系统默认程序。
+    /// </summary>
+    public string ExternalEditor
+    {
+        get => _externalEditor;
+        set
+        {
+            var normalized = (value ?? string.Empty).Trim();
+            if (SetProperty(ref _externalEditor, normalized))
+            {
+                Persist(KeyExternalEditor, normalized);
             }
         }
     }

@@ -103,8 +103,10 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
         ApplyCommand = new RelayCommand(ApplyAsync, () => _analysis is not null && !IsBusy);
         SelectAllCommand = new RelayCommand(() => SetAllSelected(true), () => Rows.Count > 0 && !IsBusy);
         SelectNoneCommand = new RelayCommand(() => SetAllSelected(false), () => Rows.Count > 0 && !IsBusy);
+        // V10：模型可换，这里显示当前实际使用的模型，避免"以为换了其实没换"。
+        var model = _host.AiClassifier.Current;
         EngineText = _host.AiOrganizer.Classifier.IsAvailable
-            ? $"引擎就绪：YAMNet ONNX（AudioSet 521 类）+ UCS {UcsOfficialCatalog.Version} 官方分类表（{UcsOfficialCatalog.Count} 个子类），全部离线 CPU 推理"
+            ? $"引擎就绪：{model.Name}（AudioSet {model.ClassCount} 类）+ UCS {UcsOfficialCatalog.Version} 官方分类表（{UcsOfficialCatalog.Count} 个子类），全部离线 CPU 推理"
             : $"引擎不可用：{_host.AiOrganizer.Classifier.UnavailableReason}";
         if (!UcsOfficialCatalog.IsAvailable)
         {

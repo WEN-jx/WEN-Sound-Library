@@ -87,6 +87,9 @@ public sealed class AppHost : IDisposable
     /// <summary>AI 识别 + 一键 UCS 分类/重命名（V4；模型缺失时自动降级为文件名推断）。</summary>
     public AiOrganizeService AiOrganizer { get; private set; } = null!;
 
+    /// <summary>AI 模型选择器（V10）：设置里换模型后立即生效，不用重启。</summary>
+    public SwitchableClassifier AiClassifier { get; private set; } = null!;
+
     /// <summary>技术信息重算（V7：按勾选/按库补探，只读文件头写回六项元数据）。</summary>
     public ProbeComputeService ProbeCompute { get; private set; } = null!;
     public IBackupService Backup { get; private set; } = null!;
@@ -132,7 +135,10 @@ public sealed class AppHost : IDisposable
         Metadata = new MetadataService(Database, Clock, _log);
         Rename = new RenameEngine(Database, Clock, _log);
         Organizer = new LibraryOrganizer(Database, Metadata, LibraryService, Rename);
-        AiOrganizer = new AiOrganizeService(Database, new YamnetClassifier(), Organizer);
+        // V10：按用户上次选择的模型装配（默认 CED-mini；设置里可切回 YAMNet 或以后的模型）。
+        var savedModelId = await SettingsRepo.GetAsync(AiSettingKeys.Model, ct);
+        AiClassifier = new SwitchableClassifier(savedModelId);
+        AiOrganizer = new AiOrganizeService(Database, AiClassifier, Organizer);
         ProbeCompute = new ProbeComputeService(AudioFileRepo, Clock);
         Backup = new BackupService(Database, Clock);
         Player = new NAudioPlaybackEngine();
@@ -179,9 +185,19 @@ public sealed class AppHost : IDisposable
         await StartPlatformBestEffortAsync(ct);
     }
 
-    private async Task StartPlatformBestEffortAsync(CancellationToken ct)
+    /// <summary>
+    /// 切换 AI 模型并持久化（V10）。切换后下一次识别即用新模型，无需重启。
+    /// </summary>
+    /// <returns>true = 确实换成了另一个模型。</returns>
+    public async Task<bool> SelectAiModelAsync(string modelId, CancellationToken ct = default)
     {
-        try
+        var changed = AiClassifier.Select(modelId);
+        await SettingsRepo.SetAsync(AiSettingKeys.Model, AiClassifier.Current.Id, ct);
+        return changed;
+    }
+
+    private async Task StartPlatformBestEffortAsync(CancellationToken ct)
+    {        try
         {
             // StartAsync 铁律：失败不抛，只置 Unavailable。但 SDK 直连可能长时间无响应：
             // App 侧再加一道 10s 兜底超时，绝不阻塞启动（本地功能不受影响）。

@@ -1,4 +1,5 @@
 using WENSoundLibrary.App.Infrastructure;
+using WENSoundLibrary.Core.Ai;
 using WENSoundLibrary.Core.Search;
 
 namespace WENSoundLibrary.App.ViewModels.Dialogs;
@@ -57,6 +58,8 @@ public sealed class SettingsDialogViewModel : ObservableObject
     private string _dataRootHint = string.Empty;
     private int _unsupportedCount;
     private bool _isDataBusy;
+    private string _aiModelSummary = string.Empty;
+    private string _aiModelStatus = string.Empty;
 
     public SettingsDialogViewModel(AppHost host, UiSettings ui, int initialTabIndex = 0)
     {
@@ -89,11 +92,139 @@ public sealed class SettingsDialogViewModel : ObservableObject
         ChangeDataRootCommand = new RelayCommand(() => _ = ChangeDataRootAsync(), () => !IsDataBusy);
         ResetDataRootCommand = new RelayCommand(() => _ = ResetDataRootAsync(), () => !IsDataBusy && IsCustomRoot);
         ClearLogsCommand = new RelayCommand(ClearLogs, () => !IsDataBusy);
+        ChooseEditorCommand = new RelayCommand(ChooseEditor);
+        ClearEditorCommand = new RelayCommand(() => Ui.ExternalEditor = string.Empty);
         RefreshUsageCommand = new RelayCommand(RefreshUsage);
 
         _ = LoadSummaryAsync();
         _ = LoadIndexHealthAsync();
         RefreshUsage();
+        RefreshAiModelState();
+    }
+
+    // ---- AI 识别（V10）----
+
+    /// <summary>可选模型名（下拉框数据源）。</summary>
+    public IReadOnlyList<string> AiModelNames { get; } = [.. AiModelCatalog.All.Select(m => m.Name)];
+
+    /// <summary>当前模型在下拉框里的下标；切换时立即落库并生效。</summary>
+    public int AiModelIndex
+    {
+        get
+        {
+            var current = _host.AiClassifier.Current;
+            for (var i = 0; i < AiModelCatalog.All.Count; i++)
+            {
+                if (string.Equals(AiModelCatalog.All[i].Id, current.Id, StringComparison.OrdinalIgnoreCase))
+                {
+                    return i;
+                }
+            }
+
+            return 0;
+        }
+        set
+        {
+            if (value < 0 || value >= AiModelCatalog.All.Count)
+            {
+                return;
+            }
+
+            var target = AiModelCatalog.All[value];
+            if (string.Equals(target.Id, _host.AiClassifier.Current.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            _ = ApplyAiModelAsync(target);
+        }
+    }
+
+    /// <summary>模型的一句话说明（类别数 / 速度 / 适合什么素材）。</summary>
+    public string AiModelSummary
+    {
+        get => _aiModelSummary;
+        private set => SetProperty(ref _aiModelSummary, value);
+    }
+
+    /// <summary>模型可用状态（缺少模型文件时在这里说清楚，而不是等识别时才报错）。</summary>
+    public string AiModelStatus
+    {
+        get => _aiModelStatus;
+        private set => SetProperty(ref _aiModelStatus, value);
+    }
+
+    private async Task ApplyAiModelAsync(AiModelInfo target)
+    {
+        try
+        {
+            await _host.SelectAiModelAsync(target.Id);
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "切换 AI 模型失败");
+        }
+
+        RefreshAiModelState();
+        OnPropertyChanged(nameof(AiModelIndex));
+    }
+
+    // ---- 外部编辑器（V10）----
+
+    /// <summary>探测结果的说明文字：装了什么就直接说，没装就告诉用户还能手动选。</summary>
+    public string EditorHint
+    {
+        get
+        {
+            var detected = ExternalEditorCatalog.Detect();
+            return detected.Count == 0
+                ? "没探测到常见编辑器（Audition / RX / Sound Forge / WaveLab / REAPER / Audacity）。可手动选择任意 exe；留空时右键菜单会提示去哪设置。"
+                : "已探测到：" + string.Join("、", detected.Select(e => e.Name)) + "。留空则自动使用第一个。";
+        }
+    }
+
+    /// <summary>当前外部编辑器路径（绑定到设置页的只读文本框）。</summary>
+    public string ExternalEditorPath
+    {
+        get => Ui.ExternalEditor;
+        set
+        {
+            if (string.Equals(Ui.ExternalEditor, value, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Ui.ExternalEditor = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(EditorHint));
+        }
+    }
+
+    public RelayCommand ChooseEditorCommand { get; }
+    public RelayCommand ClearEditorCommand { get; }
+
+    private void ChooseEditor()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择外部音频编辑器",
+            Filter = "可执行文件 (*.exe)|*.exe|所有文件 (*.*)|*.*",
+            CheckFileExists = true,
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            ExternalEditorPath = dialog.FileName;
+        }
+    }
+
+    private void RefreshAiModelState()
+    {
+        var current = _host.AiClassifier.Current;
+        AiModelSummary = $"{current.Summary}　·　{current.Note}";
+        AiModelStatus = _host.AiClassifier.IsAvailable
+            ? "模型已就绪（纯本地 CPU 推理，不上传音频）"
+            : $"模型不可用：{_host.AiClassifier.UnavailableReason}";
     }
 
     public UiSettings Ui { get; }
