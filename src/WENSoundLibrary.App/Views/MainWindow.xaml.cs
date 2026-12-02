@@ -1,9 +1,11 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using Key = System.Windows.Input.Key;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using Keyboard = System.Windows.Input.Keyboard;
 using ModifierKeys = System.Windows.Input.ModifierKeys;
+using WENSoundLibrary.App.Infrastructure;
 using WENSoundLibrary.App.ViewModels;
 
 namespace WENSoundLibrary.App.Views;
@@ -17,6 +19,8 @@ public partial class MainWindow
 {
     private readonly MainViewModel _vm;
     private readonly System.Windows.Threading.DispatcherTimer _progressTimer;
+    private readonly TrayIconHost _tray;
+    private bool _reallyExit;
 
     public MainWindow(AppHost host)
     {
@@ -59,12 +63,152 @@ public partial class MainWindow
 
         PreviewKeyDown += OnPreviewKeyDownHandler;
 
-        Loaded += async (_, _) => await _vm.InitializeAsync();
-        Closing += (_, _) =>
+        Loaded += async (_, _) =>
+        {
+            RestoreWindowGeometry();
+            await _vm.InitializeAsync();
+        };
+
+        // 托盘：关闭 / 最小化默认收进后台继续运行（音效库类工具的标准行为）。
+        _tray = new TrayIconHost("WEN Sound Library");
+        _tray.ShowRequested += (_, _) => RestoreFromTray();
+        _tray.SettingsRequested += (_, _) =>
+        {
+            RestoreFromTray();
+            _vm.SettingsCommand.Execute(null);
+        };
+        _tray.ExitRequested += (_, _) => ExitApplication();
+        Closing += OnWindowClosing;
+        StateChanged += OnWindowStateChanged;
+    }
+
+    /// <summary>恢复上次窗口位置与大小（越界或分辨率变化时回退到居中默认值）。</summary>
+    private void RestoreWindowGeometry()
+    {
+        var raw = _vm.Ui.WindowGeometry;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return;
+        }
+
+        var parts = raw.Split(',');
+        if (parts.Length < 5 ||
+            !double.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var left) ||
+            !double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var top) ||
+            !double.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var width) ||
+            !double.TryParse(parts[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var height))
+        {
+            return;
+        }
+
+        width = Math.Max(MinWidth, width);
+        height = Math.Max(MinHeight, height);
+
+        // 屏幕被拔掉/分辨率变小后，旧坐标可能落在可视区域外——此时不恢复位置，只保留尺寸。
+        var maxRight = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth;
+        var maxBottom = SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight;
+        var visible = left + 80 >= SystemParameters.VirtualScreenLeft && left + 80 <= maxRight &&
+                      top + 40 >= SystemParameters.VirtualScreenTop && top + 40 <= maxBottom;
+        if (visible)
+        {
+            Left = left;
+            Top = top;
+        }
+
+        Width = Math.Min(width, SystemParameters.VirtualScreenWidth);
+        Height = Math.Min(height, SystemParameters.VirtualScreenHeight);
+
+        if (parts[4] == "1")
+        {
+            WindowState = WindowState.Maximized;
+        }
+    }
+
+    /// <summary>保存窗口位置与大小（最大化时取还原尺寸，避免下次以满屏尺寸居中）。</summary>
+    private void SaveWindowGeometry()
+    {
+        try
+        {
+            var bounds = WindowState == WindowState.Normal
+                ? new Rect(Left, Top, Width, Height)
+                : RestoreBounds;
+            if (bounds.Width < 100 || bounds.Height < 100)
+            {
+                return;
+            }
+
+            var state = WindowState == WindowState.Maximized ? 1 : 0;
+            _vm.Ui.WindowGeometry = string.Join(',',
+                bounds.Left.ToString("F0", System.Globalization.CultureInfo.InvariantCulture),
+                bounds.Top.ToString("F0", System.Globalization.CultureInfo.InvariantCulture),
+                bounds.Width.ToString("F0", System.Globalization.CultureInfo.InvariantCulture),
+                bounds.Height.ToString("F0", System.Globalization.CultureInfo.InvariantCulture),
+                state);
+        }
+        catch (Exception)
+        {
+            // 几何记忆失败不影响退出。
+        }
+    }
+
+    /// <summary>点关闭按钮：默认隐藏到托盘继续运行；真正退出走托盘菜单或主菜单「退出」。</summary>
+    private void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        SaveWindowGeometry();
+        if (_reallyExit)
         {
             _progressTimer.Stop();
             _vm.Player.Engine.Dispose();
-        };
+            _tray.Dispose();
+            return;
+        }
+
+        if (!_vm.Ui.CloseToTray)
+        {
+            _progressTimer.Stop();
+            _vm.Player.Engine.Dispose();
+            _tray.Dispose();
+            return;
+        }
+
+        e.Cancel = true;
+        Hide();
+        if (!_vm.Ui.TrayHintShown)
+        {
+            _vm.Ui.TrayHintShown = true;
+            _tray.ShowBalloon("WEN Sound Library 仍在后台运行",
+                "扫描和计算不受影响。双击托盘图标可恢复窗口；右键 →「退出」才会真正关闭。");
+        }
+    }
+
+    /// <summary>最小化：按设置收进托盘（不占任务栏）。</summary>
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState == WindowState.Minimized && _vm.Ui.MinimizeToTray)
+        {
+            Hide();
+        }
+    }
+
+    /// <summary>从托盘恢复：显示窗口、还原状态、置前。</summary>
+    private void RestoreFromTray()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Activate();
+        Topmost = true;
+        Topmost = false; // 先置顶再取消，确保从其他程序前台抢回焦点
+    }
+
+    /// <summary>唯一真正的退出路径（托盘菜单「退出」/ 主菜单「退出」）。</summary>
+    private void ExitApplication()
+    {
+        _reallyExit = true;
+        System.Windows.Application.Current?.Shutdown();
     }
 
     /// <summary>聚焦全局搜索框（Ctrl+F / “/”）。</summary>
@@ -300,7 +444,7 @@ public partial class MainWindow
         }
     }
 
-    private void OnMenuExit(object sender, RoutedEventArgs e) => Close();
+    private void OnMenuExit(object sender, RoutedEventArgs e) => ExitApplication();
 }
 
 /// <summary>可视化树查找扩展。</summary>

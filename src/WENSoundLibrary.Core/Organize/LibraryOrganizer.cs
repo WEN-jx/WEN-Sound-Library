@@ -28,6 +28,19 @@ public sealed record FolderGroup(
     public string CategoryLabel => Category.Label;
 }
 
+/// <summary>预览行来源常量（避免各处拼字符串漂移）。</summary>
+public static class AiSources
+{
+    /// <summary>文件名已有明确语义，保留原名与原分类（V8 名称优先）。</summary>
+    public const string Preserved = "保留原名";
+
+    /// <summary>YAMNet 识别成功。</summary>
+    public const string Recognized = "AI 识别";
+
+    /// <summary>识别不可用/失败，按路径与文件名推断。</summary>
+    public const string Inferred = "路径推断";
+}
+
 /// <summary>单个音频文件的 UCS 命名预览行。</summary>
 public sealed record NamingFileRow(
     string AudioFileId,
@@ -54,13 +67,24 @@ public sealed record NamingFileRow(
     string? AiFamilyZh = null,
     string? AiCategoryZh = null,
     string? AiSubZh = null,
-    string? AiCatId = null)
+    string? AiCatId = null,
+    // V8：这条结果是怎么来的（保留原名 / AI 识别 / 路径推断），用于预览表与摘要。
+    string? AiSource = null)
 {
     public string OldName => string.IsNullOrWhiteSpace(DisplayName) ? FileName : DisplayName;
     public string CategoryLabel => Category.Label;
     public string FolderLabel => string.IsNullOrWhiteSpace(FolderName) ? FolderPath : FolderName;
     public bool CanSelect => NeedsChange && string.IsNullOrEmpty(ConflictReason);
     public bool HasAi => !string.IsNullOrWhiteSpace(AiLabelEn);
+
+    /// <summary>来源标签（保留原名 / AI 识别 / 路径推断）。</summary>
+    public string SourceLabel => string.IsNullOrWhiteSpace(AiSource) ? "—" : AiSource!;
+
+    /// <summary>该行是否被「名称优先」策略保留（不识别、不改名、不写分类）。</summary>
+    public bool IsPreserved => string.Equals(AiSource, AiSources.Preserved, StringComparison.Ordinal);
+
+    /// <summary>原分类展示（未分类 / 分类名）；与 AI 建议分类分列显示，互不覆盖。</summary>
+    public string ExistingCategoryLabel => string.IsNullOrWhiteSpace(ExistingCategoryName) ? "未分类" : ExistingCategoryName!;
 
     /// <summary>一级分类展示（环境声/音效/人声/动物/音乐/机械与交通）；无 AI 结果时为 “—”。</summary>
     public string AiFamilyLabel => string.IsNullOrWhiteSpace(AiFamilyZh) ? "—" : AiFamilyZh!;

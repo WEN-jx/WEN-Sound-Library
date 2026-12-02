@@ -49,6 +49,9 @@
                 BorderThickness="1" CornerRadius="3" Padding="10,8" Margin="0,8,0,0">
             <StackPanel>
                 <WrapPanel>
+                    <CheckBox Content="已有名称的保留原名（只识别 1234 这类通用名）"
+                              IsChecked="{Binding PreserveNamedFiles, Mode=TwoWay}" Margin="0,0,16,4"
+                              ToolTip="勾选后：文件名已有明确类别含义（如「雨声_屋檐」「Door Slam」）时保留原名与原分类，不跑模型；只有纯编号/无意义名才识别" />
                     <CheckBox Content="描述用 AI 标签（统一命名格式）"
                               IsChecked="{Binding UseAiLabelAsDescription, Mode=TwoWay}" Margin="0,0,16,4" />
                     <CheckBox Content="写入 UCS 分类（覆盖选中文件现有分类）"
@@ -91,11 +94,13 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="一级（环境声/音效）" Binding="{Binding FamilyLabel}" Width="118" IsReadOnly="True" />
-                <DataGridTextColumn Header="二级（UCS 大类 · 子类）" Binding="{Binding PathLabel}" Width="150" IsReadOnly="True" />
-                <DataGridTextColumn Header="CatID" Binding="{Binding CatIdLabel}" Width="96" IsReadOnly="True" />
-                <DataGridTextColumn Header="AI 标签" Binding="{Binding AiLabel}" Width="170" IsReadOnly="True" />
-                <DataGridTextColumn Header="置信度" Binding="{Binding ScoreText}" Width="58" IsReadOnly="True" />
+                <DataGridTextColumn Header="来源" Binding="{Binding SourceLabel}" Width="82" IsReadOnly="True" />
+                <DataGridTextColumn Header="原分类" Binding="{Binding ExistingCategoryLabel}" Width="104" IsReadOnly="True" />
+                <DataGridTextColumn Header="一级（环境声/音效）" Binding="{Binding FamilyLabel}" Width="112" IsReadOnly="True" />
+                <DataGridTextColumn Header="二级（UCS 大类 · 子类）" Binding="{Binding PathLabel}" Width="138" IsReadOnly="True" />
+                <DataGridTextColumn Header="CatID" Binding="{Binding CatIdLabel}" Width="92" IsReadOnly="True" />
+                <DataGridTextColumn Header="AI 标签" Binding="{Binding AiLabel}" Width="150" IsReadOnly="True" />
+                <DataGridTextColumn Header="置信度" Binding="{Binding ScoreText}" Width="56" IsReadOnly="True" />
                 <DataGridTextColumn Header="原文件名" Binding="{Binding OldName}" Width="*" IsReadOnly="True" />
                 <DataGridTextColumn Header="新文件名（UCS）" Binding="{Binding NewName}" Width="*" IsReadOnly="True" />
                 <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="100" IsReadOnly="True" />

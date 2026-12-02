@@ -1,0 +1,64 @@
+<Window x:Class="WENSoundLibrary.App.Views.Dialogs.ProbeReportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="计算信息报告" Height="560" Width="980"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ShowActivated="False"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVisible" />
+    </Window.Resources>
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="{Binding Headline}" FontSize="15" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Legend}" Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}"
+                BorderThickness="1" CornerRadius="3" Padding="10,8" Margin="0,10,0,0">
+            <WrapPanel>
+                <TextBlock Text="只看：" VerticalAlignment="Center" Style="{StaticResource DimText}" />
+                <RadioButton Content="全部未完成" IsChecked="{Binding ShowAll, Mode=TwoWay}" Margin="10,0,12,0" VerticalAlignment="Center" />
+                <RadioButton Content="仅失败" IsChecked="{Binding ShowFailedOnly, Mode=TwoWay}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                <RadioButton Content="仅跳过" IsChecked="{Binding ShowSkippedOnly, Mode=TwoWay}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding CountText}" Style="{StaticResource FaintText}" VerticalAlignment="Center" Margin="10,0,0,0" />
+            </WrapPanel>
+        </Border>
+
+        <DataGrid Grid.Row="2" Margin="0,10,0,0"
+                  ItemsSource="{Binding Rows}"
+                  AutoGenerateColumns="False" IsReadOnly="True"
+                  SelectionMode="Extended" CanUserAddRows="False" CanUserDeleteRows="False"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                  Background="{StaticResource Panel}" Foreground="{StaticResource Text}"
+                  RowBackground="Transparent" AlternatingRowBackground="Transparent"
+                  BorderBrush="{StaticResource Border}" BorderThickness="1"
+                  VirtualizingPanel.VirtualizationMode="Recycling" EnableRowVirtualization="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="结果" Binding="{Binding Kind}" Width="64" />
+                <DataGridTextColumn Header="文件名" Binding="{Binding FileName}" Width="220" />
+                <DataGridTextColumn Header="原因" Binding="{Binding Reason}" Width="330" />
+                <DataGridTextColumn Header="路径" Binding="{Binding Path}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="3">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="复制清单" Click="OnCopy" Padding="14,4" />
+                <Button Content="导出 CSV…" Click="OnExportCsv" Padding="14,4" Margin="8,0,0,0" />
+                <Button Content="关闭" Click="OnClose" Padding="14,4" Margin="8,0,0,0" />
+                <Button Content="{Binding CleanButtonText}" Click="OnCleanUnsupported" Padding="14,4" Margin="16,0,0,0"
+                        Style="{StaticResource PrimaryButton}"
+                        ToolTip="{Binding CleanButtonTip}"
+                        Visibility="{Binding HasCleanableSkipped, Converter={StaticResource BoolVisible}}" />
+            </StackPanel>
+            <TextBlock Text="{Binding FooterText}" Style="{StaticResource FaintText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+    </Grid>
+</Window>

@@ -22,6 +22,8 @@ public sealed class MainViewModel : ObservableObject
     private readonly AppHost _host;
     private CancellationTokenSource _scanCts = new();
     private bool _importing;
+    private ProbeComputeReport? _lastProbeReport;
+    private Views.Dialogs.ProbeReportWindow? _probeReportWindow;
 
     public MainViewModel(AppHost host)
     {
@@ -63,6 +65,8 @@ public sealed class MainViewModel : ObservableObject
         OrganizeCommand = new RelayCommand(OpenOrganizeDialog);
         AiClassifyCommand = new RelayCommand(OpenAiClassifyDialog);
         ComputeInfoCommand = new RelayCommand(ComputeInfoAsync);
+        CleanUnsupportedCommand = new RelayCommand(CleanUnsupportedAsync);
+        ProbeReportCommand = new RelayCommand(() => ShowProbeReport(activate: true), () => _lastProbeReport is not null);
         TaskCenterCommand = new RelayCommand(OpenTaskCenterDialog);
         SettingsCommand = new RelayCommand(OpenSettingsDialog);
         AboutCommand = new RelayCommand(OpenAboutDialog);
@@ -91,6 +95,8 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand OrganizeCommand { get; }
     public RelayCommand AiClassifyCommand { get; }
     public RelayCommand ComputeInfoCommand { get; }
+    public RelayCommand CleanUnsupportedCommand { get; }
+    public RelayCommand ProbeReportCommand { get; }
     public RelayCommand TaskCenterCommand { get; }
     public RelayCommand SettingsCommand { get; }
     public RelayCommand AboutCommand { get; }
@@ -751,11 +757,117 @@ public sealed class MainViewModel : ObservableObject
         // 就地刷新已加载行（保留勾选与滚动位置）；只有“算选中项”才可能整表重载。
         List.ApplyProbeResults(report.Results);
 
-        var summary = report.Failed == 0
-            ? $"技术信息计算完成：{scopeLabel}，成功 {report.Computed:N0} 个。"
-            : $"技术信息计算完成：{scopeLabel}，成功 {report.Computed:N0}，失败 {report.Failed:N0}" +
-              (report.Errors.Count > 0 ? $"（首个原因：{report.Errors[0].Error}）" : string.Empty);
+        var summaryParts = new List<string> { $"技术信息计算完成：{scopeLabel}，成功 {report.Computed:N0}" };
+        if (report.Failed > 0)
+        {
+            summaryParts.Add($"失败 {report.Failed:N0}");
+        }
+
+        if (report.Skipped > 0)
+        {
+            summaryParts.Add($"跳过非音频 {report.Skipped:N0}");
+        }
+
+        var summary = string.Join("，", summaryParts) + "。";
+        if (report.Failed > 0 && report.Errors.Count > 0)
+        {
+            summary += $"失败首要原因：{report.Errors[0].Error}。";
+        }
+
+        if (report.Skipped > 0)
+        {
+            summary += "（跳过项多是旧版扫描误入库的非音频文件或 macOS 资源分叉，可用本报告底部的「清理垃圾索引…」" +
+                       "或 菜单 →「清理非音频索引…」移除；不会删除磁盘文件）";
+        }
+
         Status.Show(summary);
+
+        // 有失败/跳过时单独开一张报告（非模态、不抢焦点），不打断继续操作。
+        _lastProbeReport = report;
+        ProbeReportCommand.RaiseCanExecuteChanged();
+        if (report.Failed > 0 || report.Skipped > 0)
+        {
+            ShowProbeReport(activate: false);
+        }
+    }
+
+    /// <summary>打开上一次计算报告（非模态；已有窗口则复用并前置）。</summary>
+    private void ShowProbeReport(bool activate)
+    {
+        if (_lastProbeReport is null)
+        {
+            return;
+        }
+
+        if (_probeReportWindow is { IsLoaded: true })
+        {
+            if (activate)
+            {
+                _probeReportWindow.Activate();
+            }
+
+            return;
+        }
+
+        var window = new Views.Dialogs.ProbeReportWindow(_lastProbeReport, CleanUnsupportedCommand)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow,
+        };
+        window.Closed += (_, _) => _probeReportWindow = null;
+        _probeReportWindow = window;
+        window.Show();
+    }
+
+    /// <summary>
+    /// 清理旧版扫描误入库的非音频索引（.sfk/.txt/.url/.pdf 等）与 macOS 资源分叉（._xxx.wav）。
+    /// 只删数据库索引，不动磁盘文件；先预览数量与样例，再二次确认。
+    /// 范围跟随左侧选中的音效库；停在「全部文件」时清理全库。
+    /// </summary>
+    private async Task CleanUnsupportedAsync()
+    {
+        var libraryId = Nav.SelectedNode?.LibraryId;
+        var scopeLabel = string.IsNullOrWhiteSpace(libraryId) ? "全部音效库" : $"「{Nav.SelectedNode?.Name}」";
+        var scopePrefix = string.IsNullOrWhiteSpace(libraryId) ? "在全部音效库中" : $"在「{Nav.SelectedNode?.Name}」中";
+        try
+        {
+            var stats = await _host.AudioFileRepo.CountUnsupportedAsync(libraryId, CancellationToken.None);
+            if (stats.IsEmpty)
+            {
+                Status.Show("没有需要清理的垃圾索引——当前范围内所有记录都是受支持的音频格式。");
+                return;
+            }
+
+            var preview = await _host.AudioFileRepo.PreviewUnsupportedAsync(libraryId, 8, CancellationToken.None);
+            var sampleText = string.Join("\n", preview.Select(x => "  · " + x.Path));
+            var confirm = System.Windows.MessageBox.Show(
+                $"{scopePrefix}发现 {stats.ToSummary()}\n\n样例：\n{sampleText}\n\n" +
+                "资源分叉是 macOS 拷盘时生成的 ._xxx 元数据文件；非音频扩展名则是旧版扫描误把 " +
+                ".sfk（Sound Forge 波形缓存）、.hdp/.h2（Cubase 峰值）、.url/.txt/.pdf 等当成音频加入的。\n" +
+                "清理只删除数据库索引，不会删除磁盘上的任何文件。\n\n是否继续？",
+                "清理垃圾索引",
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Warning);
+            if (confirm != System.Windows.MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            Status.Show($"正在清理 {stats.Total:N0} 条垃圾索引…");
+            var deleted = await _host.AudioFileRepo.DeleteUnsupportedAsync(libraryId, CancellationToken.None);
+
+            // 报告里的「跳过」行已被删掉，旧报告再打开只会误导，直接失效。
+            _lastProbeReport = null;
+            ProbeReportCommand.RaiseCanExecuteChanged();
+
+            await ReloadListAsync();
+            await Nav.RefreshAsync();
+            Status.Show($"已清理 {deleted:N0} 条垃圾索引（磁盘文件未被改动）。");
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "清理非音频索引失败");
+            Status.Show($"清理失败：{ex.Message}");
+        }
     }
 
     private void OpenTaskCenterDialog()
@@ -788,6 +900,23 @@ public sealed class MainViewModel : ObservableObject
 
         // 关闭后按最新偏好重排一次（例如刚把自动收起关掉）
         ApplyResponsiveLayout(System.Windows.Application.Current?.MainWindow?.ActualWidth ?? 1280);
+
+        // 设置页里若做过索引清理，列表与左侧库计数都要重取，否则仍显示已删掉的记录。
+        if (vm.IndexCleaned)
+        {
+            Status.Show("已清理非音频索引，正在刷新列表…");
+            _ = RefreshAfterIndexCleanAsync();
+        }
+    }
+
+    private async Task RefreshAfterIndexCleanAsync()
+    {
+        // 旧报告里的跳过行已被清掉，不作废会让「上次计算报告…」显示已不存在的记录。
+        _lastProbeReport = null;
+        ProbeReportCommand.RaiseCanExecuteChanged();
+        await ReloadListAsync();
+        await Nav.RefreshAsync();
+        Status.Show("垃圾索引已清理（磁盘文件未被改动）。");
     }
 
     // ---- 备份 / 恢复 ----

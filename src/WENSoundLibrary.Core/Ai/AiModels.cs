@@ -45,13 +45,19 @@ public sealed record AiProgress(int Done, int Total, string CurrentName);
 /// <param name="MaxLabels">每个文件保留的候选标签数。</param>
 /// <param name="UseAiLabelAsDescription">true=新名描述取 AI 标签；false=沿用原文件名描述。</param>
 /// <param name="CreatorId">UCS 四段式的 CreatorID（署名，默认 WEN）。</param>
+/// <param name="PreserveNamedFiles">
+/// true（默认）= 文件名已有明确语义时保留原名、不跑模型，只识别 `1234.wav` 这类通用名；
+/// false = 全部重新识别（旧行为）。
+/// </param>
 public sealed record AiClassifyOptions(
     float MinScore = 0.25f,
     int MaxLabels = 3,
     /// <summary>UCS 新名的描述来源：true=AI 标签（统一命名格式）；false=沿用原文件名描述。</summary>
     bool UseAiLabelAsDescription = true,
     /// <summary>UCS 四段式的 CreatorID：录音师/声音设计师/厂牌缩写。</summary>
-    string CreatorId = "WEN")
+    string CreatorId = "WEN",
+    /// <summary>已有明确名称的素材保留原名、不参与识别（V8 默认开启）。</summary>
+    bool PreserveNamedFiles = true)
 {
     public static AiClassifyOptions Default { get; } = new();
 }

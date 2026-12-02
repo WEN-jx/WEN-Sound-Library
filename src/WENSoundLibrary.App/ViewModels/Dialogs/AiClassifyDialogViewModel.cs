@@ -36,6 +36,15 @@ public sealed class AiNamingRow : ObservableObject
 
     public string CategoryLabel => Row.CategoryLabel;
 
+    /// <summary>原分类（未分类 / 具体分类名）——与 AI 建议分类分列显示，不叠加。</summary>
+    public string ExistingCategoryLabel => Row.ExistingCategoryLabel;
+
+    /// <summary>来源：保留原名 / AI 识别 / 路径推断。</summary>
+    public string SourceLabel => Row.SourceLabel;
+
+    /// <summary>该行是否被「名称优先」保留（不识别、不改名）。</summary>
+    public bool IsPreserved => Row.IsPreserved;
+
     /// <summary>一级分类：环境声 / 音效 / 人声 / 动物 / 音乐 / 机械与交通。</summary>
     public string FamilyLabel => Row.AiFamilyLabel;
 
@@ -77,6 +86,7 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
     private string _minScoreText = "0.25";
     private string _creatorIdText = "WEN";
     private bool _useAiLabelAsDescription = true;
+    private bool _preserveNamedFiles = true;
     private string _summaryText = "选择音效库后点击“AI 识别”。";
     private string _statusText = string.Empty;
     private string _conflictText = string.Empty;
@@ -172,6 +182,16 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
         set => SetProperty(ref _useAiLabelAsDescription, value);
     }
 
+    /// <summary>
+    /// true（默认）= 文件名已有明确语义时保留原名与原分类，只识别 1234.wav 这类通用名；
+    /// false = 全部重新识别（旧行为）。
+    /// </summary>
+    public bool PreserveNamedFiles
+    {
+        get => _preserveNamedFiles;
+        set => SetProperty(ref _preserveNamedFiles, value);
+    }
+
     public bool ApplyCategories
     {
         get => _applyCategories;
@@ -260,7 +280,7 @@ public sealed class AiClassifyDialogViewModel : ObservableObject
         }
 
         var creatorId = string.IsNullOrWhiteSpace(CreatorIdText) ? UcsNaming.DefaultCreatorId : CreatorIdText.Trim();
-        return new AiClassifyOptions(minScore, 3, UseAiLabelAsDescription, creatorId);
+        return new AiClassifyOptions(minScore, 3, UseAiLabelAsDescription, creatorId, PreserveNamedFiles);
     }
 
     private async Task ClassifyAsync(IReadOnlySet<string>? audioFileIds)

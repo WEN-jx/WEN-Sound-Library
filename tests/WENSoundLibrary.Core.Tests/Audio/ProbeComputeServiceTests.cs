@@ -137,7 +137,8 @@ public sealed class ProbeComputeServiceTests : IDisposable
         var report = await service.ComputeByIdsAsync([file.Id], null, CancellationToken.None);
 
         Assert.Equal(0, report.Computed);
-        Assert.Equal(1, report.Failed);
+        Assert.Equal(0, report.Failed);
+        Assert.Equal(1, report.Skipped);
         Assert.Contains("不存在", report.Errors[0].Error);
 
         var loaded = await repo.GetByIdAsync(file.Id, CancellationToken.None);
@@ -261,5 +262,80 @@ public sealed class ProbeComputeServiceTests : IDisposable
         Assert.Equal(0, report.Computed);
         Assert.Empty(report.Results);
         Assert.Empty(report.Errors);
+    }
+
+    [Fact]
+    public async Task ComputeByIdsAsync_NonAudioIndex_SkippedNotFailed()
+    {
+        var (repo, service) = await OpenAsync();
+
+        // 旧版扫描误入库的 .sfk（Sound Forge 波形缓存）：真实存在、但不是音频容器。
+        var sfkPath = Path.Combine(_root, "hit.sfk");
+        File.WriteAllBytes(sfkPath, [0x00, 0x01, 0x02, 0x03]);
+        var file = TestData.NewAudioFile("lib-1", "hit.sfk") with
+        {
+            Path = sfkPath,
+            FileSize = 4,
+            ProbeStatus = ProbeStatus.Failed,
+            ProbeError = "旧版遗留",
+        };
+        await repo.InsertBatchAsync([file], CancellationToken.None);
+
+        var report = await service.ComputeByIdsAsync([file.Id], null, CancellationToken.None);
+
+        Assert.Equal(0, report.Computed);
+        Assert.Equal(0, report.Failed);   // 关键的“不再误报失败”
+        Assert.Equal(1, report.Skipped);
+        Assert.Empty(report.Errors);
+        Assert.True(report.Results[0].Skipped);
+
+        // 跳过不写库：原记录原样保留。
+        var loaded = await repo.GetByIdAsync(file.Id, CancellationToken.None);
+        Assert.Equal(ProbeStatus.Failed, loaded!.ProbeStatus);
+        Assert.Equal("旧版遗留", loaded.ProbeError);
+    }
+
+    [Fact]
+    public async Task ComputeByIdsAsync_MacResourceFork_SkippedNotFailed()
+    {
+        var (repo, service) = await OpenAsync();
+
+        // macOS AppleDouble：._xxx.wav 与音频同扩展名，内容却是元数据。
+        var path = Path.Combine(_root, "._door.wav");
+        File.WriteAllBytes(path, [0x00, 0x05, 0x16, 0x07]);
+        var file = TestData.NewAudioFile("lib-1", "._door.wav") with
+        {
+            Path = path, FileSize = 4, ProbeStatus = ProbeStatus.Failed,
+        };
+        await repo.InsertBatchAsync([file], CancellationToken.None);
+
+        var report = await service.ComputeByIdsAsync([file.Id], null, CancellationToken.None);
+
+        Assert.Equal(1, report.Skipped);
+        Assert.Equal(0, report.Failed);
+        Assert.Contains("资源文件", report.Results[0].Error);
+    }
+
+    [Fact]
+    public async Task ComputeByIdsAsync_MixedBatch_SeparatesSuccessFailureSkip()
+    {
+        var (repo, service) = await OpenAsync();
+        var (goodPath, goodSize) = WriteWav("good.wav");
+        var badPath = Path.Combine(_root, "bad.wav");
+        File.WriteAllBytes(badPath, [0x49, 0x44, 0x33, 0x03]); // ID3 头，不是 RIFF
+        var txtPath = Path.Combine(_root, "readme.txt");
+        File.WriteAllText(txtPath, "not audio");
+
+        var good = TestData.NewAudioFile("lib-1", "good.wav") with { Path = goodPath, FileSize = goodSize, DurationMs = null, ProbeStatus = ProbeStatus.Failed };
+        var bad = TestData.NewAudioFile("lib-1", "bad.wav") with { Path = badPath, FileSize = 4, DurationMs = null, ProbeStatus = ProbeStatus.Failed };
+        var txt = TestData.NewAudioFile("lib-1", "readme.txt") with { Path = txtPath, FileSize = 11, ProbeStatus = ProbeStatus.Failed };
+        await repo.InsertBatchAsync([good, bad, txt], CancellationToken.None);
+
+        var report = await service.ComputeByIdsAsync([good.Id, bad.Id, txt.Id], null, CancellationToken.None);
+
+        Assert.Equal(3, report.Total);
+        Assert.Equal(1, report.Computed);
+        Assert.Equal(1, report.Failed);
+        Assert.Equal(1, report.Skipped);
     }
 }

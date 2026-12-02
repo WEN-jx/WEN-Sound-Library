@@ -20,6 +20,20 @@ public static class ProbeDispatcher
         ".m4a", ".mp4", ".m4b",
     };
 
+    /// <summary>扩展名是否属于可探测的音频容器（大小写不敏感）。</summary>
+    public static bool IsSupported(string path)
+        => !string.IsNullOrWhiteSpace(path) && SupportedExtensions.Contains(Path.GetExtension(path));
+
+    /// <summary>
+    /// macOS 在非 HFS 卷上生成的 AppleDouble 资源分叉文件：与音频同扩展名（如 `._Hit.wav`），
+    /// 内容是元数据而非音频，遇 RIFF 检查必然失败。扫描入口与计算信息都应把它当非音频跳过。
+    /// </summary>
+    public static bool IsResourceFork(string path)
+    {
+        var name = Path.GetFileName(path);
+        return name.StartsWith("._", StringComparison.Ordinal);
+    }
+
     public static ProbeResult ProbeFile(string path, long fileSize)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

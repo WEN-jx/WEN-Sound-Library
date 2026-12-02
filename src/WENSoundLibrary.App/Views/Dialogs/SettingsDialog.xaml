@@ -37,6 +37,14 @@
                     <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="22,0,0,0"
                                Text="关闭后，右侧详情面板只由「详情」标题栏上的按钮手动收起/展开。" />
 
+                    <TextBlock Text="窗口与后台运行" FontWeight="Bold" Margin="0,16,0,6" />
+                    <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="素材库需要常驻后台（扫描、计算、试听预热时不必反复启动）。真正退出请用托盘菜单「退出」或 菜单 ▾ →「退出」。" />
+                    <CheckBox Content="点关闭按钮时隐藏到系统托盘，继续在后台运行"
+                              IsChecked="{Binding Ui.CloseToTray, Mode=TwoWay}" Margin="0,0,0,8" />
+                    <CheckBox Content="最小化时隐藏到系统托盘（不占任务栏）"
+                              IsChecked="{Binding Ui.MinimizeToTray, Mode=TwoWay}" Margin="0,0,0,8" />
+
                     <TextBlock Text="素材列表显示的列" FontWeight="Bold" Margin="0,16,0,6" />
                     <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,0,0,8"
                                Text="窗口较窄时可以先隐藏次要列，让名称、时长、格式等关键信息不被挤到视野之外。★ 与 显示名 始终显示。" />
@@ -124,6 +132,21 @@
                                     Command="{Binding OpenFolderCommand}" CommandParameter="{Binding DataRoot}" />
                             <Button Content="打开日志目录" Padding="12,3" Margin="8,0,0,0"
                                     Command="{Binding OpenFolderCommand}" CommandParameter="{Binding LogsPath}" />
+                        </StackPanel>
+
+                        <Border Height="1" Background="{StaticResource Border}" Margin="0,16,0,14" />
+
+                        <TextBlock Text="索引清理" FontWeight="Bold" Margin="0,0,0,6" />
+                        <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap"
+                                   Text="旧版本扫描会把 .sfk / .hdp / .url / .txt 等非音频文件，以及 macOS 的 ._ 资源分叉一并写入索引。它们不会出声、也算不出技术信息，只会虚增素材数。清理仅删除数据库索引，磁盘文件原样保留。" />
+                        <TextBlock Text="{Binding IndexHealthSummary}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="清理垃圾索引…" Padding="12,3"
+                                    Command="{Binding CleanUnsupportedCommand}"
+                                    IsEnabled="{Binding HasUnsupported}"
+                                    ToolTip="扫描全库并移除非音频扩展名与 macOS ._ 资源分叉索引（会先弹确认框列出数量与分布）" />
+                            <Button Content="重新检查" Padding="12,3" Margin="8,0,0,0"
+                                    Command="{Binding RefreshIndexHealthCommand}" />
                         </StackPanel>
 
                         <TextBlock Style="{StaticResource FaintText}" TextWrapping="Wrap" Margin="0,12,0,0"

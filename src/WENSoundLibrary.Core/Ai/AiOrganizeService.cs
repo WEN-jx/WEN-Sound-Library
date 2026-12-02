@@ -63,6 +63,7 @@ public sealed class AiOrganizeService
         var classifierAvailable = _classifier.IsAvailable;
         var recognized = 0;
         var failed = 0;
+        var preserved = 0;
         var done = 0;
 
         foreach (var file in files)
@@ -72,6 +73,36 @@ public sealed class AiOrganizeService
 
             var folderPath = Path.GetDirectoryName(file.Path) ?? string.Empty;
             var folderName = Path.GetFileName(folderPath);
+
+            // V8 名称优先：文件名本身就是准确类别名（「雨声_屋檐」「Door Slam 01」）时，
+            // 保留原名与原分类、不跑模型——模型只会把好名字改坏。只有 1234.wav 这类通用名才识别。
+            if (options.PreserveNamedFiles && NameHeuristics.HasMeaningfulName(file.FileName, file.DisplayName))
+            {
+                var originalBase = Path.GetFileNameWithoutExtension(file.FileName);
+                var keepCategory = string.IsNullOrWhiteSpace(file.CategoryName)
+                    ? new UcsCategory("—", "—", "保留原分类", [])
+                    : new UcsCategory(file.CategoryId ?? "—", file.CategoryName!, file.CategoryName!, []);
+                rows.Add(new NamingFileRow(
+                    file.Id,
+                    file.Path,
+                    file.FileName,
+                    folderPath,
+                    folderName,
+                    file.DisplayName,
+                    file.CategoryId,
+                    file.CategoryName,
+                    keepCategory,
+                    originalBase,
+                    0,
+                    originalBase,
+                    file.FileName,
+                    false,
+                    false,
+                    null,
+                    AiSource: AiSources.Preserved));
+                preserved++;
+                continue;
+            }
 
             AiPrediction? top = null;
             string? error = null;
@@ -169,11 +200,12 @@ public sealed class AiOrganizeService
                 soundClass.FamilyZh,
                 soundClass.CategoryZh,
                 soundClass.SubZh,
-                soundClass.CatId));
+                soundClass.CatId,
+                error is not null ? AiSources.Inferred : AiSources.Recognized));
         }
 
         var summary = classifierAvailable
-            ? $"AI 识别完成：成功 {recognized} 个，失败/跳过 {failed} 个。"
+            ? $"AI 识别完成：识别 {recognized} 个，保留原名 {preserved} 个，失败/跳过 {failed} 个。"
             : $"AI 引擎不可用（{_classifier.UnavailableReason}），已按文件名/路径推断分类。";
 
         return new LibraryAnalysis(
@@ -389,9 +421,10 @@ public sealed class AiOrganizeService
         var result = new List<AiFileContext>();
         await using var cmd = _db.Connection.CreateCommand();
         cmd.CommandText =
-            "SELECT f.id, f.path, f.file_name, f.extension, m.display_name, m.category_id " +
+            "SELECT f.id, f.path, f.file_name, f.extension, m.display_name, m.category_id, c.name " +
             "FROM audio_files f " +
             "LEFT JOIN file_user_meta m ON m.audio_file_id = f.id " +
+            "LEFT JOIN categories c ON c.id = m.category_id " +
             "WHERE f.library_id = $l ORDER BY f.path";
         cmd.Parameters.AddWithValue("$l", libraryId);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -403,7 +436,8 @@ public sealed class AiOrganizeService
                 reader.GetString(2),
                 reader.IsDBNull(3) ? null : reader.GetString(3),
                 reader.IsDBNull(4) ? null : reader.GetString(4),
-                reader.IsDBNull(5) ? null : reader.GetString(5)));
+                reader.IsDBNull(5) ? null : reader.GetString(5),
+                reader.FieldCount > 6 && !reader.IsDBNull(6) ? reader.GetString(6) : null));
         }
 
         return result;
@@ -427,7 +461,8 @@ public sealed class AiOrganizeService
         string FileName,
         string? Extension,
         string? DisplayName,
-        string? CategoryId)
+        string? CategoryId,
+        string? CategoryName)
     {
         public bool IsSystemFile()
         {

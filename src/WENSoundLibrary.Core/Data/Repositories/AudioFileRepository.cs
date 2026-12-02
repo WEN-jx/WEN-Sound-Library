@@ -244,4 +244,52 @@ public sealed partial class AudioFileRepository
             lastRowid = batch[^1].RowId;
         }
     }
+
+    /// <summary>
+    /// 按 id 批量取签名（分块 IN，避免 SQLite 单语句参数上限）。
+    /// 返回不保证顺序；调用方用 Id 建字典索引。用于「计算信息」全选几十万条的场景，
+    /// 替代逐条 <see cref="GetByIdAsync"/> 的 N 次往返。
+    /// </summary>
+    public async Task<IReadOnlyList<AudioFileSignature>> GetSignaturesByIdsAsync(
+        IReadOnlyList<string> ids,
+        CancellationToken ct,
+        int chunkSize = 500)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var result = new List<AudioFileSignature>(ids.Count);
+        for (var offset = 0; offset < ids.Count; offset += chunkSize)
+        {
+            ct.ThrowIfCancellationRequested();
+            var take = Math.Min(chunkSize, ids.Count - offset);
+            var placeholders = string.Join(',', Enumerable.Range(0, take).Select(i => $"$id{i}"));
+            await using var cmd = _database.Connection.CreateCommand();
+            cmd.CommandText =
+                "SELECT rowid, id, path, file_size, modified_time_ms, " +
+                "CASE WHEN probe_status <> 0 OR duration_ms IS NULL THEN 1 ELSE 0 END " +
+                $"FROM audio_files WHERE id IN ({placeholders})";
+            for (var i = 0; i < take; i++)
+            {
+                cmd.Parameters.AddWithValue($"$id{i}", ids[offset + i]);
+            }
+
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                result.Add(new AudioFileSignature(
+                    reader.GetInt64(0),
+                    reader.GetString(1),
+                    reader.GetString(2),
+                    reader.GetInt64(3),
+                    reader.GetInt64(4),
+                    reader.GetInt64(5) != 0));
+            }
+        }
+
+        return result;
+    }
 }

@@ -16,6 +16,10 @@ public sealed class UiSettings : ObservableObject
     private const string KeyAuditionOnArrow = "ui.auditionOnArrow";
     private const string KeyAutoCollapseDetail = "ui.autoCollapseDetail";
     private const string KeyHiddenColumns = "ui.hiddenColumns";
+    private const string KeyCloseToTray = "ui.closeToTray";
+    private const string KeyMinimizeToTray = "ui.minimizeToTray";
+    private const string KeyTrayHintShown = "ui.trayHintShown";
+    private const string KeyWindowGeometry = "ui.windowGeometry";
 
     /// <summary>
     /// 素材列表可隐藏的列（★ 与 显示名 为主列，始终显示）。
@@ -46,6 +50,10 @@ public sealed class UiSettings : ObservableObject
     private bool _auditionOnArrow = true;
     private bool _autoCollapseDetail = true;
     private string _hiddenColumns = string.Empty;
+    private bool _closeToTray = true;
+    private bool _minimizeToTray = true;
+    private bool _trayHintShown;
+    private string _windowGeometry = string.Empty;
 
     public UiSettings(SettingsRepository? repo = null)
     {
@@ -96,6 +104,26 @@ public sealed class UiSettings : ObservableObject
             {
                 _hiddenColumns = hidden ?? string.Empty;
             }
+
+            if (all.TryGetValue(KeyCloseToTray, out var closeToTray))
+            {
+                _closeToTray = !string.Equals(closeToTray, "0", StringComparison.Ordinal);
+            }
+
+            if (all.TryGetValue(KeyMinimizeToTray, out var minimizeToTray))
+            {
+                _minimizeToTray = !string.Equals(minimizeToTray, "0", StringComparison.Ordinal);
+            }
+
+            if (all.TryGetValue(KeyTrayHintShown, out var trayHint))
+            {
+                _trayHintShown = string.Equals(trayHint, "1", StringComparison.Ordinal);
+            }
+
+            if (all.TryGetValue(KeyWindowGeometry, out var geometry))
+            {
+                _windowGeometry = geometry ?? string.Empty;
+            }
         }
         catch (Exception ex)
         {
@@ -112,6 +140,9 @@ public sealed class UiSettings : ObservableObject
         OnPropertyChanged(nameof(AuditionOnArrow));
         OnPropertyChanged(nameof(AutoCollapseDetail));
         OnPropertyChanged(nameof(HiddenColumns));
+        OnPropertyChanged(nameof(CloseToTray));
+        OnPropertyChanged(nameof(MinimizeToTray));
+        OnPropertyChanged(nameof(WindowGeometry));
     }
 
     /// <summary>行高档位（0 紧凑 / 1 标准 / 2 宽松）。</summary>
@@ -186,6 +217,65 @@ public sealed class UiSettings : ObservableObject
             if (SetProperty(ref _hiddenColumns, normalized))
             {
                 Persist(KeyHiddenColumns, normalized);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 点窗口关闭按钮时隐藏到系统托盘继续运行（true，默认），
+    /// false = 关闭即退出程序。真正退出请用托盘菜单「退出」或 菜单 →「退出」。
+    /// </summary>
+    public bool CloseToTray
+    {
+        get => _closeToTray;
+        set
+        {
+            if (SetProperty(ref _closeToTray, value))
+            {
+                Persist(KeyCloseToTray, value ? "1" : "0");
+            }
+        }
+    }
+
+    /// <summary>最小化时隐藏到系统托盘（true，默认）；false = 保留任务栏按钮。</summary>
+    public bool MinimizeToTray
+    {
+        get => _minimizeToTray;
+        set
+        {
+            if (SetProperty(ref _minimizeToTray, value))
+            {
+                Persist(KeyMinimizeToTray, value ? "1" : "0");
+            }
+        }
+    }
+
+    /// <summary>是否已提示过「程序仍在后台运行」（只提示一次）。</summary>
+    public bool TrayHintShown
+    {
+        get => _trayHintShown;
+        set
+        {
+            if (SetProperty(ref _trayHintShown, value))
+            {
+                Persist(KeyTrayHintShown, value ? "1" : "0");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 主窗口位置 / 大小（"left,top,width,height,state"，state: 0 普通 / 1 最大化）。
+    /// 空 = 首次启动，居中默认尺寸。
+    /// </summary>
+    public string WindowGeometry
+    {
+        get => _windowGeometry;
+        set
+        {
+            var normalized = value ?? string.Empty;
+            if (SetProperty(ref _windowGeometry, normalized))
+            {
+                Persist(KeyWindowGeometry, normalized);
             }
         }
     }

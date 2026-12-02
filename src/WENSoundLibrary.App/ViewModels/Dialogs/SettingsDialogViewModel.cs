@@ -51,6 +51,8 @@ public sealed class SettingsDialogViewModel : ObservableObject
     private string _librarySummary = "读取中…";
     private string _fileSummary = "读取中…";
     private string _categorySummary = "读取中…";
+    private string _indexHealthSummary = "检查中…";
+    private int _unsupportedCount;
 
     public SettingsDialogViewModel(AppHost host, UiSettings ui, int initialTabIndex = 0)
     {
@@ -77,8 +79,11 @@ public sealed class SettingsDialogViewModel : ObservableObject
 
             OnPropertyChanged(nameof(DensityIndex));
         });
+        RefreshIndexHealthCommand = new RelayCommand(() => _ = LoadIndexHealthAsync());
+        CleanUnsupportedCommand = new RelayCommand(() => _ = CleanUnsupportedAsync());
 
         _ = LoadSummaryAsync();
+        _ = LoadIndexHealthAsync();
     }
 
     public UiSettings Ui { get; }
@@ -95,6 +100,20 @@ public sealed class SettingsDialogViewModel : ObservableObject
 
     public RelayCommand<string?> OpenFolderCommand { get; }
     public RelayCommand ResetDefaultsCommand { get; }
+    public RelayCommand RefreshIndexHealthCommand { get; }
+    public RelayCommand CleanUnsupportedCommand { get; }
+
+    /// <summary>本次设置窗口里是否真的清理过索引——主窗口据此决定要不要重新加载列表与导航计数。</summary>
+    public bool IndexCleaned { get; private set; }
+
+    /// <summary>「数据与信息」页的索引健康摘要（垃圾索引数量 + 扩展名分布）。</summary>
+    public string IndexHealthSummary
+    {
+        get => _indexHealthSummary;
+        private set => SetProperty(ref _indexHealthSummary, value);
+    }
+
+    public bool HasUnsupported => _unsupportedCount > 0;
 
     private int _selectedTabIndex;
 
@@ -191,6 +210,68 @@ public sealed class SettingsDialogViewModel : ObservableObject
         {
             AppReports.Report(ex, "读取分类数量失败");
             CategorySummary = "读取失败";
+        }
+    }
+
+    /// <summary>读取全库「垃圾索引」数量与扩展名分布，显示在设置 → 数据与信息页。</summary>
+    private async Task LoadIndexHealthAsync()
+    {
+        try
+        {
+            var stats = await _host.AudioFileRepo.CountUnsupportedAsync(
+                null, System.Threading.CancellationToken.None);
+            _unsupportedCount = stats.Total;
+            OnPropertyChanged(nameof(HasUnsupported));
+            IndexHealthSummary = stats.IsEmpty
+                ? stats.ToSummary()
+                : stats.ToSummary() + "——只占索引、不占磁盘";
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "读取索引健康状态失败");
+            IndexHealthSummary = "读取失败";
+        }
+    }
+
+    /// <summary>设置页内的清理入口：范围是全库，与主窗口「菜单 → 清理非音频索引…」同一套逻辑。</summary>
+    private async Task CleanUnsupportedAsync()
+    {
+        try
+        {
+            var stats = await _host.AudioFileRepo.CountUnsupportedAsync(
+                null, System.Threading.CancellationToken.None);
+            if (stats.IsEmpty)
+            {
+                IndexHealthSummary = "没有垃圾索引——无需清理。";
+                return;
+            }
+
+            var confirm = System.Windows.MessageBox.Show(
+                $"全库共 {stats.ToSummary()}\n\n" +
+                "资源分叉是 macOS 拷盘时生成的 ._xxx 元数据文件；非音频扩展名则是旧版扫描误把 " +
+                ".sfk（Sound Forge 波形缓存）、.hdp/.h2（Cubase 峰值）、.url/.txt/.pdf 等当成音频加入的记录。\n" +
+                "清理只删除数据库索引，不会删除磁盘上的任何文件。\n\n是否继续？",
+                "清理垃圾索引",
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Warning);
+            if (confirm != System.Windows.MessageBoxResult.Yes)
+            {
+                return;
+            }
+
+            IndexHealthSummary = $"正在清理 {stats.Total:N0} 条…";
+            var deleted = await _host.AudioFileRepo.DeleteUnsupportedAsync(
+                null, System.Threading.CancellationToken.None);
+            IndexCleaned = true;
+            _unsupportedCount = 0;
+            OnPropertyChanged(nameof(HasUnsupported));
+            IndexHealthSummary = $"已清理 {deleted:N0} 条垃圾索引（磁盘文件未被改动）。";
+            await LoadSummaryAsync();
+        }
+        catch (Exception ex)
+        {
+            AppReports.Report(ex, "清理垃圾索引失败");
+            IndexHealthSummary = $"清理失败：{ex.Message}";
         }
     }
 

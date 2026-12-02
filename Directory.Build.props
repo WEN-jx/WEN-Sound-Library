@@ -12,10 +12,11 @@
     <Product>WEN Sound Library</Product>
     <Company>WEN Audio</Company>
     <!-- 版本号唯一来源：build_msi.sh 通过 -p:Version=<version> 覆盖（D6 修复）。
-         Version 与阶段对齐：V4=1.4.0（AI 识别）、V5=1.5.0（两级分类 + UCS 8.2.1 命名）、V6=1.6.0（全格式技术元数据）、V7=1.7.0（计算信息按钮 + 行首勾选）。
+         Version 与阶段对齐：V4=1.4.0（AI 识别）、V5=1.5.0（两级分类 + UCS 8.2.1 命名）、V6=1.6.0（全格式技术元数据）、
+         V7=1.7.0（计算信息按钮 + 行首勾选）、V8=1.8.0（计算跳过非音频 + 名称优先识别）。
          AssemblyVersion/FileVersion 由 $(Version) 派生，保证 MSI 内嵌程序集版本
          与 MSI ProductVersion 一致。 -->
-    <Version>1.7.0</Version>
+    <Version>1.8.0</Version>
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).0</FileVersion>
     <NeutralLanguage>zh-CN</NeutralLanguage>

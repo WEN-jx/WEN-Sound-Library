@@ -85,6 +85,10 @@
                         <MenuItem Header="AI 识别与一键分类…" Command="{Binding AiClassifyCommand}" />
                         <MenuItem Header="计算技术信息…" Command="{Binding ComputeInfoCommand}"
                                   ToolTip="重新探测选中文件（未选中时补算当前音效库缺失项）的时长/采样率/声道/位深/码率/编码" />
+                        <MenuItem Header="清理垃圾索引…" Command="{Binding CleanUnsupportedCommand}"
+                                  ToolTip="移除旧版扫描误入库的非音频记录（.sfk/.txt/.url/.pdf 等）与 macOS 的 ._ 资源分叉：只删索引，不删除磁盘文件" />
+                        <MenuItem Header="上次计算报告…" Command="{Binding ProbeReportCommand}"
+                                  ToolTip="查看上一次「计算信息」的失败 / 跳过清单（可复制或导出 CSV）" />
                         <Separator />
                         <MenuItem Header="重新扫描当前音效库" Command="{Binding Nav.RescanCommand}" />
                         <MenuItem Header="在资源管理器中打开当前目录" Command="{Binding OpenCurrentFolderCommand}" />

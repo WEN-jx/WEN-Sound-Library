@@ -131,7 +131,9 @@ public sealed class StatusBarViewModel : ObservableObject
     {
         Scanning = false;
         ScanFraction = 1;
-        ScanText = $"计算完成：成功 {report.Computed:N0}，失败 {report.Failed:N0}";
+        ScanText = report.Skipped > 0
+            ? $"计算完成：成功 {report.Computed:N0}，失败 {report.Failed:N0}，跳过非音频 {report.Skipped:N0}"
+            : $"计算完成：成功 {report.Computed:N0}，失败 {report.Failed:N0}";
     }
 
     public void CancelCompute()
