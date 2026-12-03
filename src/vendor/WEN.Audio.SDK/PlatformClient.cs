@@ -85,6 +85,77 @@ public sealed class PlatformClient : IAsyncDisposable
     public bool SupportsFeature(string feature) =>
         Platform?.ProtocolFeatures.Contains(feature, StringComparer.Ordinal) == true;
 
+    // ---------------- 本机能力说明书（v1.3 / ADR-015） ----------------
+
+    /// <summary>触发一轮本机能力扫描（需要 platform.capability.discover 声明）。</summary>
+    public async Task<DiscoverySummary> DiscoverToolsAsync(
+        DiscoveryRequest? request = null, CancellationToken ct = default) =>
+        await CallAsync<DiscoverySummary>(Methods.DiscoverTools,
+            TokenParams(request ?? new DiscoveryRequest()), ct);
+
+    /// <summary>查询能力说明书条目（需要 platform.capability.read 声明）。</summary>
+    public async Task<IReadOnlyList<ToolRecord>> ListToolsAsync(
+        ToolQuery? query = null, CancellationToken ct = default) =>
+        await CallAsync<List<ToolRecord>>(Methods.ListTools,
+            TokenParams(query ?? new ToolQuery()), ct);
+
+    public async Task<ToolRecord> GetToolAsync(string toolId, CancellationToken ct = default) =>
+        await CallAsync<ToolRecord>(Methods.GetTool, TokenParams(new { toolId }), ct);
+
+    /// <summary>
+    /// 重新验证（需要 platform.capability.verify 声明）。
+    /// toolIds 为空表示验证全部；allowProcessProbe 为 true 时才会真正启动 CLI 工具探测。
+    /// </summary>
+    public async Task<IReadOnlyList<ToolVerificationResult>> VerifyToolsAsync(
+        IReadOnlyList<string>? toolIds = null, bool allowProcessProbe = false, CancellationToken ct = default) =>
+        await CallAsync<List<ToolVerificationResult>>(Methods.VerifyTools,
+            TokenParams(new { toolIds, allowProcessProbe }), ct);
+
+    /// <summary>拉取整份能力说明书（Library / Sound Designer 的主入口）。</summary>
+    public async Task<ToolCatalogDocument> GetToolCatalogAsync(
+        ToolQuery? query = null, CancellationToken ct = default) =>
+        await CallAsync<ToolCatalogDocument>(Methods.GetToolCatalog,
+            TokenParams(query ?? new ToolQuery()), ct);
+
+    // ---------------- 扫描历史 / 音源库 / 插件探测（v1.4） ----------------
+
+    /// <summary>最近若干次扫描的账；给定 runId 时返回该次的逐条变化。</summary>
+    public async Task<IReadOnlyList<ScanRunInfo>> GetScanHistoryAsync(
+        int limit = 10, string? runId = null, CancellationToken ct = default) =>
+        await CallAsync<List<ScanRunInfo>>(Methods.GetScanHistory,
+            TokenParams(new { limit, runId }), ct);
+
+    public async Task<IReadOnlyList<LibraryRoot>> ListLibraryRootsAsync(CancellationToken ct = default) =>
+        await CallAsync<List<LibraryRoot>>(Methods.ListLibraryRoots, TokenParams(), ct);
+
+    /// <summary>添加音源库根目录（需要 platform.capability.configure）。</summary>
+    public async Task<LibraryRoot> AddLibraryRootAsync(
+        string path, string? label = null, CancellationToken ct = default) =>
+        await CallAsync<LibraryRoot>(Methods.AddLibraryRoot, TokenParams(new { path, label }), ct);
+
+    public async Task RemoveLibraryRootAsync(string path, CancellationToken ct = default) =>
+        await CallAsync<JsonObject>(Methods.RemoveLibraryRoot, TokenParams(new { path }), ct);
+
+    /// <summary>
+    /// 上报插件探测结果（需要 platform.capability.verify）。
+    /// 由具备安全宿主能力的产品调用——目前是 WEN Audio Bus。
+    /// reportedBy 由 Host 从会话注入，客户端无需也不能指定。
+    /// </summary>
+    public async Task<PluginProbeApplyResult> ReportPluginProbeAsync(
+        PluginProbeReport report, CancellationToken ct = default) =>
+        await CallAsync<PluginProbeApplyResult>(Methods.ReportPluginProbe, TokenParams(new
+        {
+            toolId = report.ToolId,
+            cid = report.Cid,
+            name = report.Name,
+            load = report.Load,
+            parametersReadable = report.ParametersReadable,
+            parametersWritable = report.ParametersWritable,
+            audioProcessed = report.AudioProcessed,
+            automationVerified = report.AutomationVerified,
+            notes = report.Notes,
+        }), ct);
+
     // ---------------- 资产 ----------------
 
     public async Task<Asset> CreateAssetAsync(AssetDraft draft, CancellationToken ct = default) =>
@@ -166,6 +237,12 @@ public sealed class PlatformClient : IAsyncDisposable
         AssetId assetId, bool includeHistory = true, CancellationToken ct = default) =>
         await CallAsync<List<AssetFileRecord>>(Methods.ListAssetFiles,
             TokenParams(new { assetId = assetId.Value, includeHistory }), ct) ?? [];
+
+    /// <summary>标记文件状态（缺失 / 卷离线）。FileId 与历史位置保持不变。</summary>
+    public async Task<AssetFileRecord> SetAssetFileStateAsync(
+        FileId fileId, AssetFileState state, CancellationToken ct = default) =>
+        await CallAsync<AssetFileRecord>(Methods.SetAssetFileState,
+            TokenParams(new { fileId = fileId.Value, state = state.ToString() }), ct);
 
     /// <summary>按路径反查当前绑定。用于 Cleaner 独立扫描后认领 Library 已有资产。</summary>
     public async Task<AssetFileLookup> GetAssetFileByPathAsync(string path, CancellationToken ct = default) =>

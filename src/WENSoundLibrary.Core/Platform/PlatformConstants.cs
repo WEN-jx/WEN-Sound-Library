@@ -76,6 +76,15 @@ public static class PlatformConstants
     }
 
     /// <summary>Library 声明的能力集（ARCHITECTURE §7；Step5 §2 示例中的 Publish 不在 V1 范围，见阶段报告偏差说明）。</summary>
+    /// <summary>
+    /// v1.3/1.4 可扩展能力声明：允许读取 Platform 的本机能力说明书。
+    /// 与枚举 Capabilities 是两套（旧枚举没有"读能力目录"这一项），Platform 按"或"合并判断。
+    /// </summary>
+    public static IReadOnlyList<CapabilityDeclaration> CapabilityDeclarations { get; } =
+    [
+        new CapabilityDeclaration { Name = CapabilityNames.CapabilityRead },
+    ];
+
     public static IReadOnlyList<Capability> Capabilities { get; } =
     [
         Capability.Scan,

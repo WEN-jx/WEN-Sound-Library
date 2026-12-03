@@ -56,6 +56,7 @@ public sealed class PlatformGateway : IPlatformGateway, IAsyncDisposable
         Version = PlatformConstants.AppVersion,
         Kind = ApplicationKind.SoundLibrary,
         Capabilities = PlatformConstants.Capabilities,
+        CapabilityDeclarations = PlatformConstants.CapabilityDeclarations,
         ClientProtocolVersion = PlatformConstants.ClientProtocolVersion,
         ConnectTimeoutMs = 3000,
         AutoStartHost = false,   // V1 不代拉 Host：未运行即降级，本地功能不受影响

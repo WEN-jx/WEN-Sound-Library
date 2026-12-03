@@ -70,3 +70,11 @@ public sealed record AssetFileLookup
 
     public AssetFileRecord? File { get; init; }
 }
+
+/// <summary>标记文件状态（缺失 / 卷离线）。身份与历史位置不变，不产生资产删除语义。</summary>
+public sealed record AssetFileStateRequest
+{
+    public required FileId FileId { get; init; }
+
+    public required AssetFileState State { get; init; }
+}
