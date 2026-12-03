@@ -30,7 +30,9 @@ public sealed class BackupServiceTests
         Assert.True(File.Exists(target + BackupService.ManifestSuffix));
         Assert.Equal(1L, manifest.AudioFileCount);
         Assert.Equal(1L, manifest.LibraryCount);
-        Assert.Equal("1.0.0", manifest.AppVersion);
+        // 断言"备份清单记录的是当前应用版本"，而不是写死某个号：
+        // 写死会让每次发版都必须改测试，而改测试是发版时最不该分心的事。
+        Assert.Equal(PlatformConstants.AppVersion, manifest.AppVersion);
         Assert.Equal("0003", manifest.SchemaVersion);
 
         // manifest 中的 db SHA256 与实际文件一致。

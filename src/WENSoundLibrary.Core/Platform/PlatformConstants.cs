@@ -12,7 +12,7 @@ public static class PlatformConstants
     // ---- 应用身份（SdkOptions，禁止漂移） ----
     public const string ApplicationId = "wen.sound-library";
     public const string DisplayName = "WEN Sound Library";
-    public const string AppVersion = "1.0.0";
+    public const string AppVersion = "2.0.0";
 
     /// <summary>Cleaner 应用 ID（OrganizeLibrary 任务的唯一目标；禁止直连 Cleaner，Step5 §6）。</summary>
     public const string CleanerApplicationId = "wen.sound-cleaner";
